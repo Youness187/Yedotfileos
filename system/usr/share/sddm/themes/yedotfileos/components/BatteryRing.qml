@@ -16,7 +16,7 @@ import "."
 // since the greeter has no UPower. QML cannot glob, so BAT0–BAT2 are tried in
 // order; with no battery the chip stays hidden.
 //
-// Needs QML_XHR_ALLOW_FILE_READ (set in /etc/sddm.conf.d/10-impasto.conf);
+// Needs QML_XHR_ALLOW_FILE_READ (set in /etc/sddm.conf.d/10-yedotfileos.conf);
 // without it every read fails silently.
 Item {
     id: root

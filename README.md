@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/banner.jpg" alt="impasto — the island, become the mark, over a painting of Mount Fuji" width="100%">
+  <img src=".github/assets/banner.jpg" alt="yedotfileos — the island, become the mark, over a painting of Mount Fuji" width="100%">
 </p>
 
 <p align="center">
@@ -136,8 +136,8 @@ screen and the boot splash are the same design, before there is a session.
 Arch Linux and Hyprland 0.56 or newer, from a terminal or a console:
 
 ```bash
-git clone https://github.com/andreumassanet/impasto.git ~/impasto
-cd ~/impasto
+git clone https://github.com/andreumassanet/impasto.git ~/yedotfileos
+cd ~/yedotfileos
 ./setup install
 ```
 
@@ -155,7 +155,7 @@ up the login screen, the plugins and the programs around the shell. Run
 | `--skip-system` | leave `/` alone — no login screen, no printing, and no password for it |
 | `--skip-plugins` | no shake to find, no glass |
 | `--skip-extras` | leave Nautilus, VSCodium, Vesktop, Spotify, GTK, face unlock, the camera and the boot splash alone |
-| `--shell-only` | only the shell and Hyprland: `~/.config/quickshell`, `~/.config/hypr` (never its `custom/` folder), the shell's data, the wallpapers and the `impasto` command. The packages are the full list, and `--skip-packages` installs none. No `/`, no plugins, no extras, no other program's config, and the palette is written to none of the other programs until you choose some in Settings › Appearance. Remembered, so `update` and `sync` keep to it, and `./setup report` says what it left out |
+| `--shell-only` | only the shell and Hyprland: `~/.config/quickshell`, `~/.config/hypr` (never its `custom/` folder), the shell's data, the wallpapers and the `yedotfileos` command. The packages are the full list, and `--skip-packages` installs none. No `/`, no plugins, no extras, no other program's config, and the palette is written to none of the other programs until you choose some in Settings › Appearance. Remembered, so `update` and `sync` keep to it, and `./setup report` says what it left out |
 | `--full` | everything again, and forget `--shell-only` |
 | `--aur-helper yay\|paru` | which helper builds the AUR half — built from the AUR if you have neither |
 | `--noconfirm` | take the default at every question |
@@ -290,7 +290,7 @@ and [Rosé Pine](https://rosepinetheme.com).
 <a href="https://star-history.com/#andreumassanet/impasto&Date">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=andreumassanet/impasto&type=Date&theme=dark">
-    <img src="https://api.star-history.com/svg?repos=andreumassanet/impasto&type=Date" alt="Star history of impasto" width="100%">
+    <img src="https://api.star-history.com/svg?repos=andreumassanet/impasto&type=Date" alt="Star history of yedotfileos" width="100%">
   </picture>
 </a>
 

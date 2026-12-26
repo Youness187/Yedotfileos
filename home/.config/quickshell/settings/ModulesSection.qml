@@ -255,11 +255,11 @@ SettingsSection {
         SettingRow {
             label: Tr.t("File names")
             reading: SettingsService.captureNames === "time"
-                ? "2026-11-08-125800.png" : "2026-11-08-125800_impasto.png"
+                ? "2026-11-08-125800.png" : "2026-11-08-125800_yedotfileos.png"
 
             SegmentedControl {
                 options: [
-                    { id: "impasto", label: Tr.t("Time and impasto") },
+                    { id: "yedotfileos", label: Tr.t("Time and yedotfileos") },
                     { id: "time", label: Tr.t("Time alone") }
                 ]
                 current: SettingsService.captureNames

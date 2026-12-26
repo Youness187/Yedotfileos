@@ -322,7 +322,7 @@ Item {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "impasto"
+                            text: "yedotfileos"
                             font.family: Theme.fontSignature
                             font.pixelSize: 28
                             color: Theme.text

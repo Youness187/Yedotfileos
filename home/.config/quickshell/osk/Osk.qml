@@ -64,7 +64,7 @@ PanelWindow {
     exclusiveZone: OskService.pinned ? board.height + Theme.desktopGutter : 0
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "impasto-osk"
+    WlrLayershell.namespace: "yedotfileos-osk"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region { item: board }
 

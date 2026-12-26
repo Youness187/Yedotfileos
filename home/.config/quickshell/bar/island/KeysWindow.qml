@@ -90,7 +90,7 @@ FloatingWindow {
                     color: Theme.text
                 }
 
-                // impasto's keys and the user's own, when there are any of
+                // yedotfileos's keys and the user's own, when there are any of
                 // the second.
                 SegmentedControl {
                     visible: ShortcutService.sheetTabbed

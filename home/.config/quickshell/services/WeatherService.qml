@@ -157,7 +157,7 @@ Singleton {
 
     readonly property Process query: Process {
         // Read by the script: "m" for °C and km/h, "u" for °F and mph.
-        environment: ({ IMPASTO_WEATHER_UNITS: SettingsService.weatherUnits })
+        environment: ({ YEDOTFILEOS_WEATHER_UNITS: SettingsService.weatherUnits })
         command: {
             const line = [Quickshell.shellPath("scripts/weather.py")]
             return root.wanted === "" ? line : line.concat([root.wanted])

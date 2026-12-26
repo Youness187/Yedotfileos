@@ -1,5 +1,5 @@
 {
-  "impasto": 1,
+  "yedotfileos": 1,
   "name": "Night bay",
   "wallpaper": "~/.local/share/wallpapers/tropical-bay-night.jpeg",
   "palette": "adaptive",
@@ -86,11 +86,11 @@
     ],
     "centreBlocks": [
       {
-        "id": "impasto",
+        "id": "yedotfileos",
         "col": 0,
         "row": 0,
         "size": "2x4",
-        "key": "impasto-0-0"
+        "key": "yedotfileos-0-0"
       },
       {
         "id": "toggles",

@@ -259,7 +259,7 @@ SettingsSection {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     topPadding: 6
-                    text: "impasto"
+                    text: "yedotfileos"
                     font.family: Theme.fontSignature
                     font.pixelSize: 30
                     color: Theme.text
@@ -315,8 +315,8 @@ SettingsSection {
 
         SettingGroup {
             title: Tr.t("Updates")
-            note: Tr.t("impasto itself, not the packages it runs.")
-            hint: Tr.t("Update pulls the checkout impasto was installed from and runs the installer again in a terminal, where its questions and your password stay visible.")
+            note: Tr.t("yedotfileos itself, not the packages it runs.")
+            hint: Tr.t("Update pulls the checkout yedotfileos was installed from and runs the installer again in a terminal, where its questions and your password stay visible.")
 
             SettingRow {
                 label: Tr.t("Check for updates")
@@ -412,8 +412,8 @@ SettingsSection {
         // files are gathered by folder: forty wallpapers are one line.
         SettingGroup {
             title: Tr.t("Changed files")
-            note: Tr.t("impasto's own files, as you left them.")
-            hint: Tr.t("Updates leave a file you deleted deleted, and a file you edited as you edited it, with any newer version beside it as .new. Restore puts impasto's version back; yours, if there was one, is kept in ~/.local/state/impasto/backups.")
+            note: Tr.t("yedotfileos's own files, as you left them.")
+            hint: Tr.t("Updates leave a file you deleted deleted, and a file you edited as you edited it, with any newer version beside it as .new. Restore puts yedotfileos's version back; yours, if there was one, is kept in ~/.local/state/yedotfileos/backups.")
 
             SettingRow {
                 label: Tr.t("Changed files")

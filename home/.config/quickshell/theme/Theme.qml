@@ -170,9 +170,9 @@ QtObject {
     // else's, so those ask for the picture meant for them.
     readonly property var appIconAliases: ({
         "vesktop": "Vesktop",
-        "org.gnome.Nautilus": "impasto-files",
-        "thunar": "impasto-files",
-        "org.xfce.thunar": "impasto-files"
+        "org.gnome.Nautilus": "yedotfileos-files",
+        "thunar": "yedotfileos-files",
+        "org.xfce.thunar": "yedotfileos-files"
     })
 
     function appIcon(name: string): string {

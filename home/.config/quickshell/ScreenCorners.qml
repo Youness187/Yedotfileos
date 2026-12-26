@@ -46,7 +46,7 @@ Scope {
             screen: root.screen
             visible: !(corner.modelData.top && root.topCovered)
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "impasto-corners"
+            WlrLayershell.namespace: "yedotfileos-corners"
             exclusionMode: ExclusionMode.Ignore
             anchors {
                 top: corner.modelData.top

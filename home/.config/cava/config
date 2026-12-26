@@ -17,4 +17,4 @@
 # theme_manager.py writes it on every palette push and signals running cava
 # instances to reload.
 [color]
-theme = 'impasto'
+theme = 'yedotfileos'

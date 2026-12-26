@@ -8,10 +8,10 @@
 # ╰──────────────────────────────────────────────────────────────────────────╯
 
 [Plymouth Theme]
-Name=impasto
+Name=yedotfileos
 Description=The palette, painted while the machine starts
 ModuleName=script
 
 [script]
-ImageDir=/usr/share/plymouth/themes/impasto
-ScriptFile=/usr/share/plymouth/themes/impasto/impasto.script
+ImageDir=/usr/share/plymouth/themes/yedotfileos
+ScriptFile=/usr/share/plymouth/themes/yedotfileos/yedotfileos.script

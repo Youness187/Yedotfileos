@@ -74,7 +74,7 @@ PanelWindow {
         bottom: true
     }
 
-    WlrLayershell.namespace: "impasto-deck"
+    WlrLayershell.namespace: "yedotfileos-deck"
     WlrLayershell.layer: root.editing ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 

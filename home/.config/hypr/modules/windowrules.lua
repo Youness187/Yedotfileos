@@ -94,7 +94,7 @@ hl.window_rule({
 --   installer from Settings
 hl.window_rule({
     name  = "shell-terminal",
-    match = { class = "^(impasto-packages|impasto-update)$" },
+    match = { class = "^(yedotfileos-packages|yedotfileos-update)$" },
 
     float  = true,
     center = true,
@@ -200,8 +200,8 @@ hl.window_rule({
 -- entire wallpaper gets blurred. 0.12 matches the bar and the dock, and is
 -- below the widget opacity slider's 20% floor.
 hl.layer_rule({
-    name  = "impasto-desktop-blur",
-    match = { namespace = "^(impasto-desktop)$" },
+    name  = "yedotfileos-desktop-blur",
+    match = { namespace = "^(yedotfileos-desktop)$" },
 
     blur         = true,
     ignore_alpha = 0.12,

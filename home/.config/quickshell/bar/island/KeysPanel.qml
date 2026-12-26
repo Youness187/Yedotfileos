@@ -128,7 +128,7 @@ ColumnLayout {
         color: Theme.borderIn(QsWindow.window)
     }
 
-    // impasto's keys and the user's own, when there are any of the second.
+    // yedotfileos's keys and the user's own, when there are any of the second.
     SegmentedControl {
         visible: ShortcutService.sheetTabbed
         Layout.alignment: Qt.AlignHCenter

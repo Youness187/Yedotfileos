@@ -1,21 +1,20 @@
+#compdef yedotfileos
 # ╭──────────────────────────────────────────────────────────────────────────╮
 # │                                                                          │
-# │   M E T A D A T A                                                        │
-# │   sddm theme metadata                                                    │
+# │   _ I M P A S T O                                                        │
+# │   zsh completion · asks yedotfileos itself what comes next                   │
 # │                                                                          │
 # │   github.com/andreumassanet/impasto                                      │
 # │                                                                          │
 # ╰──────────────────────────────────────────────────────────────────────────╯
 
-# No ConfigFile: the theme's values are fixed in components/Theme.qml.
-
-[SddmGreeterTheme]
-Name=impasto
-Description=The lock screen, before there is a desk behind it
-Author=Andreu Massanet
-License=GPL-3.0
-Type=sddm-theme
-Version=1.0
-Website=https://github.com/andreumassanet/impasto
-QtVersion=6
-MainScript=Main.qml
+# The candidates come from `yedotfileos complete`, which reads the command's own
+# table and, for keys, palettes and machines, the running shell; so this
+# never falls behind the command.
+local -a candidates
+candidates=(${(f)"$(yedotfileos complete ${words[2,CURRENT-1]} 2>/dev/null)"})
+if [[ ${words[2]} == wallpaper && ${words[3]} == set ]]; then
+    _files
+elif (( ${#candidates} )); then
+    compadd -a candidates
+fi
