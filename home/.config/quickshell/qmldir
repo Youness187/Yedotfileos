@@ -36,7 +36,6 @@ singleton BluetoothService   1.0 services/BluetoothService.qml
 singleton DeviceService      1.0 services/DeviceService.qml
 singleton ClaudeService      1.0 services/ClaudeService.qml
 singleton CodexService       1.0 services/CodexService.qml
-singleton PetService         1.0 services/PetService.qml
 singleton ModuleService      1.0 services/ModuleService.qml
 singleton ShortcutService    1.0 services/ShortcutService.qml
 singleton AccountService     1.0 services/AccountService.qml
@@ -87,9 +86,6 @@ NotchOutline     1.0 components/NotchOutline.qml
 ClaudeMark       1.0 components/ClaudeMark.qml
 CodexMark        1.0 components/CodexMark.qml
 PaletteBoard     1.0 components/PaletteBoard.qml
-PetFace          1.0 components/PetFace.qml
-PetFamily        1.0 components/PetFamily.qml
-PetShelf         1.0 components/PetShelf.qml
 UsageBar         1.0 components/UsageBar.qml
 Figure           1.0 components/Figure.qml
 ModuleCard       1.0 components/ModuleCard.qml
@@ -170,7 +166,6 @@ WeatherModule    1.0 bar/modules/WeatherModule.qml
 MarketsModule    1.0 bar/modules/MarketsModule.qml
 ScreenTimeModule 1.0 bar/modules/ScreenTimeModule.qml
 StatsModule      1.0 bar/modules/StatsModule.qml
-PetModule        1.0 bar/modules/PetModule.qml
 NotesModule      1.0 bar/modules/NotesModule.qml
 NotificationsModule 1.0 bar/modules/NotificationsModule.qml
 ChipFace         1.0 bar/modules/ChipFace.qml
@@ -201,7 +196,6 @@ ShortcutRow           1.0 settings/ShortcutRow.qml
 MediaCard        1.0 bar/island/controls/MediaCard.qml
 CalendarCard     1.0 bar/island/controls/CalendarCard.qml
 SessionPanel     1.0 bar/island/SessionPanel.qml
-PetPanel         1.0 bar/island/PetPanel.qml
 NotesPanel       1.0 bar/island/NotesPanel.qml
 BoardPanel       1.0 bar/island/BoardPanel.qml
 KeysPanel        1.0 bar/island/KeysPanel.qml
@@ -219,7 +213,6 @@ Block            1.0 bar/island/controls/Block.qml
 BlockFace        1.0 bar/island/controls/BlockFace.qml
 TogglesBlock     1.0 bar/island/controls/TogglesBlock.qml
 YedotfileosBlock     1.0 bar/island/controls/YedotfileosBlock.qml
-PetBlock         1.0 bar/island/controls/PetBlock.qml
 ClockBlock       1.0 bar/island/controls/ClockBlock.qml
 ControlsTray     1.0 bar/island/controls/ControlsTray.qml
 ConnectivityTabs 1.0 bar/island/ConnectivityTabs.qml

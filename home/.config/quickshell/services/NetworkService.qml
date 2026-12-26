@@ -28,8 +28,13 @@ Singleton {
 
     readonly property NetworkDevice wifiDevice:
         root.devices.find(device => device.type === DeviceType.Wifi) ?? null
+    readonly property var wiredDevices:
+        root.devices.filter(device => device.type === DeviceType.Wired)
     readonly property NetworkDevice wiredDevice:
-        root.devices.find(device => device.type === DeviceType.Ethernet) ?? null
+        root.wiredDevices.find(device => device.connected)
+            ?? root.wiredDevices.find(device => device.hasLink)
+            ?? root.wiredDevices[0]
+            ?? null
 
     readonly property bool wifiEnabled: root.radioOn
     readonly property bool wifiConnected: root.wifiDevice !== null && root.wifiDevice.connected
@@ -130,8 +135,44 @@ Singleton {
     property var networks: []
     property bool scanning: false
     property string busySsid: ""
+    property string busyWired: ""
 
     readonly property string script: Quickshell.shellPath("scripts/network.py")
+
+    function formatSpeed(mbps: int): string {
+        if (mbps <= 0)
+            return ""
+        if (mbps >= 1000) {
+            const gbps = mbps / 1000
+            return `${Number.isInteger(gbps) ? gbps : gbps.toFixed(1)} Gbps`
+        }
+        return `${mbps} Mbps`
+    }
+
+    function wiredBusy(device: var): bool {
+        if (!device)
+            return false
+        return root.busyWired === device.name
+            || device.state === ConnectionState.Connecting
+            || device.state === ConnectionState.Disconnecting
+    }
+
+    function wiredSubtitle(device: var): string {
+        if (!device)
+            return ""
+        if (root.busyWired === device.name)
+            return Tr.t("Working…")
+        if (device.state === ConnectionState.Connecting)
+            return Tr.t("Connecting…")
+        if (device.state === ConnectionState.Disconnecting)
+            return Tr.t("Disconnecting…")
+        if (device.connected) {
+            const parts = [Tr.t("Connected"), device.name, root.formatSpeed(device.linkSpeed ?? 0)]
+            return parts.filter(part => part !== "").join(" · ")
+        }
+        const state = device.hasLink ? Tr.t("Cable plugged in") : Tr.t("Unplugged")
+        return [state, device.name].filter(part => part !== "").join(" · ")
+    }
 
     function strengthIcon(signal: int): string {
         if (signal >= 75) return "󰤨"
@@ -161,6 +202,29 @@ Singleton {
             root.refresh()
             root.scan(false)
         }
+    }
+
+    readonly property Process wiredProcess: Process {
+        onExited: {
+            root.busyWired = ""
+            root.refresh()
+        }
+    }
+
+    function connectWired(iface: string): void {
+        if (!iface)
+            return
+        root.busyWired = iface
+        root.wiredProcess.command = ["nmcli", "device", "connect", iface]
+        root.wiredProcess.running = true
+    }
+
+    function disconnectWired(iface: string): void {
+        if (!iface)
+            return
+        root.busyWired = iface
+        root.wiredProcess.command = ["nmcli", "device", "disconnect", iface]
+        root.wiredProcess.running = true
     }
 
     // `rescan` makes the card sweep the band (seconds); `list` returns what it

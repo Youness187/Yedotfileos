@@ -119,8 +119,6 @@ Rectangle {
         servers:    { width: ServersService.panelWidth, height: ServersService.panelHeight },
         screentime: { width: 940,  height: 614 },
         player:     { width: 980,  height: 330 },
-        // A row per creature, plus one for the next egg.
-        pet:        { width: 560,  height: 205 + 62 * PetService.family.length },
         // Declared by their services, which the panels read back for layout.
         notes:      { width: NotesService.panelWidth, height: NotesService.panelHeight },
         board:      { width: TasksService.panelWidth, height: TasksService.panelHeight },
@@ -205,7 +203,6 @@ Rectangle {
         servers: serversPanel,
         screentime: screenTimePanel,
         player: mediaPanel,
-        pet: petPanel,
         notes: notesPanel,
         board: boardPanel,
         keys: keysPanel,
@@ -701,11 +698,6 @@ Rectangle {
     Component {
         id: screenTimePanel
         ScreenTimePanel { onClosed: root.close() }
-    }
-
-    Component {
-        id: petPanel
-        PetPanel { onClosed: root.close() }
     }
 
     Component {

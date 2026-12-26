@@ -44,7 +44,6 @@ Item {
         calendar: calendarBlock,
         notifications: notificationsBlock,
         yedotfileos: yedotfileosBlock,
-        pet: petBlock,
         clock: clockBlock,
         notes: notesBlock,
         tasks: tasksBlock,
@@ -163,14 +162,6 @@ Item {
         YedotfileosBlock {
             cols: root.shape.cols
             rows: root.shape.rows
-        }
-    }
-
-    Component {
-        id: petBlock
-        PetBlock {
-            rows: root.shape.rows
-            onPanelRequested: panel => root.panelRequested(panel)
         }
     }
 

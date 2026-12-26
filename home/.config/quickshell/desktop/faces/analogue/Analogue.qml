@@ -43,7 +43,6 @@ Item {
         tasks: tasksFace,
         network: networkFace,
         bluetooth: bluetoothFace,
-        pet: creatureFace,
         photo: photoFace
     })
 
@@ -69,6 +68,5 @@ Item {
     Component { id: tasksFace;      TasksFace      { family: root.family; ink: root.ink } }
     Component { id: networkFace;    NetworkFace    { family: root.family; ink: root.ink } }
     Component { id: bluetoothFace;  BluetoothFace  { family: root.family; ink: root.ink } }
-    Component { id: creatureFace;   CreatureFace   { family: root.family; ink: root.ink } }
     Component { id: photoFace;      PhotoFace      { family: root.family; ink: root.ink; row: root.row } }
 }

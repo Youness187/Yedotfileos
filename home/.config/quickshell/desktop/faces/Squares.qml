@@ -45,7 +45,6 @@ Item {
         claude: claudeSquare,
         codex: codexSquare,
         timer: timerSquare,
-        pet: petSquare,
         media: mediaSquare,
         clock: clockSquare,
         calendar: calendarSquare,
@@ -281,32 +280,6 @@ Item {
                 progress: TimerService.progress
                 trackColor: root.ink.dim
                 fillColor: Theme.indicatorTimer
-            }
-        }
-    }
-
-    Component {
-        id: petSquare
-
-        WidgetFace {
-
-            ink: root.ink
-            label: PetService.name !== "" ? PetService.name : Tr.t("Pet")
-            reading: PetService.hatched ? Tr.t("Lv %1").arg(PetService.level) : Tr.t("Egg")
-            note: PetService.mood
-
-            RingIndicator {
-                anchors.fill: parent
-                thickness: 3
-                progress: PetService.progress
-                trackColor: root.ink.dim
-                fillColor: root.ink.text
-
-                PetFace {
-                    anchors.centerIn: parent
-                    size: 26
-                    lively: true
-                }
             }
         }
     }

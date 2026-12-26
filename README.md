@@ -1,53 +1,26 @@
-<p align="center">
-  <img src=".github/assets/banner.jpg" alt="yedotfileos — the island, become the mark, over a painting of Mount Fuji" width="100%">
-</p>
+# Yedotfileos
+
+**A Hyprland shell whose colours come from your wallpaper.**
+One black island that changes shape, a desk of widgets under the windows,
+and every program around it repainted by whatever wallpaper is up.
+
+[The island](#the-island) ·
+[The bar](#the-bar) ·
+[The desktop](#the-desktop) ·
+[Liquid glass](#liquid-glass) ·
+[Installation](#installation) ·
+[Keys](#keys)
 
 <p align="center">
-  <b>A Hyprland shell whose colours come from a painting.</b><br>
-  One black island that changes shape, a desk of widgets under the windows,<br>
-  and every program around it repainted by whatever wallpaper is up.
+  <img src=".github/assets/desktop.png" alt="Yedotfileos desktop with the dynamic island, workspace strip, and status bar showing wired Ethernet" width="100%">
 </p>
 
-<p align="center">
-  <a href="https://github.com/andreumassanet/impasto/actions/workflows/check.yml"><img src="https://github.com/andreumassanet/impasto/actions/workflows/check.yml/badge.svg" alt="check"></a>
-  <img src="https://img.shields.io/badge/Arch_Linux-1793d1?style=flat-square&logo=archlinux&logoColor=white" alt="Arch Linux">
-  <img src="https://img.shields.io/badge/Fedora-51a2da?style=flat-square&logo=fedora&logoColor=white" alt="Fedora">
-  <img src="https://img.shields.io/badge/Hyprland-Lua_config-58e1ff?style=flat-square&logo=hyprland&logoColor=white" alt="Hyprland">
-  <img src="https://img.shields.io/badge/Quickshell-0.3-000000?style=flat-square" alt="Quickshell">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2e509e?style=flat-square" alt="GPL-3.0"></a>
-</p>
-
-<p align="center">
-  <a href="https://trendshift.io/repositories/233611"><img src="https://trendshift.io/api/badge/trendshift/repositories/233611/daily?language=QML" alt="#1 QML repository of the day on Trendshift" width="250" height="55"></a>
-  <a href="https://trendshift.io/repositories/233611"><img src="https://trendshift.io/api/badge/trendshift/repositories/233611/weekly?language=QML" alt="#4 QML repository of the week on Trendshift" width="250" height="55"></a>
-</p>
-
-<p align="center">
-  <a href="https://andreumassanet.github.io/impasto-docs/"><b>Documentation</b></a> ·
-  <a href="#the-island">The island</a> ·
-  <a href="#the-bar">The bar</a> ·
-  <a href="#the-desktop">The desktop</a> ·
-  <a href="#liquid-glass">Liquid glass</a> ·
-  <a href="#installation">Installation</a> ·
-  <a href="#keys">Keys</a>
-</p>
-
-<p align="center">
-  <img src=".github/assets/hero.jpg" alt="The desk: the island with a track playing, widgets down the right, a note deck on the left edge, a terminal with the lava lamp greeting, and the dock" width="100%">
-</p>
-
-The name is the technique the wallpapers are painted in: paint laid on thick
-enough to keep the mark of the brush. It is a shell first and a dotfiles
-repository second — `home/.config/quickshell` is most of the code, and the rest
-of `home/` is the desk around it: the terminal, the prompt, the editors, the
-file managers, and the login screen. **Change the
-wallpaper and all of it follows.**
+It is a shell first and a dotfiles repository second — `home/.config/quickshell`
+is most of the code, and the rest of `home/` is the desk around it: the
+terminal, the prompt, the editors, the file managers, and the login screen.
+**Change the wallpaper and all of it follows.**
 
 ## The island
-
-<p align="center">
-  <img src=".github/assets/island.gif" alt="The island at rest, opening a glance under the pointer, becoming the control centre, then the launcher doing a sum and listing the shell's places, then a notification arriving" width="100%">
-</p>
 
 **The island is one object that changes shape.** A black capsule in the middle
 of the bar rests on the time and turns into everything else: the glance under
@@ -59,25 +32,25 @@ opens into the island rather than into a popup of its own. A notification
 arrives there with its buttons, and stays in the control centre's list.
 
 <p align="center">
-  <img src=".github/assets/island-details.jpg" alt="Module details in the island: the player, the battery, Claude Code's usage, the processor and memory, the volume, the Wi-Fi list, the weather, the pet, the month with task dots, the tasks, a countdown and the GitHub wall" width="100%">
+  <img src=".github/assets/network.png" alt="Network panel inside the island showing an active wired Ethernet connection" width="100%">
 </p>
 
 ## The bar
 
-<p align="center">
-  <img src=".github/assets/bar-styles.jpg" alt="The same bar in its three styles: grouped round the island, spread to the two edges, and everything inside one capsule" width="100%">
-</p>
-
 **Four styles, one layout.** Pieces are dragged out of a catalogue onto a
 picture of the bar, then drawn grouped round the island, spread to the edges,
 all inside one capsule, or on a bezel across the top edge that the island
-drops out of. The screen's corners can be rounded to match. A module tells you something and opens its detail; a
-button opens something — any panel the control centre does, the capture
-surface, or Settings. Each shows its symbol or its ring, with its figure
-always, never or under the pointer — two settings for the whole bar, and any
-piece can have a look of its own. The sides sit in capsules or straight on the
-wallpaper, the workspace strip is dots, bars, rings or numbers written out, and
-a tray holds the icons applications put there.
+drops out of. The screen's corners can be rounded to match. A module tells you
+something and opens its detail; a button opens something — any panel the control
+centre does, the capture surface, or Settings. Each shows its symbol or its
+ring, with its figure always, never or under the pointer — two settings for the
+whole bar, and any piece can have a look of its own. The sides sit in capsules
+or straight on the wallpaper, the workspace strip is dots, bars, rings or
+numbers written out, and a tray holds the icons applications put there.
+
+The network module supports both **Wi-Fi** and **wired Ethernet** — plugging in
+a cable switches the bar icon and label to `Wired`, and the network panel lists
+connected/plugged-in Ethernet interfaces with click-to-connect/disconnect.
 
 **On more than one screen, every screen gets the whole bar**, and the island is
 live on the one you are typing on. Each screen keeps widgets and notes of its
@@ -87,15 +60,10 @@ monitor over DDC/CI.
 
 ## The desktop
 
-<p align="center">
-  <img src=".github/assets/repaint.gif" alt="The wallpaper changing three times, and the bar, the widgets, the terminal and the system monitor repainting with each one" width="100%">
-</p>
-
-**The palette comes out of the painting.** Pick a wallpaper and its colours
+**The palette comes out of the wallpaper.** Pick a wallpaper and its colours
 reach everything at once: the island and the widgets, the terminal, neovim,
 the GTK and Qt windows, and Nautilus down to its folders.
-Thirty-three paintings come with it, and a video can be the wallpaper
-too.
+Eleven wallpapers come with it, and a video can be the wallpaper too.
 
 **Any module can live on the wallpaper**, on a grid, in four shapes, drawn in
 one of three themes: *Modern*, *Analogue* or *Sticker*. Right-click the
@@ -103,23 +71,15 @@ wallpaper to arrange it.
 
 ## Liquid glass
 
-<p align="center">
-  <img src=".github/assets/liquid-glass.jpg" alt="The control centre three times over a painting of a rocket launch: solid black, tinted glass over the blur, and clear liquid glass lit from one side" width="100%">
-</p>
-
 **Every layer picks its material**: the island and the bar, the dock, the
 widgets and the terminal, each classic, glass or liquid. The windows can bend
-the painting at their edges too.
+the wallpaper at their edges too.
 
 ## Everything else, in the island
 
-<p align="center">
-  <img src=".github/assets/panels.jpg" alt="Six panels of the island: notes in handwriting on pastel paper, Tetris, the task board with three lanes, a day of screen time by app, the virtual machine catalogue, and the local servers listening with their ports" width="100%">
-</p>
-
 **Every tool is a panel of the island**, not a window: notes, tasks,
 screen time, virtual machines, the servers you have running, and your
-packages. A pet lives on the bar, and
+packages, and
 <kbd>SUPER</kbd> <kbd>H</kbd> lists the key for each.
 
 ## Login
@@ -273,15 +233,6 @@ are other people's work, carried as they are:
 [Tokyo Night](https://github.com/folke/tokyonight.nvim),
 [Gruvbox](https://github.com/morhetz/gruvbox), [Nord](https://www.nordtheme.com)
 and [Rosé Pine](https://rosepinetheme.com).
-
-## Star history
-
-<a href="https://star-history.com/#andreumassanet/impasto&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=andreumassanet/impasto&type=Date&theme=dark">
-    <img src="https://api.star-history.com/svg?repos=andreumassanet/impasto&type=Date" alt="Star history of yedotfileos" width="100%">
-  </picture>
-</a>
 
 ## License
 

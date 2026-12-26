@@ -486,12 +486,6 @@ ShellRoot {
     }
 
     GlobalShortcut {
-        name: "pet"
-        description: "Open the pet"
-        onPressed: root.island?.toggle("pet")
-    }
-
-    GlobalShortcut {
         name: "notes"
         description: "Open the notes"
         onPressed: root.island?.toggle("notes")

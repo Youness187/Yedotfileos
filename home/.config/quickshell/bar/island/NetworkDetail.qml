@@ -29,6 +29,9 @@ ColumnLayout {
     property string expanded: ""
     signal pageRequested(string panel)
 
+    readonly property var wiredList: NetworkService.wiredDevices.filter(
+        device => device.connected || device.hasLink)
+
     // The password field keeps Tab while it is open.
     Keys.onPressed: event => event.accepted = root.expanded === "" && tabs.handle(event, index => root.activate(index))
 
@@ -90,7 +93,8 @@ ColumnLayout {
                 text: NetworkService.icon
                 font.family: Theme.fontMono
                 font.pixelSize: 18
-                color: NetworkService.radioOn ? Theme.indicator : Theme.textMuted
+                color: NetworkService.radioOn || NetworkService.wiredConnected
+                    ? Theme.indicator : Theme.textMuted
             }
         }
 
@@ -112,7 +116,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: NetworkService.radioOn
                     ? (NetworkService.scanning ? Tr.t("Scanning…") : NetworkService.connectionName)
-                    : Tr.t("Radio off")
+                    : (NetworkService.wiredConnected ? NetworkService.stateLine : Tr.t("Radio off"))
                 elide: Text.ElideRight
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSmall
@@ -143,6 +147,93 @@ ColumnLayout {
         ToggleSwitch {
             checked: NetworkService.radioOn
             onToggled: checked => NetworkService.setWifi(checked)
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        visible: root.wiredList.length > 0
+        spacing: 4
+
+        Repeater {
+            model: root.wiredList
+
+            delegate: Rectangle {
+                id: wiredEntry
+
+                required property var modelData
+                readonly property bool busy: NetworkService.wiredBusy(wiredEntry.modelData)
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: 48
+                radius: Theme.radiusMedium
+                color: wiredEntry.modelData.connected || wiredMouse.containsMouse
+                    ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
+                border.color: wiredEntry.modelData.connected ? Theme.accent : Theme.borderIn(QsWindow.window)
+                border.width: 1
+
+                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    spacing: 10
+
+                    Text {
+                        text: wiredEntry.modelData.connected ? "󰈁" : "󰈂"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 15
+                        color: wiredEntry.modelData.connected ? Theme.accent : Theme.textMuted
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: wiredEntry.modelData.network && wiredEntry.modelData.network.name
+                                ? wiredEntry.modelData.network.name : Tr.t("Wired")
+                            elide: Text.ElideRight
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeSmall
+                            font.weight: wiredEntry.modelData.connected ? Font.DemiBold : Font.Normal
+                            color: wiredEntry.modelData.connected ? Theme.accent : Theme.text
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: NetworkService.wiredSubtitle(wiredEntry.modelData)
+                            elide: Text.ElideRight
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 9
+                            color: Theme.textMuted
+                        }
+                    }
+
+                    Text {
+                        visible: wiredEntry.modelData.connected
+                        text: "󰄬"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 13
+                        color: Theme.accent
+                    }
+                }
+
+                MouseArea {
+                    id: wiredMouse
+                    anchors.fill: parent
+                    enabled: !wiredEntry.busy
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (wiredEntry.modelData.connected)
+                            NetworkService.disconnectWired(wiredEntry.modelData.name)
+                        else
+                            NetworkService.connectWired(wiredEntry.modelData.name)
+                    }
+                }
+            }
         }
     }
 

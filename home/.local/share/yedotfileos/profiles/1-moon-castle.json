@@ -1,7 +1,7 @@
 {
   "yedotfileos": 1,
   "name": "Moon castle",
-  "wallpaper": "~/.local/share/wallpapers/japanese-castle-full-moon.jpeg",
+  "wallpaper": "~/.local/share/wallpapers/wallhaven-5y6679.jpg",
   "palette": "adaptive",
   "settings": {
     "barStyle": "island",
@@ -163,7 +163,6 @@
       "Shell · Open appearance": "SUPER + T",
       "Shell · Open the palette": "SUPER + SHIFT + T",
       "Shell · Open system statistics": "SUPER + U",
-      "Shell · Open the pet": "SUPER + SHIFT + P",
       "Shell · Open the notes": "SUPER + S",
       "Shell · Open the task board": "SUPER + K",
       "Shell · Show every key": "SUPER + H",
