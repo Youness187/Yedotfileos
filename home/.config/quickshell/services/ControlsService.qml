@@ -48,8 +48,6 @@ Singleton {
           detail: Tr.t("The whole desk, in a window"),           panel: "" },
         { id: "pet",        icon: "󰏩", label: Tr.t("Pet"),
           detail: Tr.t("The creature living on the bar"),        panel: "pet" },
-        { id: "games",      icon: "󰊗", label: Tr.t("Games"),
-          detail: Tr.t("The arcade"),                            panel: "games" },
         { id: "notes",      icon: "󰎞", label: Tr.t("Notes"),
           detail: Tr.t("The deck of sticky notes"),              panel: "notes" },
         { id: "board",      icon: "󰄲", label: Tr.t("Task board"),
@@ -65,16 +63,14 @@ Singleton {
         { id: "keys",       icon: "󰌌", label: Tr.t("Keys"),
           detail: Tr.t("Every shortcut, on one sheet"),          panel: "keys" },
         { id: "packages",   icon: "󰏗", label: Tr.t("Packages"),
-          detail: Tr.t("Updates, what is installed, the AUR"),   panel: "packages" },
+          detail: Tr.t("What is installed, and search"),        panel: "packages" },
         { id: "servers",    icon: "󰒋", label: Tr.t("Servers"),
           detail: Tr.t("The ports your projects listen on"),     panel: "servers" },
         { id: "screentime", icon: "󰔛", label: Tr.t("Screen time"),
-          detail: Tr.t("Where the day went, app by app"),        panel: "screentime" },
-        { id: "camera",     icon: "󰄀", label: Tr.t("Camera"),
-          detail: Tr.t("Effects and reactions for your calls"),  panel: "camera" }
+          detail: Tr.t("Where the day went, app by app"),        panel: "screentime" }
     ]
 
-    readonly property var defaultButtons: ["stats", "settings", "pet", "games", "notes", "board"]
+    readonly property var defaultButtons: ["stats", "settings", "pet", "notes", "board"]
 
     // The grid when nothing is chosen, which the default layout fills.
     readonly property int defaultColumns: 6
@@ -217,28 +213,6 @@ Singleton {
     // Airplane mode = Wi-Fi (nmcli) and Bluetooth (bluez) both off. Neither
     // service owns it, so it is derived here.
     readonly property bool airborne: !NetworkService.radioOn && !BluetoothService.enabled
-
-    // Whether the song tile's tools are installed; probed once.
-    property var songTools: ({})
-
-    readonly property string songScript: Quickshell.shellPath("scripts/song.py")
-
-    readonly property bool musicReady: root.songTools.songrec === true
-        && root.songTools.parec === true
-
-    readonly property Process songProbe: Process {
-        command: [root.songScript, "tools"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    root.songTools = JSON.parse(text)
-                } catch (error) {
-                    console.warn("Cannot read which tools the song tile needs:", error)
-                }
-            }
-        }
-    }
 
     readonly property list<QtObject> toggleCatalogue: [
         Toggle {
@@ -401,13 +375,6 @@ Singleton {
             // A one-shot action, which also lists it in the launcher's `>`.
             closes: true
             action: () => ClipboardService.wipe()
-        },
-        Toggle {
-            key: "music"; icon: "󰎈"; label: Tr.t("Song")
-            detail: Tr.t("Listen")
-            available: root.musicReady; listed: root.musicReady
-            closes: true
-            action: () => Quickshell.execDetached([root.songScript, "listen"])
         }
     ]
 
@@ -508,7 +475,6 @@ Singleton {
         { id: "yedotfileos",       name: "yedotfileos",       icon: "󰏘", sizes: ["1x2", "2x2", "2x4"] },
         { id: "pet",           name: "Pet",           icon: "󰏩", sizes: ["2x2", "2x3"] },
         { id: "clock",         name: "Clock",         icon: "󰥔", sizes: ["1x2", "2x2", "2x4"] },
-        { id: "games",         name: "Games",         icon: "󰊗", sizes: ["2x1", "2x2"] },
         { id: "notes",         name: "Notes",         icon: "󰎞", sizes: ["1x2", "2x2", "2x4"] },
         { id: "tasks",         name: "Tasks",         icon: "󰄲", sizes: ["1x2", "2x2", "2x3", "2x4"] },
         { id: "session",       name: "Session",       icon: "󰐥", sizes: ["1x1", "2x1", "3x1", "1x2", "2x2", "4x1"] },

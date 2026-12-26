@@ -29,8 +29,8 @@ import "../theme"
 Singleton {
     id: root
 
-    //   bar      whether it can go on the bar (board, deck and arcade live on
-    //            the desktop and behind their panels instead)
+    //   bar      whether it can go on the bar (board and deck live on the
+    //            desktop and behind their panels instead)
     //   desk     false for the one module with no desktop face
     //   width    detail size; none for the spectrum, which has no detail and
     //   height   lives only on the desktop, on the grid or along an edge, nor
@@ -57,9 +57,7 @@ Singleton {
         { id: "screentime",    name: "Screen time",   bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(4, Theme.cardRowGap + 44) },
         { id: "github",        name: "GitHub",        bar: false, width: Theme.cardWidth, height: Theme.cardHeight(0, GithubService.cardGrid) },
         { id: "stats",         name: "System",        bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(2, Theme.cardRowGap + 36) },
-        { id: "updates",       name: "Updates",       bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
         { id: "pet",           name: "Pet",           bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(2, Theme.cardRowGap + 32) },
-        { id: "games",         name: "Games",         bar: false, width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
         { id: "calendar",      name: "Calendar",      bar: true,  width: 400, height: 500 },
         { id: "notes",         name: "Notes",         bar: false, width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
         { id: "tasks",         name: "Tasks",         bar: false, width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
@@ -82,13 +80,13 @@ Singleton {
     // button beside them would be the same piece without its figure. Alone in
     // a capsule, a button is drawn as a circle.
     //
-    // On the bar an id is a button before it is a module; notes and games are
-    // modules only on the desktop.
+    // On the bar an id is a button before it is a module; notes is a module
+    // only on the desktop.
     //
     // Capture is what the capture key does: the photo is taken at once, so
     // whatever the island has open is in it.
     readonly property var buttonIds: ["launcher", "overview", "controls", "capture",
-        "appearance", "notes", "board", "games", "keys", "packages", "settings", "session"]
+        "appearance", "notes", "board", "keys", "packages", "settings", "session"]
 
     readonly property var buttons: {
         const out = {}
@@ -152,11 +150,6 @@ Singleton {
                 ScreenTimeService.follow()
             else
                 ScreenTimeService.unfollow()
-        } else if (id === "updates") {
-            if (on)
-                UpdatesService.subscribe()
-            else
-                UpdatesService.release()
         }
     }
 
@@ -223,8 +216,6 @@ Singleton {
             return MarketsService.glyph(MarketsService.lead)
         case "screentime":
             return "󰔛"
-        case "updates":
-            return "󰏖"
         case "notifications":
             return NotificationService.doNotDisturb ? "󰂛" : "󰂚"
         case "media":
@@ -260,8 +251,6 @@ Singleton {
                 ? `${MarketsService.short(MarketsService.lead)} ${MarketsService.change(MarketsService.lead)}` : "—"
         case "screentime":
             return ScreenTimeService.short(ScreenTimeService.todayTotal)
-        case "updates":
-            return `${UpdatesService.count}`
         case "notifications":
             return `${NotificationService.history.length}`
         case "media":
@@ -517,12 +506,8 @@ Singleton {
         if (id === "notifications")
             return { width: item.width,
                      height: Theme.cardHeight(Math.min(6, NotificationService.history.length) + 1, 0) }
-        if (id === "updates")
-            return { width: item.width, height: Theme.cardHeight(Math.min(3, UpdatesService.updates.length) + 1, 0) }
         if (id === "devices")
             return { width: item.width, height: Theme.cardHeight(Math.max(1, DeviceService.devices.length), 0) }
-        if (id === "games")
-            return { width: item.width, height: Theme.cardHeight(Math.min(3, GamesService.ranked.length) + 1, 0) }
         if (id === "notes")
             return { width: item.width, height: Theme.cardHeight(Math.min(3, NotesService.live.length) + 1, 0) }
         if (id === "tasks")
@@ -582,7 +567,7 @@ Singleton {
         root.peekText = ""
     }
 
-    // A module asking for a panel, e.g. the games detail opening the arcade.
+    // A module asking for a panel, e.g. the updates detail opening packages.
     signal panelRequested(string panel)
 
     function requestPanel(panel: string): void {
@@ -592,7 +577,7 @@ Singleton {
     // ── AVAILABILITY ────────────────────────────────────────────────────────
     //
     // Whether this machine can show the module at all (a backlight, a player
-    // on the bus, pacman-contrib installed). Not a preference; placement is
+    // on the bus, update tool installed). Not a preference; placement is
     // the layout's job.
     function has(id: string): bool {
         if (id === "capture")
@@ -654,15 +639,10 @@ Singleton {
         case "screentime":
             // Recording from boot; an empty day still reads 0:00.
             return true
-        case "updates":
-            // False on a machine with neither checkupdates nor pacman.
-            return UpdatesService.available
         case "pet":
             // `ready` is constant true; reading it builds the service, and
             // the service's trickle runs while the pet is on the bar.
             return PetService.ready
-        case "games":
-            return GamesService.ready
         case "notes":
             return NotesService.ready
         case "tasks":

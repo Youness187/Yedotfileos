@@ -67,13 +67,23 @@ def login_shell(record):
 
 
 def packages():
-    """How many packages pacman has installed: one directory each in its
-    local database, the way fastfetch counts them. No pacman, no number."""
+    """How many packages the distro package manager has installed."""
     try:
         with os.scandir(PACMAN_LOCAL) as entries:
             return sum(1 for entry in entries if entry.is_dir())
     except OSError:
-        return None
+        pass
+    if shutil.which("rpm"):
+        try:
+            result = subprocess.run(
+                ["rpm", "-qa", "--qf", "1"],
+                capture_output=True, text=True, timeout=15, check=False,
+            )
+            if result.returncode == 0:
+                return len(result.stdout)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return None
 
 
 def machine():

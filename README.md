@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://github.com/andreumassanet/impasto/actions/workflows/check.yml"><img src="https://github.com/andreumassanet/impasto/actions/workflows/check.yml/badge.svg" alt="check"></a>
   <img src="https://img.shields.io/badge/Arch_Linux-1793d1?style=flat-square&logo=archlinux&logoColor=white" alt="Arch Linux">
+  <img src="https://img.shields.io/badge/Fedora-51a2da?style=flat-square&logo=fedora&logoColor=white" alt="Fedora">
   <img src="https://img.shields.io/badge/Hyprland-Lua_config-58e1ff?style=flat-square&logo=hyprland&logoColor=white" alt="Hyprland">
   <img src="https://img.shields.io/badge/Quickshell-0.3-000000?style=flat-square" alt="Quickshell">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2e509e?style=flat-square" alt="GPL-3.0"></a>
@@ -38,8 +39,8 @@
 The name is the technique the wallpapers are painted in: paint laid on thick
 enough to keep the mark of the brush. It is a shell first and a dotfiles
 repository second — `home/.config/quickshell` is most of the code, and the rest
-of `home/` is the desk around it: the terminal, the prompt, two editors, two
-file managers, a browser, a chat client, the login screen. **Change the
+of `home/` is the desk around it: the terminal, the prompt, the editors, the
+file managers, and the login screen. **Change the
 wallpaper and all of it follows.**
 
 ## The island
@@ -50,8 +51,8 @@ wallpaper and all of it follows.**
 
 **The island is one object that changes shape.** A black capsule in the middle
 of the bar rests on the time and turns into everything else: the glance under
-the pointer, the control centre, the launcher, the overview, a notification, a
-game — each the size of what is in it, with no title and no close button. What
+the pointer, the control centre, the launcher, the overview, a notification —
+each the size of what is in it, with no title and no close button. What
 is running sits either side of the time — a countdown, the track, or whatever
 is using the microphone, the camera or the screen — and every module on the bar
 opens into the island rather than into a popup of its own. A notification
@@ -92,8 +93,8 @@ monitor over DDC/CI.
 
 **The palette comes out of the painting.** Pick a wallpaper and its colours
 reach everything at once: the island and the widgets, the terminal, neovim,
-VSCodium, the GTK and Qt windows, Nautilus down to its folders, Vesktop, Zen
-and Spotify. Thirty-three paintings come with it, and a video can be the wallpaper
+the GTK and Qt windows, and Nautilus down to its folders.
+Thirty-three paintings come with it, and a video can be the wallpaper
 too.
 
 **Any module can live on the wallpaper**, on a grid, in four shapes, drawn in
@@ -116,24 +117,19 @@ the painting at their edges too.
   <img src=".github/assets/panels.jpg" alt="Six panels of the island: notes in handwriting on pastel paper, Tetris, the task board with three lanes, a day of screen time by app, the virtual machine catalogue, and the local servers listening with their ports" width="100%">
 </p>
 
-**Every tool is a panel of the island**, not a window: notes, tasks, eleven
-games, screen time, virtual machines, the servers you have running, your
-packages and effects for the webcam in any call. A pet lives on the bar, and
+**Every tool is a panel of the island**, not a window: notes, tasks,
+screen time, virtual machines, the servers you have running, and your
+packages. A pet lives on the bar, and
 <kbd>SUPER</kbd> <kbd>H</kbd> lists the key for each.
 
-## Lock and login
+## Login
 
-<p align="center">
-  <img src=".github/assets/lock.gif" alt="The lock screen over the blurred cover of the track playing, the lyrics moving line by line beside the cover, then a touch: a ring turns round the padlock, closes green, and the blur lifts off the desk" width="100%">
-</p>
-
-**The lock shows what is playing**: the cover blurred behind it and the
-lyrics in time. **With an infrared camera it opens for your face.** The login
-screen and the boot splash are the same design, before there is a session.
+The login screen is themed before there is a session. Screen locking delegates
+to GNOME / logind.
 
 ## Installation
 
-Arch Linux and Hyprland 0.56 or newer, from a terminal or a console:
+Fedora or Arch Linux and Hyprland 0.56 or newer, from a terminal or a console:
 
 ```bash
 git clone https://github.com/andreumassanet/impasto.git ~/yedotfileos
@@ -154,10 +150,10 @@ up the login screen, the plugins and the programs around the shell. Run
 | `--skip-packages` | install nothing; copy and build only |
 | `--skip-system` | leave `/` alone — no login screen, no printing, and no password for it |
 | `--skip-plugins` | no shake to find, no glass |
-| `--skip-extras` | leave Nautilus, VSCodium, Vesktop, Spotify, GTK, face unlock, the camera and the boot splash alone |
+| `--skip-extras` | leave Nautilus, GTK, and Nerd Font alone |
 | `--shell-only` | only the shell and Hyprland: `~/.config/quickshell`, `~/.config/hypr` (never its `custom/` folder), the shell's data, the wallpapers and the `yedotfileos` command. The packages are the full list, and `--skip-packages` installs none. No `/`, no plugins, no extras, no other program's config, and the palette is written to none of the other programs until you choose some in Settings › Appearance. Remembered, so `update` and `sync` keep to it, and `./setup report` says what it left out |
 | `--full` | everything again, and forget `--shell-only` |
-| `--aur-helper yay\|paru` | which helper builds the AUR half — built from the AUR if you have neither |
+| `--aur-helper yay\|paru` | Arch only: which helper builds the AUR half — built from the AUR if you have neither |
 | `--noconfirm` | take the default at every question |
 | `-n`, `--dry-run` | say what would happen, and do none of it |
 
@@ -212,18 +208,11 @@ Settings → Keys instead.
 | 📁 | File manager | [yazi](https://yazi-rs.github.io) |
 | 🗂️ | File manager in a window | [Nautilus](https://apps.gnome.org/Nautilus/) |
 | ✏️ | Editor | [neovim](https://neovim.io) |
-| 📝 | Editor in a window | [VSCodium](https://vscodium.com) |
 | 🖼️ | Image viewer | [imv](https://sr.ht/~exec64/imv/) |
 | 🪄 | Annotator | [satty](https://github.com/gabm/Satty) |
-| 💬 | Chat | [Vesktop](https://github.com/Vencord/Vesktop) |
-| 🎧 | Player | [Spotify](https://www.spotify.com) · [spicetify](https://spicetify.app) |
-| 🌐 | Browser | [Zen](https://zen-browser.app) |
 | 🔆 | Monitor brightness | [ddcutil](https://www.ddcutil.com) |
 | 🖨️ | Printing | [CUPS](https://openprinting.github.io/cups/) · [Avahi](https://avahi.org) |
 | 🔑 | Login screen | [SDDM](https://github.com/sddm/sddm) |
-| 🎨 | Boot splash | [Plymouth](https://gitlab.freedesktop.org/plymouth/plymouth) |
-| 👤 | Face unlock | [howdy-next](https://codeberg.org/nathawat/howdy-next) |
-| 📷 | Camera effects | [MediaPipe](https://ai.google.dev/edge/mediapipe) · [v4l2loopback](https://github.com/umlaeute/v4l2loopback) |
 
 </details>
 

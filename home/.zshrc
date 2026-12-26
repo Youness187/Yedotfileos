@@ -129,8 +129,12 @@ function fa() {
 # · The terminal toys below draw in ANSI colours, so they follow the kitty
 #   palette with nothing generated. Cyan (6/14) carries the accent.
 
-# · -l m: unimatrix's own Matrix character set
-alias matrix="unimatrix -c cyan -s 96 -l m"
+# · Matrix rain (cmatrix on Fedora, unimatrix if installed)
+if (( $+commands[unimatrix] )); then
+    alias matrix="unimatrix -c cyan -s 96 -l m"
+else
+    alias matrix="cmatrix -C cyan"
+fi
 
 # · -k is dark leaves, dark wood, light leaves, light wood
 alias bonsai="cbonsai -l -k 6,3,14,11"

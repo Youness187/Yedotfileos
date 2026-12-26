@@ -38,7 +38,10 @@ Singleton {
     // It has been answered, either way; the island closes.
     signal settled()
 
-    readonly property string fallback: "/usr/lib/polkit-kde-authentication-agent-1"
+    readonly property var fallbacks: [
+        "/usr/libexec/polkit-kde-authentication-agent-1",
+        "/usr/lib/polkit-kde-authentication-agent-1"
+    ]
     readonly property int tries: 3
     property int tried: 0
 
@@ -91,7 +94,8 @@ Singleton {
                 return
             root.tried += 1
             if (root.tried >= root.tries) {
-                Quickshell.execDetached(["sh", "-c", `test -x ${root.fallback} && exec ${root.fallback}`])
+                const candidate = root.fallbacks.map(path => `test -x ${path} && exec ${path}`).join("; ")
+                Quickshell.execDetached(["sh", "-c", candidate])
                 return
             }
             holder.active = false

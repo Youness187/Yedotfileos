@@ -98,12 +98,8 @@ Singleton {
             root.sleepHold.running = true
             return
         }
-        if (LockService.secure) {
-            root.sleepHold.running = false
-            return
-        }
-        root.sleepPending = true
         LockService.lock()
+        root.sleepHold.running = false
     }
 
     function run(actionId: string): void {
@@ -112,15 +108,8 @@ Singleton {
             LockService.lock()
             break
         case "suspend":
-            // Already locked (the idle service): `lock()` would be a no-op
-            // and `secure` would never change.
-            if (LockService.secure) {
-                root.exec(["systemctl", "suspend"])
-                break
-            }
-            root.suspendWhenLocked = true
-            root.suspendGiveUp.restart()
             LockService.lock()
+            root.exec(["systemctl", "suspend"])
             break
         case "logout":
             Hyprland.dispatch("hl.dsp.exit()")

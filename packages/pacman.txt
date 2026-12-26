@@ -16,12 +16,12 @@
 # ── DESKTOP ─────────────────────────────────────────────────────────────────
 
 hyprland                     # the compositor and hyprctl
-quickshell                   # the shell: the bar, the island, the lock, notifications
+quickshell                   # the shell: the bar, the island, notifications
 awww                         # the wallpaper
 imagemagick                  # the palette board
 python                       # every backend in scripts/
 git                          # setup's own clones, ./setup cursors, lazy.nvim
-grim                         # the capture's photograph, and the lock screen's
+grim                         # the capture's photograph
 dbus                         # dbus-monitor, which hears logind about to sleep
 wl-clipboard                 # copying, and the clipboard's history
 gtk3                         # gtk-launch, which the launcher opens applications with
@@ -35,8 +35,6 @@ xdg-desktop-portal-gtk       # every Open dialog
 xdg-user-dirs                # the folders a capture lands in
 xdg-utils                    # xdg-open, which yazi hands the rest to
 qt6ct                        # the platform theme env.lua names
-qt6-multimedia               # the camera panel's preview
-qt6-multimedia-ffmpeg        # its backend, which reads the virtual camera
 papirus-icon-theme           # what the yedotfileos icon theme inherits
 breeze-icons                 # the weather in full colour, when chosen
 inter-font                   # the shell's type, and the greeter's
@@ -69,7 +67,6 @@ power-profiles-daemon        # the power profile
 upower                       # the battery
 hyprsunset                   # the night light
 hyprpicker                   # the colour under the pointer
-pacman-contrib               # checkupdates, which counts the updates
 python-recurring-ical-events # the calendar links, repeating events included
 khal                         # calendars synced with vdirsyncer, read when set up
 hyprshutdown                 # SUPER + SHIFT + E exits through it, if installed
@@ -84,7 +81,6 @@ tesseract-data-eng           # in English · one tesseract-data-* per language
 wf-recorder                  # recording · wl-screenrec, in aur.txt, goes first
 libpulse                     # pactl, which finds the output a recording hears
 pipewire-pulse               # what pactl talks to
-songrec                      # the Song tile, naming what is playing
 
 
 # ── TERMINAL PROGRAMS ───────────────────────────────────────────────────────
@@ -159,13 +155,7 @@ cpio
 # ── LOGIN SCREEN ────────────────────────────────────────────────────────────
 
 sddm                         # ./setup system
-plymouth                     # the boot splash · ./setup splash
 accountsservice              # the account's full name, which both screens show
-
-
-# ── FACE UNLOCK ─────────────────────────────────────────────────────────────
-
-v4l-utils                    # v4l2-ctl, which ./setup face and Settings find the infrared camera with
 
 
 # ── VIRTUAL MACHINES ────────────────────────────────────────────────────────

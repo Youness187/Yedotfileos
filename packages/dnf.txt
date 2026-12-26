@@ -1,0 +1,183 @@
+# ╭──────────────────────────────────────────────────────────────────────────╮
+# │                                                                          │
+# │   D N F                                                                  │
+# │   Fedora packages · official repositories, RPM Fusion and COPRs          │
+# │                                                                          │
+# │   github.com/andreumassanet/impasto                                      │
+# │                                                                          │
+# ╰──────────────────────────────────────────────────────────────────────────╯
+
+# · `./setup packages` enables the COPRs listed below on Fedora and installs
+# · whatever is missing with `dnf install --skip-unavailable`. `#` starts a
+# · comment anywhere on a line, and a commented-out line is skipped. The first
+# · two sections are required; each later one is a feature that disables itself
+# · when its packages are missing.
+#
+# · COPRs enabled by `./setup packages`:
+# ·   sdegler/hyprland           (hyprland, hyprsunset, hyprpicker, hyprcursor,
+# ·                               hyprshutdown, satty, xdg-desktop-portal-hyprland)
+# ·   errornointernet/quickshell (quickshell)
+# ·   scottames/awww             (awww)
+# ·   lihaohong/yazi             (yazi)
+# ·   atim/starship              (starship)
+#
+# · RPM Fusion (free/nonfree) provides full `ffmpeg` and `ffmpegthumbnailer`.
+
+
+# ── DESKTOP ─────────────────────────────────────────────────────────────────
+
+hyprland                     # the compositor, hyprctl, and hyprpm
+quickshell                   # the shell: the bar, the island, notifications
+awww                         # the wallpaper (COPR: scottames/awww)
+ImageMagick                  # the palette board
+python3                      # every backend in scripts/
+git                          # setup's own clones, ./setup cursors, lazy.nvim
+grim                         # the capture's photograph
+dbus-tools                   # dbus-monitor, which hears logind about to sleep
+wl-clipboard                 # copying, and the clipboard's history
+gtk3                         # gtk-launch, which the launcher opens applications with
+libnotify                    # notify-send, which the timer rings with
+fontconfig                   # fc-list, in fonts.py
+pipewire                     # the volume, through Quickshell's Pipewire service
+wireplumber                  # wpctl, which the media keys call
+playerctl                    # the play, pause, next and previous keys
+xdg-desktop-portal-hyprland  # screen sharing
+xdg-desktop-portal-gtk       # every Open dialog
+xdg-user-dirs                # the folders a capture lands in
+xdg-utils                    # xdg-open, which yazi hands the rest to
+qt6ct                        # the platform theme env.lua names
+papirus-icon-theme           # what the yedotfileos icon theme inherits
+breeze-icon-theme            # the weather in full colour, when chosen
+rsms-inter-fonts             # the shell's type, and the greeter's
+jetbrains-mono-fonts         # monospace fallback (./setup installs JetBrainsMono Nerd Font)
+adwaita-fonts-all            # the GTK windows' type
+google-noto-sans-fonts       # the scripts the three above do not cover
+google-noto-emoji-color-fonts # emoji, in colour
+unicode-emoji                # the emoji and their groups, for the launcher
+cldr-emoji-annotation        # their names and keywords, in every language
+iso-codes                    # country names, for the flags
+google-noto-sans-cjk-fonts   # Chinese, Japanese and Korean, and their punctuation
+
+
+# ── TERMINAL ────────────────────────────────────────────────────────────────
+
+kitty
+zsh
+starship                     # the prompt (COPR: atim/starship)
+less                         # kitty's scrollback pager
+
+
+# ── QUICK CONTROLS ──────────────────────────────────────────────────────────
+
+brightnessctl                # the laptop panel's brightness
+ddcutil                      # an external monitor's, over DDC/CI
+NetworkManager               # the network tile, and nmcli
+bluez                        # the bluetooth tile and bluetoothctl
+power-profiles-daemon        # the power profile
+upower                       # the battery
+hyprsunset                   # the night light
+hyprpicker                   # the colour under the pointer
+khal                         # calendars synced with vdirsyncer, read when set up
+hyprshutdown                 # SUPER + SHIFT + E exits through it, if installed
+ydotool                      # the on-screen keyboard's keys, through uinput
+# · repeating calendar links also use `pip install --user recurring-ical-events`
+
+
+# ── CAPTURE ─────────────────────────────────────────────────────────────────
+
+satty                        # annotating
+tesseract                    # reading a region as text
+tesseract-langpack-eng       # in English · one tesseract-langpack-* per language
+wf-recorder                  # recording
+pulseaudio-utils             # pactl, which finds the output a recording hears
+pipewire-pulseaudio          # what pactl talks to
+
+
+# ── TERMINAL PROGRAMS ───────────────────────────────────────────────────────
+
+fzf                          # .zshrc reaches for it, and fzf-lua needs it
+zoxide                       # .zshrc reaches for it if it is there
+fastfetch                    # the greeting, on `fa`
+btop                         # themed by the palette push
+cava                         # the same, and the bar's visualiser
+yazi                         # the file manager in the terminal (COPR: lihaohong/yazi)
+imv                          # what yazi and the photo widget hand a picture to
+mpv                          # what yazi hands a video or a song to
+ffmpeg                       # an animated wallpaper's still, for its palette (RPM Fusion)
+asciiquarium
+cmatrix                      # replaces unimatrix-git for the `matrix` alias
+cbonsai                      # the bonsai alias
+
+
+# ── EDITOR ──────────────────────────────────────────────────────────────────
+
+neovim
+tree-sitter-cli              # compiles the parsers
+ripgrep                      # the grep picker
+fd-find                      # the file picker
+ruff
+qt6-qtdeclarative            # quickshell brings it anyway
+qt6-qtdeclarative-devel      # qmlls
+
+
+# ── FILE MANAGER ────────────────────────────────────────────────────────────
+
+nautilus                     # SUPER + E
+nautilus-python              # its right-click menu
+ffmpegthumbnailer            # a video's thumbnail (RPM Fusion)
+gvfs                         # the trash, and mounting
+
+
+# ── PRINTING ────────────────────────────────────────────────────────────────
+
+cups                         # the print server every Print dialog asks · ./setup system
+cups-filters                 # turns what is printed into what a printer reads
+ghostscript                  # which those filters render a PDF with
+ipp-usb                      # a modern USB printer, without a driver
+avahi                        # finds the printers on the network
+nss-mdns                     # resolves their .local names
+gutenprint                   # drivers for older printers, the ones that need one
+system-config-printer        # adds a printer, in a window
+cups-pk-helper               # lets that window do it without root
+
+
+# ── QT ──────────────────────────────────────────────────────────────────────
+
+polkit-kde                   # the password dialog when the shell cannot be the agent
+kf6-kconfig                  # kreadconfig6, for the KDE half of the palette
+
+
+# ── CURSOR ──────────────────────────────────────────────────────────────────
+
+hyprcursor                   # hyprcursor-util, which ./setup cursors compiles with
+
+
+# ── HYPRLAND PLUGINS ────────────────────────────────────────────────────────
+
+gcc                          # compiler hyprpm builds with
+gcc-c++
+make
+cmake
+meson
+cpio
+pkgconf-pkg-config
+hyprland-devel
+
+
+# ── LOGIN SCREEN ────────────────────────────────────────────────────────────
+
+sddm                         # ./setup system
+accountsservice              # the account's full name, which the login screen shows
+
+
+# ── VIRTUAL MACHINES ────────────────────────────────────────────────────────
+
+quickemu                     # the machines panel · brings quickget, spicy and qemu
+
+
+# ── DEVELOPMENT ─────────────────────────────────────────────────────────────
+
+lua                          # luac, for ./setup check
+inotify-tools                # ./setup sync --watch, which copies every save
+curl                         # fetches JetBrainsMono Nerd Font and cursor SVGs
+unzip                        # extracts JetBrainsMono Nerd Font

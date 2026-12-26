@@ -85,8 +85,8 @@ SettingsSection {
     }
 
     SettingGroup {
-        title: Tr.t("The song tile")
-        note: Tr.t("Song sends a short fingerprint of 12 seconds of what the speakers play, a call included, to Shazam through songrec. Without songrec the tile is not listed.")
+        title: Tr.t("The controls grid")
+        note: Tr.t("Right-click the control centre to arrange its blocks and toggles.")
     }
 
     // ── THE TOP ROW ─────────────────────────────────────────────────────────

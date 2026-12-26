@@ -14,12 +14,9 @@ import Quickshell
 import Quickshell.Io
 
 // Backs the packages panel. Everything here is read-only (`packages.py` for
-// installed packages and search, `UpdatesService` for pending updates).
-// Install, Remove and Update run in a terminal so pacman's prompts, the
-// password and the output stay visible; all lists refresh when it closes.
-//
-// No per-package upgrade: Arch does not support partial upgrades, so Update
-// is always `-Syu`.
+// installed packages and search).
+// Install and Remove run in a terminal so the prompts, the password and the
+// output stay visible; the list refreshes when it closes.
 Singleton {
     id: root
 
@@ -41,7 +38,6 @@ Singleton {
     property string installedFilter: "mine"
 
     readonly property var views: [
-        { id: "updates",   label: "Updates" },
         { id: "installed", label: "Installed" },
         { id: "find",      label: "Find" }
     ]
@@ -56,7 +52,9 @@ Singleton {
     property bool loaded: false
     property bool loading: false
     property var installed: []
+    property string manager: ""
     property string helper: ""
+    readonly property bool isDnf: root.manager === "dnf"
 
     readonly property int mineCount: root.installed.filter(row => row.explicit).length
     readonly property int aurCount: root.installed.filter(row => row.aur).length
@@ -83,6 +81,7 @@ Singleton {
                 if (report.available !== true)
                     return
                 root.installed = report.packages ?? []
+                root.manager = report.manager ?? root.manager
                 root.helper = report.helper ?? ""
                 root.loaded = true
             }
@@ -168,20 +167,7 @@ Singleton {
         return root.term === "" || row.name.toLowerCase().includes(root.term)
     }
 
-    // Descriptions for the updates list; checkupdates only reports names and
-    // versions.
-    readonly property var descriptions: {
-        const map = ({})
-        for (const row of root.installed)
-            map[row.name] = row.description
-        return map
-    }
-
     readonly property var rows: {
-        if (root.view === "updates")
-            return UpdatesService.updates.filter(row => root.matches(row)).map(row =>
-                Object.assign({ description: root.descriptions[row.name] ?? "",
-                                installed: true }, row))
         if (root.view === "installed") {
             // A query searches every installed package, ignoring the filter.
             const pool = root.term !== "" ? root.installed
@@ -201,24 +187,22 @@ Singleton {
     function install(row: var): void {
         if (!row)
             return
-        if (root.helper !== "")
+        if (root.isDnf)
+            root.open(["sudo", "dnf", "install", row.name])
+        else if (root.helper !== "")
             root.open([root.helper, "-S", row.name])
         else if (row.source !== "aur")
             root.open(["sudo", "pacman", "-S", row.name])
     }
 
-    // -Rns: also removes orphaned dependencies and the configuration pacman
-    // would otherwise keep as .pacsave. pacman refuses, with its reason, if
-    // something still depends on the package.
+    // -Rns on Arch removes orphaned dependencies and .pacsave files; dnf
+    // handles dependency cleanup automatically.
     function remove(row: var): void {
-        if (row)
-            root.open(["sudo", "pacman", "-Rns", row.name])
-    }
-
-    function upgrade(): void {
-        root.open(root.helper !== ""
-            ? [root.helper, "-Syu"]
-            : ["sudo", "pacman", "-Syu"])
+        if (!row)
+            return
+        root.open(root.isDnf
+            ? ["sudo", "dnf", "remove", row.name]
+            : ["sudo", "pacman", "-Rns", row.name])
     }
 
     // AUR packages need a helper.
@@ -246,7 +230,6 @@ Singleton {
     readonly property Process terminal: Process {
         onExited: {
             root.load()
-            UpdatesService.refresh()
             if (root.foundTerm !== "")
                 root.search()
         }

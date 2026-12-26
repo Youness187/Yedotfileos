@@ -38,7 +38,6 @@ Item {
         brightness: brightnessWide,
         network: networkWide,
         bluetooth: bluetoothWide,
-        updates: updatesWide,
         weather: weatherWide,
         github: githubWide,
         screentime: screenTimeWide,
@@ -449,58 +448,6 @@ Item {
                                     color: root.ink.text
                                 }
                             }
-                        }
-                    }
-                }
-            ]
-        }
-    }
-
-    Component {
-        id: updatesWide
-
-        WidgetFace {
-
-            ink: root.ink
-            label: Tr.t("Updates")
-            reading: UpdatesService.available || UpdatesService.checking
-                ? `${UpdatesService.count}` : "—"
-            note: UpdatesService.checking
-                ? Tr.t("checking")
-                : (!UpdatesService.available ? Tr.t("cannot check")
-                    : (UpdatesService.count === 0 ? Tr.t("up to date") : Tr.t("pending")))
-            tint: UpdatesService.count === 0 ? root.ink.muted : root.ink.text
-            extraShare: 0.45
-
-            Text {
-                anchors.centerIn: parent
-                text: "󰏖"
-                font.family: Theme.fontMono
-                font.pixelSize: 30
-                color: UpdatesService.count === 0 ? root.ink.muted : root.ink.text
-            }
-
-            extra: [
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    spacing: 2
-
-                    Repeater {
-                        model: ScriptModel {
-                            values: UpdatesService.available ? UpdatesService.packages.slice(0, 4) : []
-                        }
-
-                        Text {
-                            required property var modelData
-
-                            width: parent.width
-                            text: modelData
-                            horizontalAlignment: Text.AlignRight
-                            elide: Text.ElideLeft
-                            font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeLabel
-                            color: root.ink.muted
                         }
                     }
                 }

@@ -37,7 +37,6 @@ Item {
         brightness: brightnessSquare,
         network: networkSquare,
         bluetooth: bluetoothSquare,
-        updates: updatesSquare,
         weather: weatherSquare,
         github: githubSquare,
         screentime: screenTimeSquare,
@@ -47,7 +46,6 @@ Item {
         codex: codexSquare,
         timer: timerSquare,
         pet: petSquare,
-        games: gamesSquare,
         media: mediaSquare,
         clock: clockSquare,
         calendar: calendarSquare,
@@ -175,31 +173,6 @@ Item {
     }
 
     Component {
-        id: updatesSquare
-
-        WidgetFace {
-
-            ink: root.ink
-            label: Tr.t("Updates")
-            reading: UpdatesService.available || UpdatesService.checking
-                ? `${UpdatesService.count}` : "—"
-            note: UpdatesService.checking
-                ? Tr.t("checking")
-                : (!UpdatesService.available ? Tr.t("cannot check")
-                    : (UpdatesService.count === 0 ? Tr.t("up to date") : Tr.t("pending")))
-            tint: UpdatesService.count === 0 ? root.ink.muted : root.ink.text
-
-            Text {
-                anchors.centerIn: parent
-                text: "󰏖"
-                font.family: Theme.fontMono
-                font.pixelSize: 30
-                color: UpdatesService.count === 0 ? root.ink.muted : root.ink.text
-            }
-        }
-    }
-
-    Component {
         id: weatherSquare
 
         WidgetFace {
@@ -308,35 +281,6 @@ Item {
                 progress: TimerService.progress
                 trackColor: root.ink.dim
                 fillColor: Theme.indicatorTimer
-            }
-        }
-    }
-
-    Component {
-        id: gamesSquare
-
-        WidgetFace {
-
-            ink: root.ink
-            readonly property var last: GamesService.entry(GamesService.lastPlayed)
-
-            label: Tr.t("Games")
-            reading: last ? `${GamesService.bestOf(last.id)}` : "—"
-            note: last ? `${last.name} · ${Tr.t("best")}` : Tr.t("Nothing played yet")
-
-            RingIndicator {
-                anchors.fill: parent
-                thickness: 3
-                progress: 0
-                trackColor: root.ink.dim
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰊗"
-                    font.family: Theme.fontMono
-                    font.pixelSize: 18
-                    color: root.ink.text
-                }
             }
         }
     }

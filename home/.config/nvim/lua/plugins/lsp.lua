@@ -13,13 +13,20 @@
 -- Each server is enabled only if its binary is installed; otherwise neovim
 -- reports a spawn failure on every file of that type.
 
--- · `cmd` only where the binary name differs: Arch ships qmlls as `qmlls6`.
+-- · `cmd` only where the binary name differs: Arch ships qmlls as `qmlls6`,
+--   Fedora may provide `qmlls-qt6` or `/usr/lib64/qt6/bin/qmlls`.
 local servers = {
     { name = "lua_ls",       binary = "lua-language-server" },
     { name = "ruff",         binary = "ruff" },
     { name = "bashls",       binary = "bash-language-server" },
-    { name = "qmlls",        binary = "qmlls6", cmd = { "qmlls6" } },
 }
+
+for _, candidate in ipairs({ "qmlls6", "qmlls-qt6", "qmlls", "/usr/lib64/qt6/bin/qmlls" }) do
+    if vim.fn.executable(candidate) == 1 then
+        table.insert(servers, { name = "qmlls", binary = candidate, cmd = { candidate } })
+        break
+    end
+end
 
 -- · one Python type checker, whichever is installed (basedpyright preferred)
 for _, candidate in ipairs({ "basedpyright", "pyright" }) do

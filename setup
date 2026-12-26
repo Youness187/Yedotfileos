@@ -144,16 +144,50 @@ mark() {
     done
 }
 
+# Detect the host distribution's package manager (Fedora: dnf, Arch: pacman).
+PKG_MGR=
+detect_pkg_mgr() {
+    if [[ -n $PKG_MGR ]]; then return 0; fi
+    if command -v dnf >/dev/null && command -v rpm >/dev/null; then
+        PKG_MGR=dnf
+    elif command -v pacman >/dev/null; then
+        PKG_MGR=pacman
+    fi
+}
+
+# Packages from `wanted` that are not currently installed.
+missing_pkgs() {
+    detect_pkg_mgr
+    local pkg
+    case $PKG_MGR in
+        pacman) pacman -T "$@" || true ;;
+        dnf)    for pkg in "$@"; do rpm -q "$pkg" >/dev/null 2>&1 || printf '%s\n' "$pkg"; done ;;
+        *)      printf '%s\n' "$@" ;;
+    esac
+}
+
+# Fedora COPRs required for Hyprland, Quickshell, awww, yazi, and starship.
+FEDORA_COPRS=(
+    sdegler/hyprland
+    errornointernet/quickshell
+    scottames/awww
+    lihaohong/yazi
+    atim/starship
+)
+
 # The opening screen. Printed once, and only for a person: a log, a pipe and
 # the `--noconfirm` of an unattended install get the plain lines alone.
 BANNERED=${YEDOTFILEOS_RELAUNCHED:-0}
 banner() {
     if (( ! COLOUR || BANNERED )); then return 0; fi
     BANNERED=1
+    detect_pkg_mgr
+    local distro='Arch Linux'
+    if [[ $PKG_MGR == dnf ]]; then distro='Fedora'; fi
     printf '\n'
     mark
-    printf '\n  %sa desk for Arch Linux and Hyprland%s   %s%s%s\n\n' \
-        "$MUTED" "$OFF" "$FAINT" "$(version)" "$OFF"
+    printf '\n  %sa desk for %s and Hyprland%s   %s%s%s\n\n' \
+        "$MUTED" "$distro" "$OFF" "$FAINT" "$(version)" "$OFF"
 }
 
 usage() {
@@ -168,7 +202,8 @@ Usage: ./setup <command> [options]
   uninstall   remove every installed file that has not been edited since,
               and put back what was in the way when it was installed
 
-  packages    install what packages/pacman.txt and packages/aur.txt list
+  packages    install missing packages (packages/dnf.txt on Fedora,
+              packages/pacman.txt and packages/aur.txt on Arch)
   sync        copy home/ into $HOME — how a change in the repository lands
   system      copy system/ into /, switch the login screen on where no
               other display manager is, and printing (asks for a password)
@@ -176,16 +211,8 @@ Usage: ./setup <command> [options]
 
   defaults    what opens which file, and dark GTK with the yedotfileos icons
   cursors     fetch the vector cursor and build it in the chosen colour
-  spotify     patch Spotify so it takes the palette (needs spicetify)
-  vscodium    install the editor's extensions and merge its settings
+  fonts       fetch JetBrainsMono Nerd Font (needed for bar glyphs on Fedora)
   nautilus    apply the file manager's settings and sidebar
-  vesktop     tick the palette's theme in Vencord
-  face        unlock the lock screen with your face, where there is an
-              infrared camera: installs howdy-next and enrols you
-  camera      effects and gesture reactions on the webcam, for any call:
-              installs the virtual camera and the face and hand models
-  splash      the boot splash: chooses the theme, adds splash to the kernel
-              command line and rebuilds the initramfs (asks for a password)
 
   report      what a shell-only install leaves out, and the command that adds
               each: the packages missing, the other programs' config, /, the
@@ -486,7 +513,11 @@ tidy() {
         case $dir in
             .config|.local|.local/share|.local/state|.cache|etc|usr|usr/share|var|var/lib) return 0 ;;
         esac
-        if [[ -n $SUDO ]] && pacman -Qqo "$target/$dir" >/dev/null 2>&1; then return 0; fi
+        detect_pkg_mgr
+        if [[ -n $SUDO ]]; then
+            if [[ $PKG_MGR == pacman ]] && pacman -Qqo "$target/$dir" >/dev/null 2>&1; then return 0; fi
+            if [[ $PKG_MGR == dnf ]] && rpm -qf "$target/$dir" >/dev/null 2>&1; then return 0; fi
+        fi
         act $SUDO rmdir "$target/$dir" 2>/dev/null || return 0
         dir=$(dirname "$dir")
     done
@@ -835,7 +866,8 @@ printing() {
         return 0
     fi
     local nss=$ROOT/etc/nsswitch.conf
-    if [[ -f $ROOT/usr/lib/libnss_mdns_minimal.so.2 && -f $nss ]] && ! grep -q '^hosts:.*mdns' "$nss"; then
+    if [[ -f $ROOT/usr/lib/libnss_mdns_minimal.so.2 || -f $ROOT/usr/lib64/libnss_mdns_minimal.so.2 ]] \
+            && [[ -f $nss ]] && ! grep -q '^hosts:.*mdns' "$nss"; then
         act $SUDO sed -i -E '/^hosts:/{s/ (resolve|dns)/ mdns_minimal [NOTFOUND=return]&/}' "$nss"
     fi
     say 'enabled  printing: cups, and avahi to find the printers on the network'
@@ -900,14 +932,65 @@ aur_helper() {
 # One name a line, `#` starting a comment anywhere.
 names() { sed 's/#.*//' "$1" | tr -s ' \t' '\n' | sed '/^$/d'; }
 
-# `pacman -T` also counts providers, so e.g. fnm-bin satisfies fnm.
+# Enable RPM Fusion and the community COPRs needed by Fedora packages.
+fedora_repos() {
+    local -a yes=()
+    if (( NOCONFIRM )); then yes=(-y); fi
+    if ! rpm -q rpmfusion-free-release >/dev/null 2>&1; then
+        if ask 'enable RPM Fusion (free & nonfree) for full ffmpeg and ffmpegthumbnailer?'; then
+            local rel
+            rel=$(rpm -E %fedora)
+            act sudo dnf install "${yes[@]}" \
+                "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${rel}.noarch.rpm" \
+                "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${rel}.noarch.rpm" \
+                || say 'skipped  RPM Fusion could not be enabled'
+        else
+            say 'skipped  RPM Fusion'
+        fi
+    fi
+    local copr slug
+    for copr in "${FEDORA_COPRS[@]}"; do
+        slug=${copr//\//:}
+        if ls /etc/yum.repos.d/_copr:copr.fedorainfracloud.org:"${slug}"*.repo >/dev/null 2>&1; then
+            continue
+        fi
+        say "enabling COPR $copr"
+        act sudo dnf copr enable "${yes[@]}" "$copr" \
+            || say "skipped  COPR $copr could not be enabled"
+    done
+}
+
+# Installs missing packages using dnf on Fedora, or pacman + AUR helper on Arch.
 verb_packages() {
+    detect_pkg_mgr
     local -a yes=() want missing
+
+    if [[ $PKG_MGR == dnf ]]; then
+        if (( NOCONFIRM )); then yes=(-y); fi
+        section 'fedora repos'
+        fedora_repos
+
+        section dnf
+        mapfile -t want < <(names "$REPO/packages/dnf.txt")
+        mapfile -t missing < <(missing_pkgs "${want[@]}")
+        if (( ${#missing[@]} )); then
+            say "missing: ${missing[*]}"
+            act sudo dnf install "${yes[@]}" --skip-unavailable "${missing[@]}"
+        else
+            say "all ${#want[@]} installed"
+        fi
+        return 0
+    fi
+
+    if [[ $PKG_MGR != pacman ]]; then
+        fail 'no supported package manager found (expected dnf or pacman)'
+    fi
+
     if (( NOCONFIRM )); then yes=(--noconfirm); fi
 
     section pacman
     mapfile -t want < <(names "$REPO/packages/pacman.txt")
-    mapfile -t missing < <(pacman -T "${want[@]}" || true)
+    mapfile -t missing < <(missing_pkgs "${want[@]}")
     # With the system upgraded in the same transaction: against a stale
     # database a new name is not found, and a file moving between packages
     # (hyprpm out of hyprland) needs both at once.
@@ -920,7 +1003,7 @@ verb_packages() {
 
     section aur
     mapfile -t want < <(names "$REPO/packages/aur.txt")
-    mapfile -t missing < <(pacman -T "${want[@]}" || true)
+    mapfile -t missing < <(missing_pkgs "${want[@]}")
     if (( ! ${#missing[@]} )); then say "all ${#want[@]} installed"; return 0; fi
     say "missing: ${missing[*]}"
     aur_helper || return 0
@@ -1055,7 +1138,7 @@ missing_entries() {
     done < "$file"
     (( ${#wanted[@]} )) || return 0
     local -A absent=()
-    while IFS= read -r package; do absent[$package]=1; done < <(pacman -T "${wanted[@]}" || true)
+    while IFS= read -r package; do absent[$package]=1; done < <(missing_pkgs "${wanted[@]}")
     for line in "${entries[@]}"; do
         package=${line#*$'\t'}; package=${package%%$'\t'*}
         if [[ -n ${absent[$package]:-} ]]; then printf '%s\n' "$line"; fi
@@ -1084,8 +1167,11 @@ verb_report() {
         say "nothing  this machine has the whole of yedotfileos, not a shell-only install"
         return 0
     fi
+    detect_pkg_mgr
     local section package comment last names
-    for list in pacman aur; do
+    local -a lists=(pacman aur)
+    if [[ $PKG_MGR == dnf ]]; then lists=(dnf); fi
+    for list in "${lists[@]}"; do
         names=()
         while IFS=$'\t' read -r section package comment; do
             names+=("$package")
@@ -1099,12 +1185,12 @@ verb_report() {
     if (( ${#names[@]} )); then
         say "left     the other programs' config: ${names[*]} — ./setup install --full"
     fi
-    say "left     the login screen, the PAM rules for face unlock, the boot splash — ./setup system"
+    say "left     the login screen and system rules — ./setup system"
     if ! { command -v hyprpm >/dev/null 2>&1 && hyprpm list 2>/dev/null | grep -qi hyprglass; }; then
         say "left     the plugins: glass on the windows, shake to find the pointer — ./setup plugins"
     fi
     names=()
-    for package in defaults cursors spotify vscodium nautilus vesktop face camera splash; do
+    for package in defaults cursors fonts nautilus; do
         applied "$package" || names+=("$package")
     done
     if (( ${#names[@]} )); then
@@ -1229,21 +1315,6 @@ verb_uninstall() {
     restore system "$ROOT" '/'
     SUDO=
     if [[ -d $STATE/backups ]]; then act find "$STATE/backups" -depth -type d -empty -delete; fi
-    # The camera effects' module options, written by its verb rather than
-    # carried, since they name a module only that verb installs.
-    if [[ -f /etc/modprobe.d/yedotfileos-camera.conf || -f /etc/modules-load.d/yedotfileos-camera.conf ]]; then
-        act sudo rm -f /etc/modprobe.d/yedotfileos-camera.conf /etc/modules-load.d/yedotfileos-camera.conf
-    fi
-    # The boot splash: its files went with system/, but the theme stays chosen
-    # and the initramfs and grub.cfg already built still carry it.
-    if command -v plymouth-set-default-theme >/dev/null && [[ $(plymouth-set-default-theme) == yedotfileos ]]; then
-        act sudo plymouth-set-default-theme --reset
-        act sudo mkinitcpio -P >/dev/null || say 'the initramfs did not rebuild: sudo mkinitcpio -P'
-        if [[ -f /boot/grub/grub.cfg ]] && command -v grub-mkconfig >/dev/null; then
-            act sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
-        fi
-        say 'removed  the boot splash · other boot loaders keep the splash argument, which does nothing now'
-    fi
     # So an install after this one sets the extras up again, and starts whole.
     act rm -rf "$APPLIED" "$PLUGINS_PENDING" "$STATE/install-mode" "$STATE/palette-pending"
     if (( KEPT )); then say "not put back, the path is taken: $KEPT, kept in $STATE/backups"; fi
@@ -1253,8 +1324,7 @@ verb_uninstall() {
 # ── EXTRAS ──────────────────────────────────────────────────────────────────
 #
 # What a copied file cannot hold: what opens which file, dark GTK, the cursor,
-# Nautilus, VSCodium, Vesktop, Spotify, face unlock, the camera effects and the
-# boot splash.
+# Nautilus, GTK, and Nerd Font.
 # `install` sets each up once per machine, and one that cannot run yet is
 # skipped with the reason and tried again by the next install or update.
 # After that only its own verb runs it, so a setting changed in one of those
@@ -1278,18 +1348,11 @@ soft() {
 applied() { [[ -f $APPLIED/$1 ]]; }
 stamp()   { if (( ! DRY )); then mkdir -p "$APPLIED"; touch "$APPLIED/$1"; fi; }
 
-# Spotify is patched again whenever an update of the player has put the
-# unpatched xpui.spa back.
 extras() {
     applied defaults || soft defaults verb_defaults
     if [[ ! -d $CURSOR_SEED ]]; then soft cursors verb_cursors; fi
+    applied fonts || soft fonts verb_fonts
     applied nautilus || soft nautilus verb_nautilus
-    applied vscodium || soft vscodium verb_vscodium
-    applied vesktop || soft vesktop verb_vesktop
-    applied face || soft face verb_face
-    applied camera || soft camera verb_camera
-    applied splash || soft splash verb_splash
-    if ! applied spotify || [[ -f /opt/spotify/Apps/xpui.spa ]]; then soft spotify verb_spotify; fi
 }
 
 # What opens which file, and whether GTK applications are dark: machine state,
@@ -1300,7 +1363,6 @@ DEFAULT_APPS=(
     'imv.desktop image/jpeg image/png image/gif image/webp image/svg+xml'
     'nvim.desktop text/plain application/json'
     'org.gnome.Nautilus.desktop inode/directory'
-    'zen.desktop text/html application/pdf x-scheme-handler/http x-scheme-handler/https'
 )
 
 # Whether mimeapps.list names a default for a type. `xdg-mime query` cannot
@@ -1372,91 +1434,34 @@ verb_cursors() {
     say 'built and set yedotfileos-cursor'
 }
 
-# spicetify patches the colours into /opt/spotify, so the generated color.ini
-# does nothing until this runs. Not part of the palette push, which must not
-# restart the player. Also re-applies the theme after a Spotify update. The
-# first patch selects the theme; after that the choice is spicetify's.
-verb_spotify() {
-    section spotify
-    local config=${XDG_CONFIG_HOME:-$HOME/.config}
-    command -v spicetify >/dev/null || refuse 'spicetify is not installed' || return
-    [[ -f $config/spotify/prefs ]] \
-        || refuse 'open Spotify once first: spicetify needs the settings it writes' || return
-    [[ -f $config/spicetify/Themes/yedotfileos/color.ini ]] \
-        || refuse 'no palette for Spotify yet: the shell writes one when it next themes the desk' || return
-    if [[ -n $SOFT ]] && pgrep -x spotify >/dev/null; then
-        refuse 'close Spotify first: patching it restarts it' || return
-    fi
-    if [[ ! -w /opt/spotify || ! -w /opt/spotify/Apps ]]; then
-        if (( ! DRY )) && ! ask 'spicetify patches /opt/spotify — make it writable (sudo chmod a+wr)?'; then
-            refuse '/opt/spotify is not writable: sudo chmod a+wr -R /opt/spotify' || return
-        fi
-        act sudo chmod a+wr /opt/spotify && act sudo chmod -R a+wr /opt/spotify/Apps \
-            || refuse 'could not make /opt/spotify writable' || return
-        say 'made /opt/spotify writable'
-    fi
-    # The package manager updates spicetify, and the palette push runs
-    # `spicetify refresh`, which would otherwise ask GitHub each time.
-    if ! applied spotify; then
-        act spicetify config current_theme yedotfileos color_scheme base check_spicetify_update 0 >/dev/null \
-            || refuse 'spicetify could not select the theme' || return
-    fi
-    act spicetify apply >/dev/null 2>&1 || act spicetify backup apply || refuse 'spicetify failed' || return
-    stamp spotify
-    say ok
-}
-
-# The palette push writes the colour theme and keeps the font and palette keys
-# current; this merges the rest of settings.json. Only the extensions the look
-# is made of, from Open VSX; --force makes a re-run upgrade them.
-VSCODIUM_EXTENSIONS=(
-    pkief.material-icon-theme
-    miguelsolorio.fluent-icons
-    usernamehw.errorlens
-    oderwat.indent-rainbow
-)
-
-verb_vscodium() {
-    section vscodium
-    command -v codium >/dev/null || refuse 'vscodium is not installed' || return
-    local e missed=0
-    for e in "${VSCODIUM_EXTENSIONS[@]}"; do
-        if act codium --install-extension "$e" --force >/dev/null 2>&1; then
-            say "$e"
-        else
-            say "$e FAILED — not on Open VSX, or no network"
-            missed=1
-        fi
-    done
-    local status=0
-    act python3 "$THEME_MANAGER" apply-vscodium || status=$?
-    if (( status == 3 )); then
-        say 'left alone — switched off in Settings › Appearance › Applications'
+# Install JetBrainsMono Nerd Font on systems where the distro package does not
+# include Nerd Font glyphs (Fedora ships plain jetbrains-mono-fonts).
+verb_fonts() {
+    section 'nerd font'
+    if command -v fc-list >/dev/null && fc-list : family 2>/dev/null | grep -qi 'JetBrainsMono Nerd Font'; then
+        say 'kept     JetBrainsMono Nerd Font is already installed'
+        stamp fonts
         return 0
     fi
-    (( status == 0 )) || refuse 'settings.json was not merged' || return
-    say 'settings merged — the theme lands on the next window'
-    # A missed extension leaves it for the next install to try again.
-    if (( ! missed )); then stamp vscodium; fi
-}
-
-# Vencord loads only a theme ticked in its own settings. The palette push
-# writes the sheet; this ticks it, with Vesktop closed.
-verb_vesktop() {
-    section vesktop
-    command -v vesktop >/dev/null || refuse 'vesktop is not installed' || return
-    if pgrep -x vesktop >/dev/null; then
-        refuse 'close Vesktop first: Vencord rewrites its settings while it runs' || return
-    fi
-    local status=0
-    act python3 "$THEME_MANAGER" apply-vesktop || status=$?
-    if (( status == 3 )); then
-        say 'left alone — switched off in Settings › Appearance › Applications'
+    command -v curl >/dev/null || refuse 'curl is not installed' || return
+    command -v unzip >/dev/null || refuse 'unzip is not installed' || return
+    local dir=${XDG_DATA_HOME:-$HOME/.local/share}/fonts/JetBrainsMono tmp
+    if (( DRY )); then
+        say "would download JetBrainsMono Nerd Font into $dir"
         return 0
     fi
-    (( status == 0 )) || refuse 'the theme was not ticked' || return
-    stamp vesktop
-    say 'theme ticked'
+    tmp=$(mktemp -d)
+    if ! curl -fsSL -o "$tmp/JetBrainsMono.zip" \
+            https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip; then
+        rm -rf "$tmp"
+        refuse 'could not download JetBrainsMono Nerd Font' || return
+    fi
+    mkdir -p "$dir"
+    unzip -qo "$tmp/JetBrainsMono.zip" -d "$dir" || { rm -rf "$tmp"; refuse 'unzip failed' || return; }
+    rm -rf "$tmp"
+    if command -v fc-cache >/dev/null; then fc-cache -f "$dir" >/dev/null 2>&1 || true; fi
+    stamp fonts
+    say "ok       installed JetBrainsMono Nerd Font into $dir"
 }
 
 # Colours come from gtk.css and the right-click menu is a file in home/; the
@@ -1480,211 +1485,6 @@ verb_nautilus() {
     stamp nautilus
     say 'settings and sidebar applied'
 }
-
-# The infrared half of a Windows Hello camera: the capture device that offers
-# 8-bit grey, by its stable /dev/v4l/by-path name when it has one.
-ir_camera() {
-    local dev link formats
-    for dev in /dev/video*; do
-        [[ -c $dev ]] || continue
-        formats=$(v4l2-ctl -d "$dev" --list-formats 2>/dev/null) || continue
-        [[ $formats == *"'GREY'"* ]] || continue
-        for link in /dev/v4l/by-path/*; do
-            if [[ $(readlink -f "$link") == "$dev" ]]; then printf '%s\n' "$link"; return 0; fi
-        done
-        printf '%s\n' "$dev"
-        return 0
-    done
-    return 1
-}
-
-# Face unlock for the lock screen: howdy-next on the infrared camera, asked
-# through the lock's own PAM service, system/etc/pam.d/yedotfileos-face. Not in
-# packages/, since it brings opencv and only a machine with an infrared camera
-# can use it. Enrolling needs somebody in front of the camera, so an install
-# that cannot ask leaves it for this verb.
-verb_face() {
-    section 'face unlock'
-    command -v v4l2-ctl >/dev/null || refuse 'v4l2-ctl is not installed (package: v4l-utils)' || return
-    local camera
-    local -a yes=()
-    if (( NOCONFIRM )); then yes=(--noconfirm); fi
-    if ! camera=$(ir_camera); then
-        if [[ -n $SOFT ]]; then say 'skipped  no infrared camera'; return 0; fi
-        fail 'no infrared camera: face unlock needs one'
-    fi
-    [[ -f /etc/pam.d/yedotfileos-face ]] \
-        || refuse "the lock screen's PAM service is not installed (./setup system)" || return
-    # Built without its test suite: one test races the compare process against
-    # the password prompt and fails under a parallel build, and passes alone.
-    if ! command -v howdy >/dev/null; then
-        aur_helper || refuse 'howdy-next needs an AUR helper' || return
-        act "$HELPER" -S --needed "${yes[@]}" --mflags --nocheck howdy-next \
-            || refuse 'howdy-next was not installed' || return
-        say 'installed howdy-next'
-    fi
-    act sudo howdy download-models >/dev/null || refuse 'the recognition models did not download' || return
-    # The notice is the lock screen's cue that the camera is on.
-    act sudo howdy set device_path "$camera" >/dev/null \
-        && act sudo howdy set detection_notice true >/dev/null \
-        || refuse 'howdy could not be configured' || return
-    say "camera   $camera"
-    if (( ! DRY )) && sudo howdy list >/dev/null 2>&1; then
-        say 'kept     the face already enrolled · Settings → Session adds another'
-    elif (( NOCONFIRM )) || [[ ! -t 0 ]]; then
-        refuse 'enrolling needs you in front of the camera' || return
-    elif ask 'enrol your face now? look straight at the camera'; then
-        act sudo howdy add || refuse 'no face was enrolled' || return
-    else
-        say 'skipped  enrolling · ./setup face when you want it'
-    fi
-    stamp face
-    say 'ok · lock the screen and look at it'
-}
-
-# A colour camera: one that captures, and not only 8-bit grey, which is the
-# infrared half of a face-unlock camera.
-colour_camera() {
-    local dev formats
-    for dev in /dev/video*; do
-        [[ -c $dev ]] || continue
-        [[ $(cat "/sys/class/video4linux/${dev##*/}/name" 2>/dev/null) == 'yedotfileos camera' ]] && continue
-        formats=$(v4l2-ctl -d "$dev" --list-formats 2>/dev/null) || continue
-        grep -q "Video Capture" <<<"$formats" || continue
-        grep -o "'[A-Z0-9 ]\{4\}'" <<<"$formats" | grep -qv "'GREY'" || continue
-        printf '%s\n' "$dev"
-        return 0
-    done
-    return 1
-}
-
-CAMERA_MODELS=https://storage.googleapis.com/mediapipe-models
-CAMERA_FILES=(
-    face_landmarker/face_landmarker/float16/latest/face_landmarker.task
-    gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task
-    image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite
-)
-
-# Camera effects: the webcam, filtered by camera.py, into a v4l2loopback
-# device every call program lists as "yedotfileos camera". Not in packages/: the
-# module is built for the running kernel and MediaPipe brings opencv, so only
-# a machine with a camera gets them. The models come from Google's own
-# storage, once, into the data directory.
-verb_camera() {
-    section 'camera effects'
-    command -v v4l2-ctl >/dev/null || refuse 'v4l2-ctl is not installed (package: v4l-utils)' || return
-    local camera headers kernel
-    local -a yes=()
-    if (( NOCONFIRM )); then yes=(--noconfirm); fi
-    if ! camera=$(colour_camera); then
-        if [[ -n $SOFT ]]; then say 'skipped  no camera'; return 0; fi
-        fail 'no camera: the effects need a webcam'
-    fi
-    say "camera   $camera"
-    kernel=$(cat "/usr/lib/modules/$(uname -r)/pkgbase" 2>/dev/null) || kernel=linux
-    headers=$kernel-headers
-    act sudo pacman -S --needed "${yes[@]}" v4l2loopback-dkms "$headers" python-numpy python-opencv \
-        || refuse 'the virtual camera was not installed' || return
-    if ! python3 -c 'import mediapipe' 2>/dev/null; then
-        aur_helper || refuse 'MediaPipe needs an AUR helper' || return
-        act "$HELPER" -S --needed "${yes[@]}" python-mediapipe-bin \
-            || refuse 'MediaPipe was not installed' || return
-        say 'installed MediaPipe'
-    fi
-    # exclusive_caps: listed as a camera only while something writes to it,
-    # which camera.py does from the moment the shell starts it.
-    act sudo install -Dm644 /dev/stdin /etc/modprobe.d/yedotfileos-camera.conf <<<'options v4l2loopback video_nr=10 card_label="yedotfileos camera" exclusive_caps=1' \
-        && act sudo install -Dm644 /dev/stdin /etc/modules-load.d/yedotfileos-camera.conf <<<'v4l2loopback' \
-        || refuse 'the module options were not written' || return
-    if (( ! DRY )) && ! grep -qx 'yedotfileos camera' /sys/class/video4linux/*/name 2>/dev/null; then
-        if [[ -d /sys/module/v4l2loopback ]]; then
-            say 'note     v4l2loopback is already loaded with other options; the camera appears after a reboot'
-        else
-            act sudo modprobe v4l2loopback || say 'note     the module did not load now; it loads with the next boot'
-        fi
-    fi
-    local dir=${XDG_DATA_HOME:-$HOME/.local/share}/yedotfileos/camera file
-    act mkdir -p "$dir"
-    for file in "${CAMERA_FILES[@]}"; do
-        [[ -s $dir/${file##*/} ]] && continue
-        act curl -fsSL -o "$dir/${file##*/}.part" "$CAMERA_MODELS/$file" \
-            && act mv "$dir/${file##*/}.part" "$dir/${file##*/}" \
-            || refuse "${file##*/} did not download" || return
-    done
-    say "models   $dir"
-    stamp camera
-    say 'ok · SUPER + SHIFT + W, and pick "yedotfileos camera" in any call'
-}
-
-# Adds `splash` to a file of kernel command lines, on the lines that $2
-# matches, where it is not there yet. Says whether anything changed.
-splash_argument() {
-    local file=$1 lines=$2
-    sudo test -f "$file" || return 1
-    sudo grep -qE "$lines" "$file" || return 1
-    if sudo grep -E "$lines" "$file" | grep -qvE '(^|[[:space:]:=])splash([[:space:]]|$)'; then
-        act sudo sed -i -E "/$lines/{/(^|[[:space:]:=])splash([[:space:]]|$)/!s/[[:space:]]*\$/ splash/}" "$file" \
-            || return 1
-        say "splash   added to $file"
-    fi
-    return 0
-}
-
-# The boot splash: the theme and the initramfs drop-in are in system/, and
-# GRUB's `splash` is too; this names the theme, gives every other boot loader
-# the argument, and rebuilds the initramfs, which takes a minute.
-verb_splash() {
-    section 'boot splash'
-    [[ -z $ROOT ]] || refuse 'the boot splash is set up on the machine itself, not in a chroot' || return
-    command -v plymouth-set-default-theme >/dev/null || refuse 'plymouth is not installed (package: plymouth)' || return
-    command -v mkinitcpio >/dev/null || refuse 'the initramfs is not built by mkinitcpio' || return
-    [[ -f /usr/share/plymouth/themes/yedotfileos/yedotfileos.plymouth && -f /etc/mkinitcpio.conf.d/yedotfileos.conf ]] \
-        || refuse 'the theme is not installed (./setup system)' || return
-    if (( DRY )); then
-        say 'would choose the theme, add splash to the kernel command line and rebuild the initramfs'
-        return 0
-    fi
-    sudo -v
-    if [[ $(plymouth-set-default-theme) != yedotfileos ]]; then
-        act sudo plymouth-set-default-theme yedotfileos || refuse 'the theme could not be chosen' || return
-    fi
-    say 'theme    yedotfileos'
-    local loader= esp entry root config
-    if [[ -f /etc/default/grub ]] && command -v grub-mkconfig >/dev/null; then
-        loader=grub
-    fi
-    esp=$(sudo bootctl --print-esp-path 2>/dev/null) || esp=
-    # The entries are on the ESP, or on an XBOOTLDR partition beside it.
-    for root in "$esp" "$(sudo bootctl --print-boot-path 2>/dev/null)"; do
-        [[ -n $root ]] && sudo test -d "$root/loader/entries" || continue
-        for entry in $(sudo find "$root/loader/entries" -maxdepth 1 -name '*.conf'); do
-            splash_argument "$entry" '^options' && loader=${loader:-systemd-boot}
-        done
-    done
-    splash_argument /etc/kernel/cmdline '.' && loader=${loader:-uki}
-    for entry in /boot/limine.conf /boot/limine/limine.conf ${esp:+"$esp/limine.conf"} \
-            ${esp:+"$esp/EFI/limine/limine.conf"}; do
-        splash_argument "$entry" '^[[:space:]]*(kernel_)?cmdline:' && loader=${loader:-limine}
-    done
-    [[ -n $loader ]] || refuse 'no boot loader found to give the splash argument to' || return
-    # A preset that names its own config makes mkinitcpio skip conf.d, and
-    # with it the drop-in that adds the hook.
-    for config in $(sed -nE "s/^[[:space:]]*[A-Za-z_]*config=[\"']?([^\"' ]+).*/\1/p" \
-            /etc/mkinitcpio.d/*.preset 2>/dev/null | sort -u); do
-        grep -qE '^[[:space:]]*HOOKS=.*[( ]plymouth[ )]' "$config" 2>/dev/null \
-            || refuse "$config is named by a preset, so mkinitcpio skips its drop-ins: add plymouth to its HOOKS after systemd or udev" \
-            || return
-    done
-    act sudo mkinitcpio -P >/dev/null || refuse 'the initramfs did not rebuild' || return
-    say 'rebuilt  the initramfs, with plymouth'
-    if [[ $loader == grub ]]; then
-        act sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || refuse 'grub-mkconfig failed' || return
-        say 'rebuilt  /boot/grub/grub.cfg'
-    fi
-    stamp splash
-    say 'ok · from the next boot'
-}
-
 
 # ── CHECKS ──────────────────────────────────────────────────────────────────
 
@@ -1856,7 +1656,9 @@ PARTS=(
 # whether to go ahead.
 parts() {
     local -a on=(1 1 1 1)
-    local at=0 rows=5 i k name note label box pick pacman aur helper=0 shell=0
+    detect_pkg_mgr
+    local at=0 rows=5 i k name note label box pick pacman aur dnf_count helper=0 shell=0
+    if [[ $PKG_MGR == dnf ]]; then rows=4; fi
     # A shell-only machine opens on its own scope; turning on any of the last
     # three installs everything, as --full does.
     if (( ! MODE_GIVEN )) && [[ -f $STATE/install-mode && $(< "$STATE/install-mode") == shell ]]; then
@@ -1865,6 +1667,7 @@ parts() {
     local -a helpers=(yay paru)
     pacman=$(names "$REPO/packages/pacman.txt" | wc -l)
     aur=$(names "$REPO/packages/aur.txt" | wc -l)
+    dnf_count=$(names "$REPO/packages/dnf.txt" | wc -l)
     # The one installed, as `aur_helper` would pick it.
     case $HELPER in
         paru) helper=1 ;;
@@ -1877,10 +1680,15 @@ parts() {
         for i in "${!PARTS[@]}"; do
             name=${PARTS[i]#*:}
             case ${PARTS[i]%%:*} in
-                packages) note="$pacman from the repositories, $aur from the AUR" ;;
+                packages)
+                    if [[ $PKG_MGR == dnf ]]; then
+                        note="$dnf_count from Fedora repositories, RPM Fusion and COPRs"
+                    else
+                        note="$pacman from the repositories, $aur from the AUR"
+                    fi ;;
                 system)   note='sddm, unless this machine already has one' ;;
                 plugins)  note='shake to find · glass on the windows' ;;
-                extras)   note='Nautilus, VSCodium, Vesktop, Spotify, GTK, your face, the camera, the boot splash' ;;
+                extras)   note='Nautilus, GTK, Nerd Font' ;;
             esac
             if (( on[i] )); then box="$ACCENT◉$OFF"; else box="$FAINT○$OFF"; fi
             if (( i == at )); then
@@ -1895,18 +1703,20 @@ parts() {
             line "  ${FAINT}installed shell only · turn on any of the last three for everything$OFF"
             line ''
         fi
-        if (( helper == 0 )); then
-            pick="$ACCENT‹ yay ›$OFF   ${FAINT}paru$OFF"
-        else
-            pick="${FAINT}yay$OFF   $ACCENT‹ paru ›$OFF"
+        if [[ $PKG_MGR != dnf ]]; then
+            if (( helper == 0 )); then
+                pick="$ACCENT‹ yay ›$OFF   ${FAINT}paru$OFF"
+            else
+                pick="${FAINT}yay$OFF   $ACCENT‹ paru ›$OFF"
+            fi
+            if (( at == 4 )); then
+                label="$TEXT$BOLD$(printf '%-18s' 'the AUR helper')$OFF"
+            else
+                label="$MUTED$(printf '%-18s' 'the AUR helper')$OFF"
+            fi
+            line "  $(here 4 "$at")    $label$pick"
+            line ''
         fi
-        if (( at == 4 )); then
-            label="$TEXT$BOLD$(printf '%-18s' 'the AUR helper')$OFF"
-        else
-            label="$MUTED$(printf '%-18s' 'the AUR helper')$OFF"
-        fi
-        line "  $(here 4 "$at")    $label$pick"
-        line ''
         hint '↑↓:move' 'space:toggle' 'enter:install' 'q:quit'
         k=$(key) || k=quit
         case $k in
@@ -2015,13 +1825,8 @@ main() {
         plugins)   verb_plugins ;;
         defaults)  verb_defaults ;;
         cursors)   verb_cursors ;;
-        spotify)   verb_spotify ;;
-        vscodium)  verb_vscodium ;;
+        fonts)     verb_fonts ;;
         nautilus)  verb_nautilus ;;
-        vesktop)   verb_vesktop ;;
-        face)      verb_face ;;
-        camera)    verb_camera ;;
-        splash)    verb_splash ;;
         report)    verb_report ;;
         files)     verb_files ;;
         check)     verb_check ;;

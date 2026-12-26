@@ -1,7 +1,7 @@
 // ╭──────────────────────────────────────────────────────────────────────────╮
 // │                                                                          │
 // │   P A C K A G E S   P A N E L                                            │
-// │   package browser · updates, installed and search                        │
+// │   package browser · installed and search                                 │
 // │                                                                          │
 // │   github.com/andreumassanet/impasto                                      │
 // │                                                                          │
@@ -15,13 +15,13 @@ import "../../theme"
 import "../../services"
 import "../../components"
 
-// Three lists under one field: updates, installed, and what the repositories
-// and the AUR offer, switched on the right of the field or with Tab. The field
-// filters the first two and searches the third. Laid out like the launcher,
-// plus a status line at the bottom.
+// Two lists under one field: installed, and what the repositories offer,
+// switched on the right of the field or with Tab. The field filters the first
+// and searches the second. Laid out like the launcher, plus a status line at
+// the bottom.
 //
-// Install, Remove and Update run in a terminal (`PackagesService.open`);
-// nothing here changes the system directly.
+// Install and Remove run in a terminal (`PackagesService.open`); nothing here
+// changes the system directly.
 ColumnLayout {
     id: root
 
@@ -34,12 +34,10 @@ ColumnLayout {
 
     Component.onCompleted: {
         field.forceActiveFocus()
-        UpdatesService.subscribe()
         PackagesService.load()
     }
 
     Component.onDestruction: {
-        UpdatesService.release()
         PackagesService.query = ""
     }
 
@@ -66,7 +64,7 @@ ColumnLayout {
             root.act(() => PackagesService.install(row))
     }
 
-    readonly property var viewIcons: ({ updates: "󰚰", installed: "󰏗", find: "󰍉" })
+    readonly property var viewIcons: ({ installed: "󰏗", find: "󰍉" })
 
     // ── FIELD ───────────────────────────────────────────────────────────────
 
@@ -106,8 +104,7 @@ ColumnLayout {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: field.text === ""
-                text: Tr.t(root.view === "find" ? "Find a package…"
-                    : (root.view === "updates" ? "Filter the updates…" : "Filter what is installed…"))
+                text: Tr.t(root.view === "find" ? "Find a package…" : "Filter what is installed…")
                 color: Theme.textMuted
                 font: field.font
             }
@@ -118,8 +115,7 @@ ColumnLayout {
             current: root.view
             options: PackagesService.views.map(entry => ({
                 id: entry.id,
-                label: entry.id === "updates" && UpdatesService.count > 0
-                    ? `${Tr.t(entry.label)} · ${UpdatesService.count}` : Tr.t(entry.label)
+                label: Tr.t(entry.label)
             }))
             onSelected: id => {
                 PackagesService.view = id
@@ -149,12 +145,12 @@ ColumnLayout {
             wrapMode: Text.WordWrap
             text: {
                 const term = PackagesService.term
-                if (root.view === "updates")
-                    return Tr.t(term === "" ? "Everything is up to date." : "No pending update is called that.")
                 if (root.view === "installed")
                     return Tr.t(!PackagesService.loaded ? "Reading the database…" : "Nothing installed is called that.")
                 if (term === "")
-                    return Tr.t("Type a name — the repositories and the AUR both answer.")
+                    return Tr.t(PackagesService.isDnf
+                        ? "Type a name to search the repositories."
+                        : "Type a name — the repositories and the AUR both answer.")
                 if (term.length < 2)
                     return Tr.t("Two letters at least.")
                 if (PackagesService.searching || term !== PackagesService.foundTerm)
@@ -193,7 +189,7 @@ ColumnLayout {
 
                 readonly property bool selected: ListView.view.currentIndex === row.index
                 readonly property bool aur: row.modelData.source === "aur"
-                readonly property bool update: root.view === "updates"
+                readonly property bool update: false
                 readonly property bool isInstalled: row.modelData.installed === true
                 readonly property bool hovered: rowHover.hovered
 
@@ -394,7 +390,10 @@ ColumnLayout {
             visible: root.view === "installed"
             current: PackagesService.installedFilter
             enabled: PackagesService.term === ""
-            options: [
+            options: PackagesService.isDnf ? [
+                { id: "mine", label: `${Tr.t("By you")} · ${PackagesService.mineCount}` },
+                { id: "all",  label: `${Tr.t("All")} · ${PackagesService.installed.length}` }
+            ] : [
                 { id: "mine", label: `${Tr.t("By you")} · ${PackagesService.mineCount}` },
                 { id: "all",  label: `${Tr.t("All")} · ${PackagesService.installed.length}` },
                 { id: "aur",  label: `AUR · ${PackagesService.aurCount}` }
@@ -409,58 +408,30 @@ ColumnLayout {
             Layout.fillWidth: true
             elide: Text.ElideRight
             text: {
-                if (root.view === "updates") {
-                    const aur = UpdatesService.updates.filter(row => row.source === "aur").length
-                    // The fallback reads the last-synced database, so zero
-                    // from it does not mean up to date.
-                    const parts = [Tr.t(UpdatesService.tool === "pacman" ? "%1 from the repositories as of the last sync"
-                        : "%1 from the repositories").arg(UpdatesService.count - aur)]
-                    parts.push(UpdatesService.aur ? Tr.t("%1 from the AUR").arg(aur) : Tr.t("the AUR did not answer"))
-                    if (UpdatesService.checking)
-                        parts.push(Tr.t("checking…"))
-                    else if (UpdatesService.age !== "")
-                        parts.push(Tr.t("checked %1").arg(UpdatesService.age))
-                    return parts.join(" · ")
-                }
                 if (root.view === "installed")
                     return PackagesService.term !== ""
                         ? Tr.t("%1 of %2").arg(root.rows.length).arg(PackagesService.installed.length) : ""
                 if (PackagesService.foundTerm === "" || PackagesService.foundNote === "short")
-                    return PackagesService.helper !== ""
-                        ? Tr.t("Installed with %1, in a terminal").arg(PackagesService.helper)
-                        : Tr.t("No AUR helper — the repositories only")
+                    return PackagesService.isDnf
+                        ? Tr.t("Installed with dnf, in a terminal")
+                        : (PackagesService.helper !== ""
+                            ? Tr.t("Installed with %1, in a terminal").arg(PackagesService.helper)
+                            : Tr.t("No AUR helper — the repositories only"))
                 const parts = [Tr.t("%1 in the repositories").arg(PackagesService.foundRepos)]
-                if (PackagesService.foundNote === "offline")
-                    parts.push(Tr.t("the AUR did not answer"))
-                else if (PackagesService.foundNote === "prefix")
-                    parts.push(Tr.t("the first %1 in the AUR that start with it").arg(PackagesService.foundAur))
-                else
-                    parts.push(Tr.t("%1 in the AUR").arg(PackagesService.foundAur))
+                if (!PackagesService.isDnf) {
+                    if (PackagesService.foundNote === "offline")
+                        parts.push(Tr.t("the AUR did not answer"))
+                    else if (PackagesService.foundNote === "prefix")
+                        parts.push(Tr.t("the first %1 in the AUR that start with it").arg(PackagesService.foundAur))
+                    else
+                        parts.push(Tr.t("%1 in the AUR").arg(PackagesService.foundAur))
+                }
                 return parts.join(" · ")
             }
             horizontalAlignment: root.view === "installed" ? Text.AlignRight : Text.AlignLeft
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.textMuted
-        }
-
-        PillButton {
-            visible: root.view === "updates"
-            text: Tr.t(UpdatesService.checking ? "Checking…" : "Check")
-            icon: "󰑐"
-            enabled: !UpdatesService.checking
-            implicitHeight: 26
-            onClicked: UpdatesService.refresh()
-        }
-
-        PillButton {
-            visible: root.view === "updates"
-            text: Tr.t("Update everything")
-            icon: "󰚰"
-            active: true
-            enabled: UpdatesService.count > 0 && !PackagesService.busy
-            implicitHeight: 26
-            onClicked: root.act(() => PackagesService.upgrade())
         }
     }
 }

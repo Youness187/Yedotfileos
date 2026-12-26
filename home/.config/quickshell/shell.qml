@@ -73,8 +73,6 @@ ShellRoot {
         void SessionService.sleepPending
         // Seeds the example profiles on a first install.
         void ProfileService.arrived
-        // Lists the virtual camera, so a call can pick it.
-        void CameraService.ready
     }
 
     // ── SCREENS ─────────────────────────────────────────────────────────────
@@ -294,17 +292,6 @@ ShellRoot {
         }
     }
 
-    // ext-session-lock. The bar is not on screen while it is up.
-    LockScreen {}
-
-    // The lock screenshots the desktop before covering it, so it waits until
-    // the island is collapsed and settled.
-    Binding {
-        target: LockService
-        property: "shellQuiet"
-        value: !root.island || (!root.island.expanded && root.island.settled)
-    }
-
     // Global shortcuts: keybinds.lua binds a key to the name, and the action
     // lives here, so a new panel needs no compositor config.
     GlobalShortcut {
@@ -505,12 +492,6 @@ ShellRoot {
     }
 
     GlobalShortcut {
-        name: "games"
-        description: "Open the games"
-        onPressed: root.island?.toggle("games")
-    }
-
-    GlobalShortcut {
         name: "notes"
         description: "Open the notes"
         onPressed: root.island?.toggle("notes")
@@ -627,12 +608,6 @@ ShellRoot {
         name: "screentime"
         description: "Open the screen time"
         onPressed: root.island?.toggle("screentime")
-    }
-
-    GlobalShortcut {
-        name: "camera"
-        description: "Open the camera effects"
-        onPressed: root.island?.toggle("camera")
     }
 
     // The clipboard and the emoji are launcher modes: pressed again on that

@@ -2,23 +2,24 @@
 # ╭──────────────────────────────────────────────────────────────────────────╮
 # │                                                                          │
 # │   P A C K A G E S                                                        │
-# │   package queries · pacman and the aur, read only                        │
+# │   package queries · pacman/AUR or dnf/rpm, read only                     │
 # │                                                                          │
 # │   github.com/andreumassanet/impasto                                      │
 # │                                                                          │
 # ╰──────────────────────────────────────────────────────────────────────────╯
 
-"""Read the package database and search the repositories and the AUR.
+"""Read the package database and search the repositories (and AUR on Arch).
 
     installed        every installed package, with its description, install
                      reason and whether it is foreign, plus the AUR helper
     search TERM      packages whose name contains TERM, from the sync
-                     databases and the AUR, ranked exact, prefix, substring
+                     databases (and the AUR on Arch), ranked exact, prefix,
+                     substring
 
-Read-only: installing and upgrading run in a terminal, where pacman can ask
-for a password and confirmation. The AUR is searched over its RPC; a term the
-RPC rejects as too broad is retried as a prefix through `suggest`. Offline,
-the AUR part is null and the repositories still answer.
+Read-only: installing and upgrading run in a terminal, where the package
+manager can ask for a password and confirmation. On Arch, the AUR is searched
+over its RPC; offline, the AUR part is null and the repositories still answer.
+On Fedora, `rpm` and `dnf` answer directly.
 """
 
 import json
@@ -53,8 +54,124 @@ def run(command):
         return None
 
 
+def manager():
+    if shutil.which("pacman"):
+        return "pacman"
+    if shutil.which("dnf") and shutil.which("rpm"):
+        return "dnf"
+    return ""
+
+
 def helper():
     return next((name for name in HELPERS if shutil.which(name)), "")
+
+
+def format_bytes(size_text):
+    try:
+        value = float(size_text)
+    except ValueError:
+        return ""
+    for unit in ("B", "KiB", "MiB", "GiB"):
+        if value < 1024 or unit == "GiB":
+            return f"{value:.2f} {unit}"
+        value /= 1024
+    return ""
+
+
+def rpm_installed_names():
+    result = run(["rpm", "-qa", "--qf", "%{NAME}\n"])
+    if result is None or result.returncode != 0:
+        return set()
+    return set(result.stdout.split())
+
+
+def dnf_userinstalled():
+    result = run(["dnf", "repoquery", "--userinstalled", "--qf", "%{name}\n"])
+    if result is None or result.returncode != 0:
+        return None
+    return set(result.stdout.split())
+
+
+def installed_dnf():
+    result = run(["rpm", "-qa", "--qf", "%{NAME}\t%{VERSION}-%{RELEASE}\t%{SIZE}\t%{SUMMARY}\n"])
+    if result is None or result.returncode != 0:
+        print(json.dumps({"available": False}))
+        return
+
+    explicit_set = dnf_userinstalled()
+    seen = {}
+    for line in result.stdout.splitlines():
+        parts = line.split("\t", 3)
+        if len(parts) < 4 or not parts[0]:
+            continue
+        name, version, size, summary = parts
+        if name in seen:
+            continue
+        seen[name] = {
+            "name": name,
+            "version": version,
+            "description": summary.strip(),
+            "size": format_bytes(size),
+            "explicit": True if explicit_set is None else (name in explicit_set),
+            "aur": False,
+        }
+
+    packages = sorted(seen.values(), key=lambda row: row["name"].lower())
+    print(json.dumps({
+        "available": True,
+        "manager": "dnf",
+        "helper": "",
+        "packages": packages,
+    }))
+
+
+def search_dnf(term):
+    term = term.strip().lower()
+    if len(term) < 2:
+        print(json.dumps({"term": term, "manager": "dnf", "results": [], "aur": "short"}))
+        return
+
+    mine = rpm_installed_names()
+    found = {}
+
+    # dnf4 uses %{repoid}; dnf5 uses %{reponame}. Try dnf5 format first, then dnf4.
+    for repo_tag in ("%{reponame}", "%{repoid}"):
+        result = run([
+            "dnf", "repoquery", "--available", "--latest-limit", "1",
+            "--qf", f"%{{name}}\t%{{version}}-%{{release}}\t{repo_tag}\t%{{summary}}\n",
+            f"*{term}*",
+        ])
+        if result is None or result.returncode != 0:
+            continue
+        if repo_tag in result.stdout:
+            continue
+        for line in result.stdout.splitlines():
+            parts = line.split("\t", 3)
+            if len(parts) < 4 or not parts[0]:
+                continue
+            name, version, repo, summary = parts
+            if term not in name.lower():
+                continue
+            if name not in found or (name in mine and not found[name]["installed"]):
+                found[name] = {
+                    "name": name,
+                    "version": version,
+                    "source": repo.strip(),
+                    "installed": name in mine,
+                    "description": summary.strip(),
+                }
+        break
+
+    rows = sorted(found.values(), key=lambda row: (rank(row["name"].lower(), term), row["name"].lower()))
+    print(json.dumps({
+        "term": term,
+        "manager": "dnf",
+        "results": rows[:LISTED],
+        "total": len(rows),
+        "repos": len(rows),
+        "aurCount": 0,
+        "aur": "none",
+    }))
 
 
 def foreign():
@@ -102,6 +219,7 @@ def installed():
 
     print(json.dumps({
         "available": True,
+        "manager": "pacman",
         "helper": helper(),
         "packages": packages,
     }))
@@ -216,6 +334,7 @@ def search(term):
 
     print(json.dumps({
         "term": term,
+        "manager": "pacman",
         "results": rows[:LISTED],
         "total": len(rows),
         "repos": len(repos),
@@ -226,10 +345,22 @@ def search(term):
 
 def main():
     verb = sys.argv[1] if len(sys.argv) > 1 else ""
+    mgr = manager()
     if verb == "installed":
-        installed()
+        if mgr == "dnf":
+            installed_dnf()
+        elif mgr == "pacman":
+            installed()
+        else:
+            print(json.dumps({"available": False}))
     elif verb == "search" and len(sys.argv) > 2:
-        search(" ".join(sys.argv[2:]))
+        term = " ".join(sys.argv[2:])
+        if mgr == "dnf":
+            search_dnf(term)
+        elif mgr == "pacman":
+            search(term)
+        else:
+            print(json.dumps({"term": term.strip().lower(), "results": [], "aur": "none"}))
     else:
         print("usage: packages.py installed | search TERM", file=sys.stderr)
         sys.exit(2)
