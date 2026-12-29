@@ -29,7 +29,7 @@ ColumnLayout {
     default property alias rows: list.data
 
     Layout.fillWidth: true
-    spacing: 7
+    spacing: Math.round(8 * Theme.density)
 
     GroupHeading {
         visible: root.title !== ""
@@ -44,7 +44,7 @@ ColumnLayout {
         radius: Theme.radiusMedium
         color: root.bare ? "transparent" : Theme.surfaceIn(QsWindow.window)
         border.color: Theme.borderIn(QsWindow.window)
-        border.width: root.bare ? 0 : 1
+        border.width: root.bare ? 0 : Theme.borderWidth
 
         ColumnLayout {
             id: list

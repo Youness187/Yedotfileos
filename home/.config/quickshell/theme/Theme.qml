@@ -80,9 +80,28 @@ QtObject {
         return style === "liquid" ? Qt.rgba(1, 1, 1, 0.08)
             : style === "glass" ? Qt.rgba(1, 1, 1, 0.20) : "#262626"
     }
+    // ── DENSITY, BORDERS & ICONS ────────────────────────────────────────────
+    readonly property real density: SettingsService.uiDensity === "compact" ? 0.85
+        : (SettingsService.uiDensity === "spacious" ? 1.2 : 1.0)
+    readonly property int padSmall: Math.round(8 * root.density)
+    readonly property int padMedium: Math.round(14 * root.density)
+    readonly property int padLarge: Math.round(18 * root.density)
+    readonly property int textGap: Math.max(2, Math.round(3 * root.density))
+    readonly property real letterTracking:
+        Math.max(0, Math.min(1.0, (SettingsService.textTracking ?? 2) / 10.0))
+    readonly property real iconScale:
+        Math.max(0.85, Math.min(1.30, (SettingsService.iconScale || 100) / 100))
+    readonly property int borderWidth: SettingsService.gameMode
+        ? Math.min(1, SettingsService.uiBorderWidth ?? 1)
+        : Math.max(0, Math.min(2, SettingsService.uiBorderWidth ?? 1))
+    readonly property string borderStyle: SettingsService.gameMode
+        ? "subtle" : (SettingsService.uiBorderStyle || "subtle")
+
     readonly property color islandSurface: "#141414"
     readonly property color islandSurfaceHover: "#1f1f1f"
-    readonly property color islandBorder: "#262626"
+    readonly property color islandBorder: root.borderStyle === "accent"
+        ? Qt.alpha(root.accent, 0.42)
+        : (root.borderStyle === "luminous" ? "#3b3f4a" : "#2c2f36")
 
     // The desk's widgets have a ground of their own
     // (`SettingsService.desktopGround`; empty, from an old file, follows).
@@ -112,8 +131,12 @@ QtObject {
     }
 
     function veilLineOf(style: string): color {
-        return style === "liquid" ? Qt.rgba(1, 1, 1, 0.18)
-            : style === "glass" ? Qt.rgba(1, 1, 1, 0.12) : root.islandBorder
+        if (root.borderStyle === "accent")
+            return Qt.alpha(root.accent, style === "classic" ? 0.42 : 0.48)
+        if (root.borderStyle === "luminous")
+            return style === "classic" ? "#3b3f4a" : Qt.rgba(1, 1, 1, 0.24)
+        return style === "liquid" ? Qt.rgba(1, 1, 1, 0.20)
+            : style === "glass" ? Qt.rgba(1, 1, 1, 0.14) : root.islandBorder
     }
 
     function styleIn(window: var): string {
@@ -133,9 +156,15 @@ QtObject {
         return root.veilLineOf(root.styleIn(window))
     }
     // The outline of the island, the capsules and the desk's widgets: the
-    // hairline on solid, a line of light on glass, or the accent when chosen.
-    readonly property color islandRim: SettingsService.barAccentBorder && !SettingsService.gameMode
-        ? Qt.alpha(root.accent, 0.55) : root.rimOf(root.surfaceStyle)
+    // hairline on solid, a line of light on glass, or the accent/luminous rim.
+    readonly property color islandRim: {
+        if ((SettingsService.barAccentBorder || root.borderStyle === "accent")
+                && !SettingsService.gameMode)
+            return Qt.alpha(root.accent, 0.58)
+        if (root.borderStyle === "luminous" && !SettingsService.gameMode)
+            return Qt.rgba(1, 1, 1, 0.30)
+        return root.rimOf(root.surfaceStyle)
+    }
     // A see-through ground under the pointer: the same glass, a little lit.
     readonly property color islandGroundLit: Qt.tint(root.islandGround, Qt.rgba(1, 1, 1, 0.10))
     // Under the bar's icons when its sides are on the wallpaper.
@@ -179,7 +208,11 @@ QtObject {
     })
 
     function appIcon(name: string): string {
-        return Quickshell.iconPath(root.appIconAliases[name] ?? name, true)
+        return IconService.appIcon(name, "")
+    }
+
+    function appIconFor(name: string, appId: string): string {
+        return IconService.appIcon(name, appId)
     }
 
     // How far down a shape that light reaches, in pixels, so a short pane and
@@ -331,7 +364,7 @@ QtObject {
     // The pager strip (dots and chevrons) along the bottom of a paged block.
     readonly property int centrePagerLane: 18
 
-    readonly property int panelPadding: 20
+    readonly property int panelPadding: Math.max(16, Math.min(24, Math.round(20 * root.density)))
 
     // A page the control centre opens into (sound): its heading, a
     // section's title, a row (a level or a choice), the gap between rows and
@@ -357,7 +390,7 @@ QtObject {
     // a level or a choice — so every card has the same margins and one card
     // can be sized from its count of rows before it is built.
     readonly property int cardInset: 4
-    readonly property int cardPadding: 16
+    readonly property int cardPadding: Math.max(12, Math.min(20, Math.round(16 * root.density)))
     readonly property int cardMark: 44
     readonly property int cardGap: 14
     readonly property int cardRow: 22

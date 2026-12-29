@@ -60,6 +60,7 @@ singleton SunsetService      1.0 services/SunsetService.qml
 singleton IdleService        1.0 services/IdleService.qml
 singleton PackagesService    1.0 services/PackagesService.qml
 singleton ProfileService     1.0 services/ProfileService.qml
+singleton IconService        1.0 services/IconService.qml
 
 Card             1.0 components/Card.qml
 ColorSwatch      1.0 components/ColorSwatch.qml
@@ -170,6 +171,7 @@ ModulesSection        1.0 settings/ModulesSection.qml
 ModulesPart           1.0 settings/ModulesPart.qml
 LayoutEditor          1.0 settings/LayoutEditor.qml
 AppearanceSection     1.0 settings/AppearanceSection.qml
+IconsSection          1.0 settings/IconsSection.qml
 WindowsSection        1.0 settings/WindowsSection.qml
 LauncherSection       1.0 settings/LauncherSection.qml
 SessionSection        1.0 settings/SessionSection.qml

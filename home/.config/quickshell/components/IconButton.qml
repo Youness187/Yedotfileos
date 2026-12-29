@@ -31,7 +31,7 @@ Rectangle {
         : (mouse.containsMouse ? Theme.surfaceHoverIn(QsWindow.window) : Qt.alpha(Theme.surfaceHoverIn(QsWindow.window), 0))
     border.color: root.active ? Theme.accent
         : (mouse.containsMouse ? Theme.borderIn(QsWindow.window) : Qt.alpha(Theme.borderIn(QsWindow.window), 0))
-    border.width: 1
+    border.width: Theme.borderWidth
 
     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -40,7 +40,7 @@ Rectangle {
         anchors.centerIn: parent
         text: root.icon
         font.family: Theme.fontMono
-        font.pixelSize: root.iconSize
+        font.pixelSize: Math.round(root.iconSize * Theme.iconScale)
         color: root.active ? Theme.accentText
             : (mouse.containsMouse ? Theme.accent : root.iconColor)
 

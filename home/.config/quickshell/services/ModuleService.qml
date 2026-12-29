@@ -88,11 +88,11 @@ Singleton {
         const out = {}
         for (const id of root.buttonIds) {
             if (id === "controls") {
-                out[id] = { name: "Control centre", glyph: "󰨚", panel: "controls" }
+                out[id] = { name: "Control centre", glyph: IconService.glyph("door.controls", "󰨚"), panel: "controls" }
                 continue
             }
             if (id === "capture") {
-                out[id] = { name: "Capture", glyph: "󰹑",
+                out[id] = { name: "Capture", glyph: IconService.glyph("door.capture", "󰹑"),
                             action: () => CaptureService.open("", "", "", 0) }
                 continue
             }
@@ -101,8 +101,8 @@ Singleton {
                 continue
             // The one door with no panel is the settings window.
             out[id] = door.panel !== ""
-                ? { name: door.label, glyph: door.icon, panel: door.panel }
-                : { name: door.label, glyph: door.icon, action: () => root.settingsRequested() }
+                ? { name: door.label, glyph: IconService.glyph(`door.${id}`, door.icon), panel: door.panel }
+                : { name: door.label, glyph: IconService.glyph(`door.${id}`, door.icon), action: () => root.settingsRequested() }
         }
         return out
     }
@@ -173,17 +173,20 @@ Singleton {
     // One table for every place a module's symbol and figure appear (bar,
     // glance, settings), in either chip shape.
     function glyphOf(id: string): string {
+        const slot = `mod.${id}`
+        if (IconService.hasCustomGlyph(slot))
+            return IconService.glyph(slot, "")
         switch (id) {
         case "network":
             return NetworkService.icon
         case "netspeed":
-            return "󰓅"
+            return IconService.glyph("mod.netspeed", "󰓅")
         case "keyboard":
-            return "󰌌"
+            return IconService.glyph("mod.keyboard", "󰌌")
         case "bluetooth":
             return BluetoothService.icon
         case "devices":
-            return "󰂯"
+            return IconService.glyph("mod.devices", "󰂯")
         case "volume":
             return AudioService.icon
         case "brightness":
@@ -191,21 +194,21 @@ Singleton {
         case "battery":
             return BatteryService.icon
         case "weather":
-            return WeatherService.glyph || "󰖐"
+            return WeatherService.glyph || IconService.glyph("mod.weather", "󰖐")
         case "screentime":
-            return "󰔛"
+            return IconService.glyph("mod.screentime", "󰔛")
         case "notifications":
-            return NotificationService.doNotDisturb ? "󰂛" : "󰂚"
+            return NotificationService.doNotDisturb ? "󰂛" : IconService.glyph("mod.notifications", "󰂚")
         case "media":
-            return "󰎇"
+            return IconService.glyph("mod.media", "󰎇")
         case "lyrics":
-            return "󰍰"
+            return IconService.glyph("mod.lyrics", "󰍰")
         case "timer":
-            return "󰔛"
+            return IconService.glyph("mod.timer", "󰔛")
         case "stats":
-            return "󰍛"
+            return IconService.glyph("mod.stats", "󰍛")
         case "calendar":
-            return "󰃭"
+            return IconService.glyph("mod.calendar", "󰃭")
         }
         return ""
     }

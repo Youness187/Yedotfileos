@@ -69,14 +69,18 @@ Item {
                 radius: width / 2
                 color: round.isArmed ? Theme.red
                     : mouse.containsMouse ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
+                border.color: round.isArmed ? Theme.red
+                    : (mouse.containsMouse ? Theme.accent : Theme.borderIn(QsWindow.window))
+                border.width: Theme.borderWidth
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
                 Text {
                     anchors.centerIn: parent
                     text: round.modelData.icon
                     font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontSizeLarge
+                    font.pixelSize: Math.round(Theme.fontSizeLarge * Theme.iconScale)
                     color: round.isArmed ? Theme.accentText : Theme.text
                 }
 
@@ -117,6 +121,8 @@ Item {
                     height: tip.implicitHeight + 8
                     radius: height / 2
                     color: round.isArmed ? Theme.red : Theme.surfaceHoverIn(QsWindow.window)
+                    border.color: round.isArmed ? Theme.red : Theme.borderIn(QsWindow.window)
+                    border.width: Theme.borderWidth
                     z: 3
 
                     Text {
@@ -126,6 +132,7 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Font.DemiBold
+                        font.letterSpacing: Theme.letterTracking
                         color: round.isArmed ? Theme.accentText : Theme.text
                     }
                 }

@@ -19,13 +19,13 @@ Rectangle {
     id: root
 
     default property alias content: inner.data
-    property int padding: 14
+    property int padding: Theme.padMedium
     property bool bare: false
 
     radius: Theme.radiusMedium
     color: root.bare ? "transparent" : Theme.surfaceIn(QsWindow.window)
     border.color: Theme.borderIn(QsWindow.window)
-    border.width: root.bare ? 0 : 1
+    border.width: root.bare ? 0 : Theme.borderWidth
 
     Behavior on color { ColorAnimation { duration: Theme.paletteTransition } }
 

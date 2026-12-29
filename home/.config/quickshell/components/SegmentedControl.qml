@@ -43,7 +43,7 @@ Rectangle {
     Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
     color: Theme.surfaceHoverIn(QsWindow.window)
     border.color: Theme.borderIn(QsWindow.window)
-    border.width: 1
+    border.width: Theme.borderWidth
 
     RowLayout {
         id: layout
@@ -89,7 +89,7 @@ Rectangle {
                         visible: segment.glyph
                         text: segment.modelData.icon ?? ""
                         font.family: Theme.fontMono
-                        font.pixelSize: root.iconSize
+                        font.pixelSize: Math.round(root.iconSize * Theme.iconScale)
                         font.weight: segment.active ? Font.DemiBold : Font.Normal
                         color: content.ink
                     }
@@ -101,6 +101,7 @@ Rectangle {
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: segment.active ? Font.DemiBold : Font.Normal
+                        font.letterSpacing: Theme.letterTracking
                         color: content.ink
                     }
                 }
@@ -149,7 +150,7 @@ Rectangle {
         radius: height / 2
         color: Theme.island
         border.color: Theme.borderIn(QsWindow.window)
-        border.width: 1
+        border.width: Theme.borderWidth
 
         Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
         Behavior on x {

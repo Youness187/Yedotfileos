@@ -40,7 +40,7 @@ ColumnLayout {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeLabel
             font.weight: Font.DemiBold
-            font.letterSpacing: 0.8
+            font.letterSpacing: 1.0 + Theme.letterTracking
             font.capitalization: Font.AllUppercase
             color: Theme.textMuted
         }
@@ -49,7 +49,7 @@ ColumnLayout {
             visible: root.told !== ""
             text: "󰋼"
             font.family: Theme.fontMono
-            font.pixelSize: 10
+            font.pixelSize: 11
             color: root.opened ? Theme.accent : Theme.textMuted
             opacity: root.opened || hintMouse.containsMouse ? 1 : 0.5
 
@@ -77,8 +77,10 @@ ColumnLayout {
         visible: root.opened && root.told !== ""
         text: root.told
         wrapMode: Text.WordWrap
+        lineHeight: 1.3
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSizeLabel
+        font.letterSpacing: Theme.letterTracking * 0.5
         color: Theme.textMuted
     }
 }

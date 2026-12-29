@@ -16,20 +16,19 @@ import "../../theme"
 import "../../services"
 import "../../components"
 
-// Application launcher. Clickable mode strip or sigil picks the mode: apps,
-// math, clipboard history, pass password manager, files, windows, timer,
-// emoji, or shell actions.
+// Application launcher. Clickable mode strip or sigil picks the mode: apps
+// (list or 4-column grid), math, clipboard history, pass password manager,
+// files, windows, timer, emoji, or shell actions.
 ColumnLayout {
     id: root
 
-    // The query lives in the service: with `launcherFits` on, the panel's
-    // height depends on it, and the island needs that before the panel exists.
     readonly property var results: LauncherService.results
     readonly property var mode: LauncherService.modeFor(LauncherService.query)
 
-    // Emoji are a grid of glyphs; every other mode is a list of rows.
-    readonly property bool grid: root.mode.id === "emoji"
-    readonly property var view: root.grid ? emojiGrid : resultList
+    readonly property bool emojiMode: root.mode.id === "emoji"
+    readonly property bool appGrid: LauncherService.appGrid
+    readonly property bool grid: root.emojiMode || root.appGrid
+    readonly property var view: root.emojiMode ? emojiGrid : (root.appGrid ? appGridView : resultList)
 
     // Inline password creation state for `pass` mode.
     property bool passCreating: false
@@ -50,7 +49,6 @@ ColumnLayout {
     }
 
     signal closed()
-    // `>` lists panels as rows; picking one hands the island over.
     signal panelRequested(string panel)
     signal settingsRequested()
 
@@ -138,19 +136,25 @@ ColumnLayout {
         root.deleteArmTimer.restart()
     }
 
-    // The list wraps around at both ends. The grid stops at its edges, since
-    // a line wrapped to the other end would land in a different column.
     function move(delta: int): void {
         const count = root.results.length
         if (count === 0)
             return
         root.confirmDeletePass = ""
-        if (root.grid) {
+        if (root.emojiMode) {
             const next = emojiGrid.currentIndex + delta
             if (next < 0 || next >= count)
                 return
             emojiGrid.currentIndex = next
             emojiGrid.positionViewAtIndex(next, GridView.Contain)
+            return
+        }
+        if (root.appGrid) {
+            const next = appGridView.currentIndex + delta
+            if (next < 0 || next >= count)
+                return
+            appGridView.currentIndex = next
+            appGridView.positionViewAtIndex(next, GridView.Contain)
             return
         }
         resultList.currentIndex = (resultList.currentIndex + delta + count) % count
@@ -171,6 +175,38 @@ ColumnLayout {
         case "pass-info": return Theme.textMuted
         default: return Theme.accent
         }
+    }
+
+    function hintForMode(): string {
+        switch (root.mode.id) {
+        case "pass":
+            return Tr.t("Enter copy  ·  Shift+Enter user  ·  Ctrl+O OTP  ·  Ctrl+E edit  ·  Ctrl+N new  ·  Shift+Del delete")
+        case "clipboard":
+            return Tr.t("Enter copy  ·  Alt+Enter plain  ·  Ctrl+P pin  ·  Shift+Del delete  ·  Shift+Clear wipe all")
+        case "calculate":
+            return Tr.t("Enter copy result  ·  Supports +, −, *, /, ^, %, sqrt(), 0xff  ·  Tab switch mode")
+        case "files":
+            return Tr.t("Enter open file  ·  Shift+Enter open folder  ·  Tab switch mode")
+        case "windows":
+            return Tr.t("Enter focus window  ·  Tab switch mode  ·  Esc close")
+        case "timer":
+            return Tr.t("Enter start countdown (25m, 90s, 1h30m)  ·  Tab switch mode")
+        case "emoji":
+            return Tr.t("Enter copy  ·  Arrows navigate  ·  Tab group  ·  Ctrl+Tab mode")
+        case "desk":
+            return Tr.t("Enter open panel or run action  ·  Tab switch mode")
+        default:
+            return Tr.t("Enter launch  ·  Ctrl+D pin to dock  ·  Tab mode  ·  Esc close")
+        }
+    }
+
+    function countLabel(): string {
+        const n = root.results.length
+        if (n === 0)
+            return ""
+        if (root.mode.id === "apps")
+            return `${n} ${Tr.t(n === 1 ? "app" : "apps")}`
+        return `${n} ${Tr.t(n === 1 ? "result" : "results")}`
     }
 
     function run(entry: var): void {
@@ -196,9 +232,6 @@ ColumnLayout {
         root.closed()
     }
 
-    // Shift/Ctrl+Enter opens copied image in imv; Alt+Enter copies text clip
-    // as plain text; Shift+Enter on a file opens its parent folder; Shift+Enter
-    // on a pass entry copies its username.
     function confirm(entry: var, modifiers: int): void {
         if (!entry)
             return
@@ -228,11 +261,20 @@ ColumnLayout {
         root.run(entry)
     }
 
-    function pinSelected(): void {
-        if (root.mode.id !== "clipboard")
+    function toggleDockPin(entry: var): void {
+        if (!entry || entry.kind !== "app")
             return
+        const pinned = LauncherService.togglePin(entry.id)
+        OsdService.requested("󱂩",
+            pinned ? Tr.t("Pinned %1 to dock").arg(entry.name)
+                   : Tr.t("Unpinned %1 from dock").arg(entry.name), -1)
+    }
+
+    function pinSelected(): void {
         const entry = root.results[root.view.currentIndex]
-        if (entry && entry.kind === "clip")
+        if (!entry)
+            return
+        if (root.mode.id === "clipboard" && entry.kind === "clip")
             ClipboardService.pin(entry.id)
     }
 
@@ -269,185 +311,265 @@ ColumnLayout {
         return false
     }
 
-    // ── FIELD ───────────────────────────────────────────────────────────────
+    // ── SEARCH FIELD ────────────────────────────────────────────────────────
 
-    RowLayout {
+    Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: LauncherService.fieldHeight
-        spacing: LauncherService.gap
+        radius: Theme.radiusMedium
+        color: Theme.surfaceIn(QsWindow.window)
+        border.color: searchField.activeFocus
+            ? Theme.accent : Theme.borderIn(QsWindow.window)
+        border.width: searchField.activeFocus
+            ? Math.max(1, Theme.borderWidth) : Theme.borderWidth
 
-        Text {
-            text: root.mode.icon
-            font.family: Theme.fontMono
-            font.pixelSize: 17
-            color: Theme.accent
+        Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
-            Behavior on text { enabled: false }
-        }
-
-        TextInput {
-            id: searchField
-
-            Layout.fillWidth: true
-            text: LauncherService.query
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeLarge
-            color: Theme.text
-            clip: true
-            selectByMouse: true
-            selectionColor: Theme.accent
-            selectedTextColor: Theme.accentText
-
-            onTextEdited: LauncherService.query = text
-            Keys.onReturnPressed: event => {
-                if (root.passCreating)
-                    root.submitPassCreate()
-                else
-                    root.confirm(root.results[root.view.currentIndex], event.modifiers)
-            }
-            Keys.onEnterPressed: event => {
-                if (root.passCreating)
-                    root.submitPassCreate()
-                else
-                    root.confirm(root.results[root.view.currentIndex], event.modifiers)
-            }
-            Keys.onUpPressed: {
-                if (!root.passCreating)
-                    root.move(root.grid ? -LauncherService.emojiColumns : -1)
-            }
-            Keys.onDownPressed: {
-                if (!root.passCreating)
-                    root.move(root.grid ? LauncherService.emojiColumns : 1)
-            }
-            Keys.onLeftPressed: event => {
-                event.accepted = root.grid && !root.passCreating
-                if (root.grid && !root.passCreating)
-                    root.move(-1)
-            }
-            Keys.onRightPressed: event => {
-                event.accepted = root.grid && !root.passCreating
-                if (root.grid && !root.passCreating)
-                    root.move(1)
-            }
-            Keys.onTabPressed: event => {
-                if (root.mode.id === "emoji" && !(event.modifiers & Qt.ControlModifier))
-                    EmojiService.stepGroup(1)
-                else
-                    LauncherService.stepMode(1)
-                event.accepted = true
-            }
-            Keys.onBacktabPressed: event => {
-                if (root.mode.id === "emoji" && !(event.modifiers & Qt.ControlModifier))
-                    EmojiService.stepGroup(-1)
-                else
-                    LauncherService.stepMode(-1)
-                event.accepted = true
-            }
-            Keys.onDeletePressed: event => {
-                if (event.modifiers & Qt.ShiftModifier) {
-                    root.secondaryDeleteSelected()
-                    event.accepted = true
-                } else {
-                    event.accepted = false
-                }
-            }
-            Keys.onEscapePressed: event => {
-                if (root.passCreating) {
-                    root.closePassCreate(true)
-                    event.accepted = true
-                } else {
-                    event.accepted = false
-                }
-            }
-            Keys.onPressed: event => {
-                if (root.mode.id === "clipboard"
-                        && (event.modifiers & Qt.ControlModifier)
-                        && event.key === Qt.Key_P) {
-                    root.pinSelected()
-                    event.accepted = true
-                } else if (root.handlePassShortcut(event)) {
-                    event.accepted = true
-                } else {
-                    event.accepted = false
-                }
-            }
-
-            Connections {
-                target: LauncherService
-
-                function onQueryChanged(): void {
-                    if (searchField.text !== LauncherService.query)
-                        searchField.text = LauncherService.query
-                }
-            }
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 14
+            anchors.rightMargin: 8
+            spacing: 10
 
             Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Tr.t("Search…")
-                visible: searchField.text === ""
-                color: Theme.textMuted
-                font: searchField.font
+                text: root.mode.icon
+                font.family: Theme.fontMono
+                font.pixelSize: Math.round(17 * Theme.iconScale)
+                color: Theme.accent
+
+                Behavior on text { enabled: false }
             }
-        }
 
-        // + New button in pass mode.
-        PillButton {
-            visible: root.mode.id === "pass" && PassService.available
-                && PassService.initialized && !root.passCreating
-            text: Tr.t("New")
-            icon: "󰐕"
-            implicitHeight: 24
-            onClicked: root.openPassCreate(LauncherService.termFor(LauncherService.query))
-        }
+            TextInput {
+                id: searchField
 
-        // Click clears unpinned clipboard entries; Shift+click wipes all.
-        Rectangle {
-            visible: root.mode.id === "clipboard" && ClipboardService.count > 0
-            implicitWidth: clearLabel.implicitWidth + 16
-            implicitHeight: 24
-            radius: Theme.radiusPill
-            color: clearClipMouse.containsMouse
-                ? Theme.surfaceHoverIn(QsWindow.window) : "transparent"
-            border.color: clearClipMouse.containsMouse
-                ? Theme.accent : Theme.borderIn(QsWindow.window)
-            border.width: 1
-
-            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
-            Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
-
-            Text {
-                id: clearLabel
-                anchors.centerIn: parent
-                text: Tr.t("Clear")
+                Layout.fillWidth: true
+                text: LauncherService.query
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeLabel
-                color: clearClipMouse.containsMouse ? Theme.text : Theme.textMuted
+                font.pixelSize: Theme.fontSizeLarge
+                font.letterSpacing: Theme.letterTracking * 0.5
+                color: Theme.text
+                clip: true
+                selectByMouse: true
+                selectionColor: Theme.accent
+                selectedTextColor: Theme.accentText
+
+                onTextEdited: LauncherService.query = text
+                Keys.onReturnPressed: event => {
+                    if (root.passCreating)
+                        root.submitPassCreate()
+                    else
+                        root.confirm(root.results[root.view.currentIndex], event.modifiers)
+                }
+                Keys.onEnterPressed: event => {
+                    if (root.passCreating)
+                        root.submitPassCreate()
+                    else
+                        root.confirm(root.results[root.view.currentIndex], event.modifiers)
+                }
+                Keys.onUpPressed: {
+                    if (root.passCreating)
+                        return
+                    if (root.emojiMode)
+                        root.move(-LauncherService.emojiColumns)
+                    else if (root.appGrid)
+                        root.move(-LauncherService.appColumns)
+                    else
+                        root.move(-1)
+                }
+                Keys.onDownPressed: {
+                    if (root.passCreating)
+                        return
+                    if (root.emojiMode)
+                        root.move(LauncherService.emojiColumns)
+                    else if (root.appGrid)
+                        root.move(LauncherService.appColumns)
+                    else
+                        root.move(1)
+                }
+                Keys.onLeftPressed: event => {
+                    event.accepted = root.grid && !root.passCreating
+                    if (root.grid && !root.passCreating)
+                        root.move(-1)
+                }
+                Keys.onRightPressed: event => {
+                    event.accepted = root.grid && !root.passCreating
+                    if (root.grid && !root.passCreating)
+                        root.move(1)
+                }
+                Keys.onTabPressed: event => {
+                    if (root.emojiMode && !(event.modifiers & Qt.ControlModifier))
+                        EmojiService.stepGroup(1)
+                    else
+                        LauncherService.stepMode(1)
+                    event.accepted = true
+                }
+                Keys.onBacktabPressed: event => {
+                    if (root.emojiMode && !(event.modifiers & Qt.ControlModifier))
+                        EmojiService.stepGroup(-1)
+                    else
+                        LauncherService.stepMode(-1)
+                    event.accepted = true
+                }
+                Keys.onDeletePressed: event => {
+                    if (event.modifiers & Qt.ShiftModifier) {
+                        root.secondaryDeleteSelected()
+                        event.accepted = true
+                    } else {
+                        event.accepted = false
+                    }
+                }
+                Keys.onEscapePressed: event => {
+                    if (root.passCreating) {
+                        root.closePassCreate(true)
+                        event.accepted = true
+                    } else {
+                        event.accepted = false
+                    }
+                }
+                Keys.onPressed: event => {
+                    if (root.mode.id === "clipboard"
+                            && (event.modifiers & Qt.ControlModifier)
+                            && event.key === Qt.Key_P) {
+                        root.pinSelected()
+                        event.accepted = true
+                    } else if (root.mode.id === "apps"
+                            && (event.modifiers & Qt.ControlModifier)
+                            && event.key === Qt.Key_D) {
+                        root.toggleDockPin(root.results[root.view.currentIndex])
+                        event.accepted = true
+                    } else if (root.handlePassShortcut(event)) {
+                        event.accepted = true
+                    } else {
+                        event.accepted = false
+                    }
+                }
+
+                Connections {
+                    target: LauncherService
+
+                    function onQueryChanged(): void {
+                        if (searchField.text !== LauncherService.query)
+                            searchField.text = LauncherService.query
+                    }
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Tr.t("Search…")
+                    visible: searchField.text === ""
+                    color: Theme.textMuted
+                    font: searchField.font
+                }
             }
 
-            MouseArea {
-                id: clearClipMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: mouse => {
-                    ClipboardService.wipe((mouse.modifiers & Qt.ShiftModifier) !== 0)
+            // Clear button when query is non-empty.
+            IconButton {
+                visible: searchField.text !== "" && !root.passCreating
+                implicitWidth: 24
+                implicitHeight: 24
+                icon: "󰅖"
+                iconSize: 12
+                iconColor: Theme.textMuted
+                onClicked: {
+                    LauncherService.query = ""
                     searchField.forceActiveFocus()
                 }
             }
-        }
 
-        // Emoji skin tone picker.
-        Text {
-            visible: root.mode.id === "emoji"
-            text: EmojiService.toneMarks[EmojiService.tone]
-            font.family: Theme.fontFamily
-            font.pixelSize: 18
+            // Result count badge.
+            Rectangle {
+                visible: !root.passCreating && root.results.length > 0 && !root.emojiMode
+                implicitWidth: countText.implicitWidth + 14
+                implicitHeight: 22
+                radius: Theme.radiusPill
+                color: Theme.surfaceHoverIn(QsWindow.window)
+                border.color: Theme.borderIn(QsWindow.window)
+                border.width: Theme.borderWidth
 
-            MouseArea {
-                anchors.fill: parent
-                anchors.margins: -6
-                cursorShape: Qt.PointingHandCursor
-                onClicked: EmojiService.stepTone()
+                Text {
+                    id: countText
+                    anchors.centerIn: parent
+                    text: root.countLabel()
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontSizeLabel
+                    color: Theme.textMuted
+                }
+            }
+
+            // List / Grid view toggle in Apps mode.
+            IconButton {
+                visible: root.mode.id === "apps" && !root.passCreating
+                implicitWidth: 28
+                implicitHeight: 28
+                icon: root.appGrid ? "󰍜" : "󰀻"
+                iconSize: 13
+                onClicked: {
+                    SettingsService.set("launcherLayout", root.appGrid ? "list" : "grid")
+                    searchField.forceActiveFocus()
+                }
+            }
+
+            // + New button in pass mode.
+            PillButton {
+                visible: root.mode.id === "pass" && PassService.available
+                    && PassService.initialized && !root.passCreating
+                text: Tr.t("New")
+                icon: "󰐕"
+                implicitHeight: 24
+                onClicked: root.openPassCreate(LauncherService.termFor(LauncherService.query))
+            }
+
+            // Clear clipboard button.
+            Rectangle {
+                visible: root.mode.id === "clipboard" && ClipboardService.count > 0
+                implicitWidth: clearLabel.implicitWidth + 16
+                implicitHeight: 24
+                radius: Theme.radiusPill
+                color: clearClipMouse.containsMouse
+                    ? Theme.surfaceHoverIn(QsWindow.window) : "transparent"
+                border.color: clearClipMouse.containsMouse
+                    ? Theme.accent : Theme.borderIn(QsWindow.window)
+                border.width: Theme.borderWidth
+
+                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                Text {
+                    id: clearLabel
+                    anchors.centerIn: parent
+                    text: Tr.t("Clear")
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeLabel
+                    font.letterSpacing: Theme.letterTracking * 0.5
+                    color: clearClipMouse.containsMouse ? Theme.text : Theme.textMuted
+                }
+
+                MouseArea {
+                    id: clearClipMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: mouse => {
+                        ClipboardService.wipe((mouse.modifiers & Qt.ShiftModifier) !== 0)
+                        searchField.forceActiveFocus()
+                    }
+                }
+            }
+
+            // Emoji skin tone picker.
+            Text {
+                visible: root.emojiMode
+                text: EmojiService.toneMarks[EmojiService.tone]
+                font.family: Theme.fontFamily
+                font.pixelSize: 18
+
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -6
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: EmojiService.stepTone()
+                }
             }
         }
     }
@@ -457,7 +579,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: LauncherService.modeBarHeight
-        spacing: 4
+        spacing: 5
 
         Repeater {
             model: LauncherService.modeBarItems
@@ -467,9 +589,11 @@ ColumnLayout {
 
                 required property var modelData
                 readonly property bool chosen: root.mode.id === modePill.modelData.id
+                readonly property bool showPrefix: (modePill.modelData.prefix ?? "") !== ""
+                    && (modeMouse.containsMouse && !modePill.chosen)
 
                 Layout.preferredHeight: LauncherService.modeBarHeight
-                Layout.preferredWidth: modeContent.implicitWidth + 14
+                Layout.preferredWidth: modeContent.implicitWidth + 16
                 radius: Theme.radiusPill
                 color: modePill.chosen
                     ? Theme.accent
@@ -477,33 +601,10 @@ ColumnLayout {
                         ? Theme.surfaceHoverIn(QsWindow.window) : "transparent")
                 border.color: modePill.chosen
                     ? Theme.accent : Theme.borderIn(QsWindow.window)
-                border.width: 1
+                border.width: modePill.chosen ? Math.max(1, Theme.borderWidth) : Theme.borderWidth
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                 Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
-
-                Row {
-                    id: modeContent
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modePill.modelData.icon
-                        font.family: Theme.fontMono
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: modePill.chosen ? Theme.accentText : Theme.textMuted
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modePill.modelData.shortLabel
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeLabel
-                        font.weight: modePill.chosen ? Font.DemiBold : Font.Normal
-                        color: modePill.chosen ? Theme.accentText : Theme.textMuted
-                    }
-                }
 
                 MouseArea {
                     id: modeMouse
@@ -513,6 +614,39 @@ ColumnLayout {
                     onClicked: {
                         LauncherService.query = modePill.modelData.prefix
                         root.closePassCreate(true)
+                    }
+                }
+
+                Row {
+                    id: modeContent
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modePill.modelData.icon
+                        font.family: Theme.fontMono
+                        font.pixelSize: Math.round(Theme.fontSizeSmall * Theme.iconScale)
+                        color: modePill.chosen ? Theme.accentText : Theme.textMuted
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modePill.modelData.shortLabel
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeLabel
+                        font.weight: modePill.chosen ? Font.DemiBold : Font.Normal
+                        font.letterSpacing: Theme.letterTracking * 0.5
+                        color: modePill.chosen ? Theme.accentText : Theme.textMuted
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: modePill.showPrefix
+                        text: modePill.modelData.prefix
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.fontSizeLabel
+                        color: Theme.accent
                     }
                 }
             }
@@ -596,10 +730,10 @@ ColumnLayout {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeMedium
             font.weight: Font.DemiBold
+            font.letterSpacing: Theme.letterTracking
             color: Theme.text
         }
 
-        // Entry path
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
@@ -618,7 +752,7 @@ ColumnLayout {
                 color: Theme.surfaceIn(QsWindow.window)
                 border.color: passPathField.activeFocus
                     ? Theme.accent : Theme.borderIn(QsWindow.window)
-                border.width: 1
+                border.width: Theme.borderWidth
 
                 TextInput {
                     id: passPathField
@@ -650,7 +784,6 @@ ColumnLayout {
             }
         }
 
-        // Username & URL side-by-side
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
@@ -673,7 +806,7 @@ ColumnLayout {
                     color: Theme.surfaceIn(QsWindow.window)
                     border.color: passUserField.activeFocus
                         ? Theme.accent : Theme.borderIn(QsWindow.window)
-                    border.width: 1
+                    border.width: Theme.borderWidth
 
                     TextInput {
                         id: passUserField
@@ -723,7 +856,7 @@ ColumnLayout {
                     color: Theme.surfaceIn(QsWindow.window)
                     border.color: passUrlField.activeFocus
                         ? Theme.accent : Theme.borderIn(QsWindow.window)
-                    border.width: 1
+                    border.width: Theme.borderWidth
 
                     TextInput {
                         id: passUrlField
@@ -756,7 +889,6 @@ ColumnLayout {
             }
         }
 
-        // Generate vs Manual selector
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
@@ -801,7 +933,6 @@ ColumnLayout {
             }
         }
 
-        // Manual password input
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 34
@@ -810,7 +941,7 @@ ColumnLayout {
             color: Theme.surfaceIn(QsWindow.window)
             border.color: passManualField.activeFocus
                 ? Theme.accent : Theme.borderIn(QsWindow.window)
-            border.width: 1
+            border.width: Theme.borderWidth
 
             RowLayout {
                 anchors.fill: parent
@@ -889,6 +1020,7 @@ ColumnLayout {
         text: LauncherService.emptyText(root.mode.id, LauncherService.query)
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSizeSmall
+        font.letterSpacing: Theme.letterTracking * 0.5
         color: Theme.textMuted
     }
 
@@ -899,12 +1031,12 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-        visible: !root.passCreating && root.grid
+        visible: !root.passCreating && root.emojiMode
         clip: true
         cellWidth: LauncherService.emojiCell
         cellHeight: LauncherService.emojiCell
         model: ScriptModel {
-            values: root.grid ? root.results : []
+            values: root.emojiMode ? root.results : []
 
             onValuesChanged: {
                 emojiGrid.currentIndex = 0
@@ -915,23 +1047,25 @@ ColumnLayout {
         currentIndex: 0
 
         delegate: Rectangle {
-            id: cell
+            id: emojiCell
 
             required property var modelData
             required property int index
 
-            readonly property bool selected: GridView.view.currentIndex === cell.index
+            readonly property bool selected: GridView.view.currentIndex === emojiCell.index
 
             width: LauncherService.emojiCell
             height: LauncherService.emojiCell
             radius: Theme.radiusSmall
-            color: cell.selected ? Theme.surfaceHoverIn(QsWindow.window) : "transparent"
+            color: emojiCell.selected ? Theme.surfaceHoverIn(QsWindow.window) : "transparent"
+            border.color: emojiCell.selected ? Qt.alpha(Theme.accent, 0.45) : "transparent"
+            border.width: Theme.borderWidth
 
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
 
             Text {
                 anchors.centerIn: parent
-                text: cell.modelData.glyph ?? ""
+                text: emojiCell.modelData.glyph ?? ""
                 font.family: Theme.fontFamily
                 font.pixelSize: 28
             }
@@ -940,8 +1074,139 @@ ColumnLayout {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onPositionChanged: cell.GridView.view.currentIndex = cell.index
-                onClicked: root.run(cell.modelData)
+                onPositionChanged: emojiCell.GridView.view.currentIndex = emojiCell.index
+                onClicked: root.run(emojiCell.modelData)
+            }
+        }
+    }
+
+    // ── APPS GRID ───────────────────────────────────────────────────────────
+
+    GridView {
+        id: appGridView
+
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        visible: !root.passCreating && root.appGrid
+        clip: true
+        cellWidth: Math.floor(width / LauncherService.appColumns)
+        cellHeight: LauncherService.appCellHeight
+        model: ScriptModel {
+            values: root.appGrid ? root.results : []
+
+            onValuesChanged: {
+                appGridView.currentIndex = 0
+                appGridView.positionViewAtBeginning()
+            }
+        }
+        boundsBehavior: Flickable.StopAtBounds
+        currentIndex: 0
+
+        delegate: Item {
+            id: appTileWrap
+
+            required property var modelData
+            required property int index
+
+            width: GridView.view.cellWidth
+            height: GridView.view.cellHeight
+
+            readonly property bool selected: GridView.view.currentIndex === appTileWrap.index
+            readonly property bool isApp: appTileWrap.modelData.kind === "app"
+            readonly property bool isPinned: appTileWrap.isApp
+                && LauncherService.favourites.indexOf(appTileWrap.modelData.id) >= 0
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 4
+                radius: Theme.radiusMedium
+                color: appTileWrap.selected
+                    ? Theme.surfaceHoverIn(QsWindow.window) : "transparent"
+                border.color: appTileWrap.selected
+                    ? Qt.alpha(Theme.accent, 0.5)
+                    : (gridMouse.containsMouse ? Theme.borderIn(QsWindow.window) : "transparent")
+                border.width: Math.max(1, Theme.borderWidth)
+
+                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                MouseArea {
+                    id: gridMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onPositionChanged: appTileWrap.GridView.view.currentIndex = appTileWrap.index
+                    onClicked: mouse => root.confirm(appTileWrap.modelData, mouse.modifiers)
+                }
+
+                // Dock pin indicator dot.
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: 8
+                    width: 6
+                    height: 6
+                    radius: 3
+                    visible: appTileWrap.isPinned
+                    color: Theme.accent
+                }
+
+                Column {
+                    anchors.centerIn: parent
+                    width: parent.width - 14
+                    spacing: 8
+
+                    Item {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 40
+                        height: 40
+
+                        readonly property string iconSource: appTileWrap.isApp && appTileWrap.modelData.icon
+                            ? Theme.appIconFor(appTileWrap.modelData.icon, appTileWrap.modelData.id) : ""
+
+                        Image {
+                            id: gridIcon
+                            anchors.fill: parent
+                            source: parent.iconSource
+                            visible: parent.iconSource !== "" && status === Image.Ready
+                            sourceSize.width: 80
+                            sourceSize.height: 80
+                            asynchronous: true
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: !gridIcon.visible
+                            radius: Theme.radiusMedium
+                            color: Theme.surfaceIn(QsWindow.window)
+                            border.color: Theme.borderIn(QsWindow.window)
+                            border.width: Theme.borderWidth
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: appTileWrap.isApp ? IconService.glyph("mode.apps", "󰀻")
+                                    : (appTileWrap.modelData.icon ?? "")
+                                font.family: Theme.fontMono
+                                font.pixelSize: Math.round(18 * Theme.iconScale)
+                                color: root.kindColour(appTileWrap.modelData.kind)
+                            }
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                        text: appTileWrap.modelData.name
+                        font.family: appTileWrap.modelData.kind === "calculation"
+                            ? Theme.fontMono : Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.weight: appTileWrap.selected ? Font.DemiBold : Font.Normal
+                        font.letterSpacing: Theme.letterTracking * 0.5
+                        color: appTileWrap.selected ? Theme.text : Theme.textMuted
+                    }
+                }
             }
         }
     }
@@ -978,6 +1243,9 @@ ColumnLayout {
                 required property int index
 
                 readonly property bool selected: ListView.view.currentIndex === row.index
+                readonly property bool isApp: row.modelData.kind === "app"
+                readonly property bool isPinned: row.isApp
+                    && LauncherService.favourites.indexOf(row.modelData.id) >= 0
                 readonly property bool isDeleteArmed: row.modelData.kind === "pass"
                     && root.confirmDeletePass === (row.modelData.passName ?? row.modelData.id)
 
@@ -985,8 +1253,23 @@ ColumnLayout {
                 height: LauncherService.rowHeight
                 radius: Theme.radiusSmall
                 color: row.selected ? Theme.surfaceHoverIn(QsWindow.window) : "transparent"
+                border.color: row.selected ? Qt.alpha(Theme.accent, 0.45) : "transparent"
+                border.width: Math.max(1, Theme.borderWidth)
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                // Left accent selection rail.
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 3
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 3
+                    height: parent.height - 16
+                    radius: 2
+                    visible: row.selected
+                    color: Theme.accent
+                }
 
                 // Declared BEFORE RowLayout so child IconButtons sit above it
                 // and receive clicks instead of being swallowed.
@@ -1002,21 +1285,21 @@ ColumnLayout {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 12
                     spacing: 12
 
                     Item {
                         id: badge
 
-                        readonly property bool isApp: row.modelData.kind === "app"
+                        readonly property bool isApp: row.isApp
                         readonly property string iconSource: badge.isApp && row.modelData.icon
-                            ? Theme.appIcon(row.modelData.icon) : ""
+                            ? Theme.appIconFor(row.modelData.icon, row.modelData.id) : ""
                         readonly property string picture: row.modelData.picture ?? ""
                         readonly property string glyph: row.modelData.glyph ?? ""
 
-                        Layout.preferredWidth: 26
-                        Layout.preferredHeight: 26
+                        Layout.preferredWidth: 30
+                        Layout.preferredHeight: 30
                         Layout.alignment: Qt.AlignVCenter
 
                         Image {
@@ -1024,8 +1307,8 @@ ColumnLayout {
                             anchors.fill: parent
                             source: badge.iconSource
                             visible: badge.iconSource !== "" && status === Image.Ready
-                            sourceSize.width: 52
-                            sourceSize.height: 52
+                            sourceSize.width: 60
+                            sourceSize.height: 60
                             asynchronous: true
                         }
 
@@ -1042,8 +1325,8 @@ ColumnLayout {
                                 source: badge.picture
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
-                                sourceSize.width: 52
-                                sourceSize.height: 52
+                                sourceSize.width: 60
+                                sourceSize.height: 60
                             }
                         }
 
@@ -1058,14 +1341,17 @@ ColumnLayout {
                         Rectangle {
                             anchors.fill: parent
                             visible: !appIcon.visible && badge.picture === "" && badge.glyph === ""
-                            radius: width / 2
-                            color: Theme.surfaceHoverIn(QsWindow.window)
+                            radius: Theme.radiusSmall
+                            color: Theme.surfaceIn(QsWindow.window)
+                            border.color: Theme.borderIn(QsWindow.window)
+                            border.width: Theme.borderWidth
 
                             Text {
                                 anchors.centerIn: parent
-                                text: badge.isApp ? "󰀻" : row.modelData.icon
+                                text: badge.isApp ? IconService.glyph("mode.apps", "󰀻")
+                                    : row.modelData.icon
                                 font.family: Theme.fontMono
-                                font.pixelSize: 14
+                                font.pixelSize: Math.round(14 * Theme.iconScale)
                                 color: root.kindColour(row.modelData.kind)
                             }
                         }
@@ -1073,7 +1359,7 @@ ColumnLayout {
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 1
+                        spacing: Theme.textGap
 
                         Text {
                             Layout.fillWidth: true
@@ -1082,8 +1368,9 @@ ColumnLayout {
                             font.family: row.modelData.kind === "calculation"
                                 ? Theme.fontMono : Theme.fontFamily
                             font.pixelSize: Theme.fontSizeRegular
-                            font.weight: row.modelData.kind === "calculation"
+                            font.weight: row.modelData.kind === "calculation" || row.selected
                                 ? Font.DemiBold : Font.Normal
+                            font.letterSpacing: Theme.letterTracking * 0.5
                             color: Theme.text
                         }
 
@@ -1096,19 +1383,21 @@ ColumnLayout {
                             elide: Text.ElideRight
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeLabel
+                            font.letterSpacing: Theme.letterTracking * 0.5
                             color: row.isDeleteArmed ? Theme.red : Theme.textMuted
                         }
                     }
 
-                    // Marks apps kept on the dock.
-                    Text {
+                    // Pin / unpin button for apps.
+                    IconButton {
                         Layout.alignment: Qt.AlignVCenter
-                        visible: row.modelData.kind === "app"
-                            && LauncherService.favourites.indexOf(row.modelData.id) >= 0
-                        text: "󱂩"
-                        font.family: Theme.fontMono
-                        font.pixelSize: 12
-                        color: Theme.textMuted
+                        implicitWidth: 26
+                        implicitHeight: 26
+                        visible: row.isApp && (row.isPinned || row.selected || rowMouse.containsMouse)
+                        icon: "󱂩"
+                        iconSize: 12
+                        iconColor: row.isPinned ? Theme.accent : Theme.textMuted
+                        onClicked: root.toggleDockPin(row.modelData)
                     }
 
                     // Pin and delete actions on clipboard rows.
@@ -1203,7 +1492,7 @@ ColumnLayout {
                         radius: Theme.radiusSmall - 2
                         color: Theme.island
                         border.color: Theme.borderIn(QsWindow.window)
-                        border.width: 1
+                        border.width: Theme.borderWidth
 
                         Text {
                             anchors.centerIn: parent
@@ -1274,17 +1563,23 @@ ColumnLayout {
 
     // ── HINT BAR ────────────────────────────────────────────────────────────
 
+    Rectangle {
+        Layout.fillWidth: true
+        Layout.preferredHeight: 1
+        visible: !root.passCreating && LauncherService.showsHintBar
+        color: Theme.borderIn(QsWindow.window)
+    }
+
     Text {
         Layout.fillWidth: true
-        Layout.preferredHeight: LauncherService.hintBarHeight
+        Layout.preferredHeight: LauncherService.hintBarHeight - 4
         visible: !root.passCreating && LauncherService.showsHintBar
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
-        text: root.mode.id === "pass"
-            ? Tr.t("Enter copy  ·  Shift+Enter user  ·  Ctrl+O OTP  ·  Ctrl+E edit  ·  Ctrl+N new  ·  Shift+Del delete")
-            : Tr.t("Enter copy  ·  Alt+Enter plain text  ·  Ctrl+P pin  ·  Shift+Del delete  ·  Shift+Clear wipe all")
+        text: root.hintForMode()
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSizeLabel
+        font.letterSpacing: Theme.letterTracking * 0.5
         color: Theme.textMuted
     }
 }

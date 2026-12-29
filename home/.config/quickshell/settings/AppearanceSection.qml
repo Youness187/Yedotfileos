@@ -138,7 +138,7 @@ SettingsSection {
                                 ThemeService.activeId === paletteTile.modelData.id
 
                             width: Math.max(150, Math.floor((paletteFlow.width - 24) / 4))
-                            height: 46
+                            height: 54
                             radius: Theme.radiusSmall
                             color: paletteTile.active
                                 ? Theme.surfaceHoverIn(QsWindow.window)
@@ -148,7 +148,7 @@ SettingsSection {
                             border.color: paletteTile.active ? Theme.accent
                                 : (paletteMouse.containsMouse
                                     ? Theme.accent : Theme.borderIn(QsWindow.window))
-                            border.width: paletteTile.active ? 2 : 1
+                            border.width: paletteTile.active ? 2 : Theme.borderWidth
 
                             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                             Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -167,14 +167,30 @@ SettingsSection {
                                         : (paletteTile.modelData.swatches ?? [])
                                 }
 
-                                Text {
+                                ColumnLayout {
                                     Layout.fillWidth: true
-                                    text: Tr.t(paletteTile.modelData.name)
-                                    elide: Text.ElideRight
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeSmall
-                                    font.weight: paletteTile.active ? Font.DemiBold : Font.Normal
-                                    color: paletteTile.active ? Theme.accent : Theme.text
+                                    spacing: 1
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: Tr.t(paletteTile.modelData.name)
+                                        elide: Text.ElideRight
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSizeSmall
+                                        font.weight: paletteTile.active ? Font.DemiBold : Font.Normal
+                                        font.letterSpacing: Theme.letterTracking * 0.5
+                                        color: paletteTile.active ? Theme.accent : Theme.text
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        visible: (paletteTile.modelData.badge ?? "") !== ""
+                                        text: Tr.t(paletteTile.modelData.badge ?? "")
+                                        elide: Text.ElideRight
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 9
+                                        color: Theme.textMuted
+                                    }
                                 }
                             }
 
@@ -357,24 +373,6 @@ SettingsSection {
         }
 
         SettingGroup {
-            title: Tr.t("Corners")
-            note: Tr.t("Corner roundness for capsules, cards, widgets and the dock.")
-
-            SettingRow {
-                label: Tr.t("Shell roundness")
-
-                SegmentedControl {
-                    options: SettingsService.uiRadii.map(entry => ({
-                        id: entry.id,
-                        label: Tr.t(entry.label)
-                    }))
-                    current: SettingsService.uiRadius
-                    onSelected: id => SettingsService.set("uiRadius", id)
-                }
-            }
-        }
-
-        SettingGroup {
             title: Tr.t("Auto-rotate")
             note: Tr.t("Cycles through your wallpapers on a schedule.")
 
@@ -488,6 +486,194 @@ SettingsSection {
                         onToggled: checked => root.setThemeTarget(applicationRow.modelData.id, checked)
                     }
                 }
+            }
+        }
+    }
+
+    // ── UI & BORDERS ────────────────────────────────────────────────────────
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: root.spacing
+        visible: root.tab === "style"
+
+        SettingGroup {
+            title: Tr.t("Preview")
+            note: Tr.t("Live sample reflecting corners, borders, spacing density and letter tracking.")
+
+            SettingBlock {
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: previewCol.implicitHeight + Theme.padMedium * 2
+                    radius: Theme.radiusLarge
+                    color: Theme.island
+                    border.color: Theme.borderIn(QsWindow.window)
+                    border.width: Theme.borderWidth
+
+                    ColumnLayout {
+                        id: previewCol
+                        anchors.fill: parent
+                        anchors.margins: Theme.padMedium
+                        spacing: Math.round(8 * Theme.density)
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: Math.round(48 * Theme.density)
+                            radius: Theme.radiusMedium
+                            color: Theme.surfaceHoverIn(QsWindow.window)
+                            border.color: Theme.borderStyle === "accent"
+                                ? Qt.alpha(Theme.accent, 0.55) : Theme.borderIn(QsWindow.window)
+                            border.width: Theme.borderWidth
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 3
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 3
+                                height: parent.height - 16
+                                radius: 2
+                                color: Theme.accent
+                            }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 12
+                                spacing: 12
+
+                                Rectangle {
+                                    Layout.preferredWidth: 28
+                                    Layout.preferredHeight: 28
+                                    radius: Theme.radiusSmall
+                                    color: Qt.alpha(Theme.accent, 0.16)
+                                    border.color: Qt.alpha(Theme.accent, 0.4)
+                                    border.width: Theme.borderWidth
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: IconService.glyph("nav.appearance", "󰏘")
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: Math.round(14 * Theme.iconScale)
+                                        color: Theme.accent
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Theme.textGap
+
+                                    Text {
+                                        text: Tr.t("Cohesive surface")
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSizeRegular
+                                        font.weight: Font.DemiBold
+                                        font.letterSpacing: Theme.letterTracking
+                                        color: Theme.text
+                                    }
+
+                                    Text {
+                                        text: Tr.t("%1 · %2 borders · %3 px tracking")
+                                            .arg(SettingsService.uiDensity)
+                                            .arg(SettingsService.uiBorderStyle)
+                                            .arg((Theme.letterTracking).toFixed(1))
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSizeLabel
+                                        font.letterSpacing: Theme.letterTracking * 0.5
+                                        color: Theme.textMuted
+                                    }
+                                }
+
+                                PillButton {
+                                    text: Tr.t("Accent")
+                                    active: true
+                                    implicitHeight: 26
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingGroup {
+            title: Tr.t("Borders")
+            note: Tr.t("Controls outline weight and tint across cards, menus, rows and inputs.")
+
+            SettingRow {
+                label: Tr.t("Border width")
+                locked: SettingsService.gameMode
+                reason: Tr.t("Turn off game mode first")
+
+                SegmentedControl {
+                    options: [
+                        { id: "0", label: Tr.t("None") },
+                        { id: "1", label: Tr.t("Hairline") },
+                        { id: "2", label: Tr.t("Crisp") }
+                    ]
+                    current: String(SettingsService.uiBorderWidth ?? 1)
+                    onSelected: id => SettingsService.set("uiBorderWidth", Number(id))
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Border style")
+                locked: SettingsService.gameMode
+                reason: Tr.t("Turn off game mode first")
+
+                SegmentedControl {
+                    options: SettingsService.uiBorderStyles.map(entry => ({
+                        id: entry.id,
+                        label: Tr.t(entry.label)
+                    }))
+                    current: SettingsService.uiBorderStyle
+                    onSelected: id => SettingsService.set("uiBorderStyle", id)
+                }
+            }
+        }
+
+        SettingGroup {
+            title: Tr.t("Corners")
+            note: Tr.t("Corner roundness for capsules, cards, widgets and the dock.")
+
+            SettingRow {
+                label: Tr.t("Shell roundness")
+
+                SegmentedControl {
+                    options: SettingsService.uiRadii.map(entry => ({
+                        id: entry.id,
+                        label: Tr.t(entry.label)
+                    }))
+                    current: SettingsService.uiRadius
+                    onSelected: id => SettingsService.set("uiRadius", id)
+                }
+            }
+        }
+
+        SettingGroup {
+            title: Tr.t("Spacing & typography")
+            note: Tr.t("Adjusts breathing room inside cards and letter spacing across labels.")
+
+            SettingRow {
+                label: Tr.t("UI density")
+
+                SegmentedControl {
+                    options: SettingsService.uiDensities.map(entry => ({
+                        id: entry.id,
+                        label: Tr.t(entry.label)
+                    }))
+                    current: SettingsService.uiDensity
+                    onSelected: id => SettingsService.set("uiDensity", id)
+                }
+            }
+
+            SettingSlider {
+                label: Tr.t("Letter spacing")
+                value: SettingsService.textTracking
+                from: 0
+                to: 10
+                stepSize: 1
+                reading: `${(SettingsService.textTracking / 10).toFixed(1)} px`
+                onMoved: value => SettingsService.set("textTracking", Math.round(value))
             }
         }
     }

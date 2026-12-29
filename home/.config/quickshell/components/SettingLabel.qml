@@ -23,7 +23,7 @@ ColumnLayout {
     property bool locked: false
     property string reason: ""
 
-    spacing: 1
+    spacing: Theme.textGap
 
     Text {
         Layout.fillWidth: true
@@ -32,6 +32,7 @@ ColumnLayout {
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSizeSmall
         font.weight: Font.Medium
+        font.letterSpacing: Theme.letterTracking
         color: Theme.text
     }
 
@@ -54,6 +55,8 @@ ColumnLayout {
             elide: Text.ElideRight
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeLabel
+            font.letterSpacing: Theme.letterTracking * 0.5
+            lineHeight: 1.25
             color: root.alarm && !root.locked ? Theme.red : Theme.textMuted
         }
     }

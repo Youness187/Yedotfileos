@@ -101,6 +101,10 @@ Scope {
                 nightLight: SunsetService.on,
                 bluetooth: BluetoothService.enabled,
                 customAccent: SettingsService.customAccent,
+                iconTheme: SettingsService.iconTheme,
+                glyphPack: SettingsService.glyphPack,
+                uiDensity: SettingsService.uiDensity,
+                uiBorderStyle: SettingsService.uiBorderStyle,
                 volume: AudioService.volume,
                 muted: AudioService.muted,
                 brightness: BrightnessService.percent
@@ -623,6 +627,53 @@ Scope {
                 return root.fail(`no device "${address}"`)
             BluetoothService.disconnectDevice(device)
             return root.ok({ address: device.address, asked: "disconnect" })
+        }
+    }
+
+    // ── ICONS ───────────────────────────────────────────────────────────────
+
+    IpcHandler {
+        target: "icons"
+
+        function list(): string {
+            return root.ok({
+                iconTheme: SettingsService.iconTheme,
+                glyphPack: SettingsService.glyphPack,
+                themes: IconService.themes.map(item => ({ id: item.id, name: item.name })),
+                packs: SettingsService.glyphPacks.map(item => item.id)
+            })
+        }
+
+        function theme(name: string): string {
+            const raw = (name || "").trim()
+            const target = (raw === "auto" || raw === "default") ? "" : raw
+            SettingsService.set("iconTheme", target)
+            return root.ok({ iconTheme: target })
+        }
+
+        function pack(name: string): string {
+            const raw = (name || "").trim().toLowerCase()
+            const valid = SettingsService.glyphPacks.map(item => item.id)
+            if (valid.indexOf(raw) < 0)
+                return root.fail(`not a glyph pack: "${name}" (${valid.join(", ")})`)
+            SettingsService.set("glyphPack", raw)
+            return root.ok({ glyphPack: raw })
+        }
+
+        function set(slot: string, glyph: string): string {
+            const key = (slot || "").trim()
+            if (!key)
+                return root.fail("icons set needs <slot> <glyph>")
+            IconService.setCustomGlyph(key, glyph || "")
+            return root.ok({ slot: key, glyph: glyph || "" })
+        }
+
+        function reset(): string {
+            IconService.resetAllGlyphs()
+            IconService.resetAllAppOverrides()
+            SettingsService.set("iconTheme", "")
+            SettingsService.set("glyphPack", "nerd")
+            return root.ok({ reset: true })
         }
     }
 

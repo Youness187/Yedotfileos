@@ -163,6 +163,17 @@ Singleton {
     readonly property alias idleScreen: config.idleScreen
     readonly property alias idleSuspend: config.idleSuspend
     readonly property alias uiScale: config.uiScale
+    readonly property alias uiDensity: config.uiDensity
+    readonly property alias textTracking: config.textTracking
+    readonly property alias uiBorderWidth: config.uiBorderWidth
+    readonly property alias uiBorderStyle: config.uiBorderStyle
+    readonly property alias iconTheme: config.iconTheme
+    readonly property alias glyphPack: config.glyphPack
+    readonly property alias customIcons: config.customIcons
+    readonly property alias appIconOverrides: config.appIconOverrides
+    readonly property alias iconScale: config.iconScale
+    readonly property alias launcherLayout: config.launcherLayout
+    readonly property alias launcherFeedback: config.launcherFeedback
     readonly property alias windowRules: config.windowRules
     readonly property alias language: config.language
 
@@ -208,6 +219,25 @@ Singleton {
         { id: "sharp", label: "Sharp" },
         { id: "default", label: "Default" },
         { id: "soft", label: "Soft" }
+    ]
+
+    readonly property var uiDensities: [
+        { id: "compact", label: "Compact" },
+        { id: "comfortable", label: "Comfortable" },
+        { id: "spacious", label: "Spacious" }
+    ]
+
+    readonly property var uiBorderStyles: [
+        { id: "subtle", label: "Subtle" },
+        { id: "luminous", label: "Luminous" },
+        { id: "accent", label: "Accent" }
+    ]
+
+    readonly property var glyphPacks: [
+        { id: "nerd", label: "Nerd" },
+        { id: "minimal", label: "Minimal" },
+        { id: "geometric", label: "Geometric" },
+        { id: "classic", label: "Classic" }
     ]
 
     // ── BAR LAYOUT ──────────────────────────────────────────────────────────
@@ -1036,6 +1066,19 @@ Singleton {
 
         // Interface text scale percentage (85–130).
         property int uiScale: 100
+
+        // UI spacing density, tracking, borders and icons.
+        property string uiDensity: "comfortable"
+        property int textTracking: 2
+        property int uiBorderWidth: 1
+        property string uiBorderStyle: "subtle"
+        property string iconTheme: ""
+        property string glyphPack: "nerd"
+        property var customIcons: ({})
+        property var appIconOverrides: ({})
+        property int iconScale: 100
+        property string launcherLayout: "list"
+        property bool launcherFeedback: true
 
         // GUI-managed Hyprland window rules written by compositor.py.
         property var windowRules: []

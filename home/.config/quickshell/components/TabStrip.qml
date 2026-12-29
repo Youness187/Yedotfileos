@@ -25,14 +25,14 @@ Item {
     signal picked(string id)
 
     Layout.fillWidth: true
-    implicitHeight: root.tabs.length > 1 ? 30 : 0
+    implicitHeight: root.tabs.length > 1 ? 34 : 0
     visible: root.tabs.length > 1
 
     Row {
         anchors.left: parent.left
         anchors.leftMargin: 2
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 4
+        spacing: 6
 
         Repeater {
             model: root.tabs
@@ -44,13 +44,13 @@ Item {
 
                 readonly property bool active: pill.modelData.id === root.current
 
-                width: caption.implicitWidth + 24
-                height: 26
+                width: caption.implicitWidth + 28
+                height: 30
                 radius: height / 2
                 color: pill.active ? Theme.accent
                     : (pillMouse.containsMouse ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window))
                 border.color: pill.active ? Theme.accent : Theme.borderIn(QsWindow.window)
-                border.width: 1
+                border.width: Theme.borderWidth
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                 Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -63,6 +63,7 @@ Item {
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: pill.active ? Font.DemiBold : Font.Normal
+                    font.letterSpacing: Theme.letterTracking
                     color: pill.active ? Theme.accentText : Theme.textMuted
 
                     Behavior on color { ColorAnimation { duration: Theme.durationFast } }

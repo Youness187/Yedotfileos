@@ -37,7 +37,7 @@ Item {
     default property alias control: holder.data
 
     Layout.fillWidth: true
-    implicitHeight: Math.max(48, body.implicitHeight + 16)
+    implicitHeight: Math.max(Math.round(52 * Theme.density), body.implicitHeight + Math.round(18 * Theme.density))
     opacity: root.locked ? 0.55 : 1
 
     Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
@@ -48,9 +48,9 @@ Item {
         id: body
 
         anchors.fill: parent
-        anchors.leftMargin: 14
-        anchors.rightMargin: 14
-        spacing: 16
+        anchors.leftMargin: Theme.padMedium
+        anchors.rightMargin: Theme.padMedium
+        spacing: 18
 
         SettingLabel {
             Layout.fillWidth: true

@@ -21,20 +21,29 @@ RowLayout {
     property string title: ""
     property string blurb: ""
 
-    spacing: 10
+    spacing: 12
 
-    Text {
-        Layout.leftMargin: 4
+    Rectangle {
+        Layout.preferredWidth: 38
+        Layout.preferredHeight: 38
         Layout.alignment: Qt.AlignVCenter
-        text: root.icon
-        font.family: Theme.fontMono
-        font.pixelSize: 17
-        color: Theme.accent
+        radius: Theme.radiusMedium
+        color: Qt.alpha(Theme.accent, 0.14)
+        border.color: Qt.alpha(Theme.accent, 0.35)
+        border.width: 1
+
+        Text {
+            anchors.centerIn: parent
+            text: root.icon
+            font.family: Theme.fontMono
+            font.pixelSize: Math.round(17 * Theme.iconScale)
+            color: Theme.accent
+        }
     }
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 2
+        spacing: Theme.textGap
 
         Text {
             Layout.fillWidth: true
@@ -43,6 +52,7 @@ RowLayout {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeLarge
             font.weight: Font.DemiBold
+            font.letterSpacing: Theme.letterTracking
             color: Theme.text
         }
 
@@ -53,8 +63,10 @@ RowLayout {
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
+            lineHeight: 1.25
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeSmall
+            font.letterSpacing: Theme.letterTracking * 0.5
             color: Theme.textMuted
         }
     }

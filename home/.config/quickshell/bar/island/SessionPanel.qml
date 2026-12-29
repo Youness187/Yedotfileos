@@ -13,11 +13,10 @@ import QtQuick.Layouts
 
 import "../../theme"
 import "../../services"
+import "../../components"
 
-// The session menu. The same actions (`SessionService.actions`) and the same
-// two-press guard as the control centre's power row, in a larger,
-// keyboard-first layout: arrows move, Enter commits, and the pointer drives
-// the same selection.
+// The session menu. Shows account header + uptime + shortcut hints over the
+// two-press guarded session action tiles (`SessionService.actions`).
 FocusScope {
     id: root
 
@@ -26,8 +25,20 @@ FocusScope {
     property int selected: 0
     property string armed: ""
 
-    // Focus on open, or the arrows go to whatever had the keyboard before.
     Component.onCompleted: root.forceActiveFocus()
+
+    function formatUptime(seconds: int): string {
+        if (!(seconds > 0))
+            return ""
+        const days = Math.floor(seconds / 86400)
+        const hours = Math.floor((seconds % 86400) / 3600)
+        const minutes = Math.floor((seconds % 3600) / 60)
+        if (days > 0)
+            return Tr.t("Up %1d %2h").arg(days).arg(hours)
+        if (hours > 0)
+            return Tr.t("Up %1h %2m").arg(hours).arg(minutes)
+        return Tr.t("Up %1m").arg(Math.max(1, minutes))
+    }
 
     readonly property Timer disarm: Timer {
         interval: 3000
@@ -37,22 +48,15 @@ FocusScope {
     function move(delta: int): void {
         const count = SessionService.actions.length
         root.selected = (root.selected + delta + count) % count
-        // Moving away from an armed action disarms it: the confirmation is
-        // for that button, not for wherever the cursor ends up next.
         root.armed = ""
     }
 
-    // Destructive actions arm on the first press and run on the second, from
-    // the keyboard as from the pointer.
     function activate(action: var): void {
         if (!action)
             return
         if (!action.destructive || root.armed === action.id) {
             root.armed = ""
             root.disarm.stop()
-            // Close first, then act: `lock` captures the screen before
-            // covering it, and anything still open would end up in the
-            // picture.
             root.closed()
             SessionService.run(action.id)
             return
@@ -65,8 +69,6 @@ FocusScope {
     Keys.onRightPressed: root.move(1)
     Keys.onReturnPressed: root.activate(SessionService.actions[root.selected])
     Keys.onEnterPressed: root.activate(SessionService.actions[root.selected])
-    // Tab moves too, and 1 to 5 pick an action at once (a destructive one
-    // still asks).
     Keys.onTabPressed: root.move(1)
     Keys.onBacktabPressed: root.move(-1)
     Keys.onPressed: event => {
@@ -79,10 +81,85 @@ FocusScope {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 18
+        spacing: 12
 
-        // The confirmation is shown on the tile itself: red, reading
-        // "Confirm".
+        // ── HEADER ──────────────────────────────────────────────────────────
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+
+            Avatar {
+                Layout.preferredWidth: 38
+                Layout.preferredHeight: 38
+                source: AccountService.avatar
+                initials: AccountService.initials
+                ring: Qt.alpha(Theme.accent, 0.6)
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Theme.textGap
+
+                Text {
+                    Layout.fillWidth: true
+                    text: AccountService.name || Tr.t("Session")
+                    elide: Text.ElideRight
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeMedium
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: Theme.letterTracking
+                    color: Theme.text
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: root.formatUptime(StatsService.uptime)
+                    elide: Text.ElideRight
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeLabel
+                    font.letterSpacing: Theme.letterTracking * 0.5
+                    color: Theme.textMuted
+                }
+            }
+
+            RowLayout {
+                spacing: 6
+
+                Repeater {
+                    model: ["1–5", "Enter", "Esc"]
+
+                    Rectangle {
+                        required property string modelData
+                        implicitWidth: hintText.implicitWidth + 12
+                        implicitHeight: 22
+                        radius: Theme.radiusSmall - 2
+                        color: Theme.surfaceIn(QsWindow.window)
+                        border.color: Theme.borderIn(QsWindow.window)
+                        border.width: Theme.borderWidth
+
+                        Text {
+                            id: hintText
+                            anchors.centerIn: parent
+                            text: modelData
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeLabel
+                            color: Theme.textMuted
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            color: Theme.borderIn(QsWindow.window)
+        }
+
+        // ── ACTION TILES ────────────────────────────────────────────────────
+
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -104,54 +181,85 @@ FocusScope {
                     Layout.fillHeight: true
                     radius: Theme.radiusLarge
 
-                    // Armed is red, selected is the accent. Only the selected
-                    // tile can be armed, so they never conflict.
                     color: {
                         if (tile.isArmed)
                             return Theme.red
-                        return tile.isSelected ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
+                        return tile.isSelected
+                            ? Theme.surfaceHoverIn(QsWindow.window)
+                            : Theme.surfaceIn(QsWindow.window)
                     }
                     border.color: {
                         if (tile.isArmed)
                             return Theme.red
                         return tile.isSelected ? Theme.accent : Theme.borderIn(QsWindow.window)
                     }
-                    border.width: tile.isSelected || tile.isArmed ? 2 : 1
+                    border.width: tile.isSelected || tile.isArmed ? 2 : Theme.borderWidth
 
                     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
                     Column {
                         anchors.centerIn: parent
-                        spacing: 10
+                        spacing: 8
 
-                        Text {
+                        Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: tile.modelData.icon
-                            font.family: Theme.fontMono
-                            font.pixelSize: 30
-                            color: {
-                                if (tile.isArmed)
-                                    return Theme.accentText
-                                return tile.isSelected ? Theme.accent : Theme.text
-                            }
+                            width: 54
+                            height: 54
+                            radius: width / 2
+                            color: tile.isArmed
+                                ? Qt.alpha(Theme.accentText, 0.18)
+                                : (tile.isSelected
+                                    ? Qt.alpha(Theme.accent, 0.18)
+                                    : Theme.surfaceHoverIn(QsWindow.window))
+                            border.color: tile.isArmed
+                                ? Qt.alpha(Theme.accentText, 0.3)
+                                : (tile.isSelected
+                                    ? Qt.alpha(Theme.accent, 0.4)
+                                    : Theme.borderIn(QsWindow.window))
+                            border.width: Theme.borderWidth
 
-                            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                            Text {
+                                anchors.centerIn: parent
+                                text: tile.modelData.icon
+                                font.family: Theme.fontMono
+                                font.pixelSize: Math.round(24 * Theme.iconScale)
+                                color: tile.isArmed
+                                    ? Theme.accentText
+                                    : (tile.isSelected ? Theme.accent : Theme.text)
+
+                                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                            }
                         }
 
-                        Text {
+                        Column {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: Tr.t(tile.isArmed ? "Confirm" : tile.modelData.label)
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeSmall
-                            font.weight: tile.isSelected ? Font.DemiBold : Font.Normal
-                            color: tile.isArmed ? Theme.accentText : Theme.textMuted
+                            spacing: 2
 
-                            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: Tr.t(tile.isArmed ? "Confirm" : tile.modelData.label)
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeRegular
+                                font.weight: tile.isSelected || tile.isArmed
+                                    ? Font.DemiBold : Font.Normal
+                                font.letterSpacing: Theme.letterTracking
+                                color: tile.isArmed ? Theme.accentText : Theme.text
+
+                                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: tile.isArmed ? Tr.t("Press again") : `${tile.index + 1}`
+                                font.family: tile.isArmed ? Theme.fontFamily : Theme.fontMono
+                                font.pixelSize: Theme.fontSizeLabel
+                                color: tile.isArmed
+                                    ? Qt.alpha(Theme.accentText, 0.85) : Theme.textMuted
+                            }
                         }
                     }
 
-                    // The pointer drives the same selection as the arrows.
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true

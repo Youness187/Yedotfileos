@@ -111,7 +111,7 @@ Rectangle {
         record:     { width: RecorderService.panelWidth, height: RecorderService.panelHeight },
         brightness: { width: BrightnessService.panelWidth, height: BrightnessService.panelHeight },
         bluetooth:  { width: 420,  height: 500 + root.connectivityTabsHeight },
-        session:    { width: 720,  height: 180 },
+        session:    { width: 740,  height: 228 },
         // A program asking for root (`PolkitService`).
         auth:       { width: 460,  height: 236 },
         machines:   { width: 860,  height: 580 },

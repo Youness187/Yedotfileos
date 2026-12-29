@@ -127,6 +127,42 @@ QtObject {
             }
         },
         {
+            id: "eclipse",
+            name: "Eclipse",
+            badge: "Orrery Dark",
+            swatches: ["#c8d3f5", "#82aaff", "#7fdc96", "#ff757f"],
+            colors: {
+                background: "#111214", surface: "#181a1e", surfaceHover: "#24272d",
+                border: "#32363f", text: "#eceff4", textMuted: "#9aa2b1",
+                accent: "#c8d3f5", accentHover: "#e2e8ff", accentText: "#111214",
+                red: "#ff757f", green: "#7fdc96", yellow: "#ffc777", blue: "#82aaff"
+            }
+        },
+        {
+            id: "zenith",
+            name: "Zenith",
+            badge: "Orrery Light",
+            swatches: ["#2563eb", "#0ea5e9", "#16a34a", "#e11d48"],
+            colors: {
+                background: "#f4f5f7", surface: "#eaedf2", surfaceHover: "#dfe3eb",
+                border: "#c8cfd9", text: "#181c24", textMuted: "#5c6577",
+                accent: "#2563eb", accentHover: "#1d4ed8", accentText: "#ffffff",
+                red: "#e11d48", green: "#16a34a", yellow: "#d97706", blue: "#2563eb"
+            }
+        },
+        {
+            id: "cassini",
+            name: "Cassini",
+            badge: "Deep Space",
+            swatches: ["#56d4dd", "#7aa2f7", "#73daca", "#f7768e"],
+            colors: {
+                background: "#0c1118", surface: "#121a24", surfaceHover: "#1b2636",
+                border: "#2a3b52", text: "#e4f0f6", textMuted: "#869db4",
+                accent: "#56d4dd", accentHover: "#84e6ed", accentText: "#081217",
+                red: "#f7768e", green: "#73daca", yellow: "#e0af68", blue: "#7aa2f7"
+            }
+        },
+        {
             id: "high_contrast",
             name: "High Contrast",
             badge: "Accessible",

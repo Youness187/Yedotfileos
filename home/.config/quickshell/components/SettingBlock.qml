@@ -18,7 +18,7 @@ import "../theme"
 Item {
     id: root
 
-    property int padding: 14
+    property int padding: Theme.padMedium
 
     default property alias content: body.data
 
@@ -33,6 +33,6 @@ Item {
         x: root.padding
         y: root.padding
         width: root.width - 2 * root.padding
-        spacing: 10
+        spacing: Math.round(12 * Theme.density)
     }
 }

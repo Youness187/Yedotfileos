@@ -55,7 +55,7 @@ RowLayout {
             }
             border.color: button.isArmed ? Theme.red
                 : (mouse.containsMouse ? Theme.borderIn(QsWindow.window) : Qt.alpha(Theme.borderIn(QsWindow.window), 0))
-            border.width: 1
+            border.width: Theme.borderWidth
 
             Behavior on Layout.preferredWidth {
                 NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing }
@@ -69,7 +69,7 @@ RowLayout {
                 Text {
                     text: button.modelData.icon
                     font.family: Theme.fontMono
-                    font.pixelSize: 14
+                    font.pixelSize: Math.round(14 * Theme.iconScale)
                     color: {
                         if (button.isArmed)
                             return Theme.accentText
@@ -84,6 +84,7 @@ RowLayout {
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Font.DemiBold
+                    font.letterSpacing: Theme.letterTracking
                     color: Theme.accentText
                 }
             }

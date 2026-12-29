@@ -21,11 +21,11 @@ Singleton {
     id: root
 
     readonly property var actions: [
-        { id: "lock",     icon: "󰌾", label: "Lock",      destructive: false },
-        { id: "suspend",  icon: "󰤄", label: "Suspend",   destructive: false },
-        { id: "logout",   icon: "󰗽", label: "Log out",   destructive: true },
-        { id: "reboot",   icon: "󰜉", label: "Restart",   destructive: true },
-        { id: "shutdown", icon: "󰐥", label: "Shut down", destructive: true }
+        { id: "lock",     icon: IconService.glyph("session.lock", "󰌾"),     label: "Lock",      destructive: false },
+        { id: "suspend",  icon: IconService.glyph("session.suspend", "󰤄"),  label: "Suspend",   destructive: false },
+        { id: "logout",   icon: IconService.glyph("session.logout", "󰗽"),   label: "Log out",   destructive: true },
+        { id: "reboot",   icon: IconService.glyph("session.reboot", "󰜉"),   label: "Restart",   destructive: true },
+        { id: "shutdown", icon: IconService.glyph("session.shutdown", "󰐥"), label: "Shut down", destructive: true }
     ]
 
     readonly property Process runner: Process {}

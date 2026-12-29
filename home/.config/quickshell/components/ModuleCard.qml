@@ -47,7 +47,7 @@ ColumnLayout {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: Theme.textGap + 1
 
             Text {
                 Layout.fillWidth: true
@@ -56,6 +56,7 @@ ColumnLayout {
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Font.DemiBold
+                font.letterSpacing: Theme.letterTracking
                 color: Theme.text
             }
 
@@ -66,6 +67,7 @@ ColumnLayout {
                 elide: Text.ElideRight
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSmall
+                font.letterSpacing: Theme.letterTracking * 0.5
                 color: Theme.textMuted
             }
         }

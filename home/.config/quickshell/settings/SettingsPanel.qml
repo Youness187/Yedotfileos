@@ -105,19 +105,34 @@ Item {
           page: modulesPage },
 
         { id: "appearance", category: "desk", icon: "󰏘", label: Tr.t("Appearance"),
-          blurb: Tr.t("Wallpaper, terminal, fonts and the shell's motion."),
+          blurb: Tr.t("Wallpaper, UI borders, terminal, fonts and the shell's motion."),
           tabs: [{ id: "wallpaper", label: Tr.t("Wallpaper") },
+                 { id: "style", label: Tr.t("UI & Borders") },
                  { id: "terminal", label: Tr.t("Terminal") },
                  { id: "type", label: Tr.t("Type") },
                  { id: "motion", label: Tr.t("Motion") }],
           tabKeywords: ({
-              wallpaper: "theme colour color palette adaptive custom accent hex override roundness radius sharp soft default wallpaper rescan scan favourite favourites favorite auto rotate transition fade wipe wave circle random applications kitty btop cava yazi nvim imv gtk qt nautilus",
+              wallpaper: "theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override wallpaper rescan scan favourite favourites favorite auto rotate transition fade wipe wave circle random applications kitty btop cava yazi nvim imv gtk qt nautilus",
+              style: "border borders width hairline crisp subtle luminous accent corner roundness radius sharp soft default density compact comfortable spacious spacing padding tracking letter spacing typography preview",
               terminal: "terminal kitty ground glass classic liquid greeting fastfetch fa scene lava lamp critters koi invaders",
               type: "font family sans mono nerd icons typeface scale text size",
               motion: "animation speed pace scale duration curve easing smooth snappy springy linear flat motion game mode performance"
           }),
-          keywords: "appearance theme colour color palette adaptive custom accent hex override roundness radius sharp soft default wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion game mode performance",
+          keywords: "appearance theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override border borders width hairline crisp subtle luminous roundness radius sharp soft default density compact comfortable spacious spacing tracking letter spacing wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion game mode performance",
           page: appearancePage },
+
+        { id: "icons", category: "desk", icon: "󰀻", label: Tr.t("Icons"),
+          blurb: Tr.t("Application icon packs, shell glyph styles and per-app overrides."),
+          tabs: [{ id: "pack", label: Tr.t("Icon Pack") },
+                 { id: "glyphs", label: Tr.t("Shell Glyphs") },
+                 { id: "apps", label: Tr.t("App Icons") }],
+          tabKeywords: ({
+              pack: "icon pack theme papirus breeze adwaita scale size refresh",
+              glyphs: "glyph glyphs style nerd minimal geometric classic custom override slot palette reset",
+              apps: "app apps application icon override custom svg png browse file"
+          }),
+          keywords: "icons icon pack theme papirus breeze adwaita glyph glyphs style nerd minimal geometric classic custom override app apps scale size",
+          page: iconsPage },
 
         { id: "windows", category: "desk", icon: "󰖯", label: Tr.t("Windows"),
           blurb: Tr.t("How Hyprland lays out, draws and animates windows."),
@@ -408,14 +423,14 @@ Item {
         // ── SIDEBAR ─────────────────────────────────────────────────────────
 
         Rectangle {
-            Layout.preferredWidth: 206
-            Layout.maximumWidth: 206
+            Layout.preferredWidth: 224
+            Layout.maximumWidth: 224
             Layout.fillWidth: false
             Layout.fillHeight: true
             radius: Theme.radiusLarge
             color: Theme.islandSurface
             border.color: Theme.islandBorder
-            border.width: 1
+            border.width: Theme.borderWidth
 
             ColumnLayout {
                 anchors.fill: parent
@@ -502,6 +517,14 @@ Item {
                                 font: search.font
                                 color: Theme.textMuted
                             }
+                        }
+
+                        Text {
+                            visible: search.text !== ""
+                            text: `${root.shown.length}`
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeLabel
+                            color: Theme.accent
                         }
 
                         Text {
@@ -611,34 +634,21 @@ Item {
                             radius: Theme.radiusSmall
                             color: entry.active ? Theme.islandSurfaceHover
                                 : (entryMouse.containsMouse ? Theme.island : Qt.alpha(Theme.island, 0))
-                            border.color: entry.active ? Theme.accent : "transparent"
-                            border.width: 1
+                            border.color: entry.active ? Qt.alpha(Theme.accent, 0.5) : "transparent"
+                            border.width: Theme.borderWidth
 
                             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                             Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 11
-                                anchors.rightMargin: 11
-                                spacing: 11
-
-                                Text {
-                                    text: entry.modelData.icon ?? ""
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 13
-                                    color: entry.active ? Theme.accent : Theme.textMuted
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: entry.modelData.label
-                                    elide: Text.ElideRight
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeSmall
-                                    font.weight: entry.active ? Font.DemiBold : Font.Normal
-                                    color: entry.active ? Theme.accent : Theme.text
-                                }
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 3
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 3
+                                height: parent.height - 12
+                                radius: 2
+                                visible: entry.active
+                                color: Theme.accent
                             }
 
                             MouseArea {
@@ -651,8 +661,50 @@ Item {
                                     root.go(entry.modelData.id, root.matchingTab(target))
                                 }
                             }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 13
+                                anchors.rightMargin: 11
+                                spacing: 11
+
+                                Text {
+                                    text: IconService.glyph(`nav.${entry.modelData.id}`, entry.modelData.icon ?? "")
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: Math.round(13 * Theme.iconScale)
+                                    color: entry.active ? Theme.accent : Theme.textMuted
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: entry.modelData.label
+                                    elide: Text.ElideRight
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.weight: entry.active ? Font.DemiBold : Font.Normal
+                                    font.letterSpacing: Theme.letterTracking * 0.5
+                                    color: entry.active ? Theme.accent : Theme.text
+                                }
+                            }
                         }
                     }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: Theme.islandBorder
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: 2
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "Ctrl+F · Alt+←/→ · Ctrl+Tab · Esc"
+                    font.family: Theme.fontMono
+                    font.pixelSize: 9
+                    color: Theme.textMuted
+                    opacity: 0.75
                 }
             }
         }
@@ -738,7 +790,7 @@ Item {
 
                     SettingsHero {
                         Layout.fillWidth: true
-                        icon: root.current.icon
+                        icon: IconService.glyph(`nav.${root.current.id}`, root.current.icon)
                         title: root.current.label
                         blurb: root.current.blurb ?? ""
                     }
@@ -792,6 +844,7 @@ Item {
     Component { id: launcherPage;   LauncherSection {} }
     Component { id: appearancePage; AppearanceSection {
         onPanelRequested: name => root.panelRequested(name) } }
+    Component { id: iconsPage;      IconsSection {} }
     Component { id: windowsPage;    WindowsSection {} }
     Component { id: inputPage;      InputSection {} }
     Component { id: monitorsPage;   MonitorsSection {} }

@@ -53,6 +53,35 @@ SettingsSection {
         }
 
         SettingRow {
+            label: Tr.t("App view")
+            reading: SettingsService.launcherLayout === "grid"
+                ? Tr.t("Four-column icon grid") : Tr.t("Detailed list with subtitles")
+
+            SegmentedControl {
+                options: [
+                    { id: "list", label: Tr.t("List"), icon: "󰍜" },
+                    { id: "grid", label: Tr.t("Grid"), icon: "󰀻" }
+                ]
+                labelled: true
+                iconSize: 13
+                current: SettingsService.launcherLayout
+                onSelected: id => SettingsService.set("launcherLayout", id)
+            }
+        }
+
+        SettingRow {
+            label: Tr.t("Launch feedback")
+            reading: SettingsService.launcherFeedback
+                ? Tr.t("Show Starting… on the island when an app opens")
+                : Tr.t("Launch silently")
+
+            ToggleSwitch {
+                checked: SettingsService.launcherFeedback
+                onToggled: checked => SettingsService.set("launcherFeedback", checked)
+            }
+        }
+
+        SettingRow {
             label: Tr.t("Tap Super")
             reading: SettingsService.superTapLauncher
                 ? Tr.t("Super pressed and let go alone opens the launcher")

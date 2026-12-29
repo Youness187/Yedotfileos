@@ -41,7 +41,7 @@ Rectangle {
 
     color: mouse.containsMouse ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
     border.color: root.active ? Theme.accent : Theme.borderIn(QsWindow.window)
-    border.width: 1
+    border.width: root.active ? Math.max(1, Theme.borderWidth) : Theme.borderWidth
 
     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -52,7 +52,7 @@ Rectangle {
     RowLayout {
         z: 1
         anchors.fill: parent
-        anchors.margins: 12
+        anchors.margins: Math.max(10, Theme.padMedium - 1)
         spacing: 11
 
         Rectangle {
@@ -61,6 +61,8 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
             radius: width / 2
             color: root.active ? Theme.accent : Theme.surfaceHoverIn(QsWindow.window)
+            border.color: root.active ? Theme.accent : Theme.borderIn(QsWindow.window)
+            border.width: Theme.borderWidth
 
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
 
@@ -75,7 +77,7 @@ Rectangle {
                 anchors.centerIn: parent
                 text: root.icon
                 font.family: Theme.fontMono
-                font.pixelSize: 16
+                font.pixelSize: Math.round(16 * Theme.iconScale)
                 color: root.active ? Theme.accentText : Theme.textMuted
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
@@ -85,7 +87,7 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: 1
+            spacing: Theme.textGap
             // Room for the chevron, which sits above this row rather than in
             // the layout so it can have its own hit area.
             Layout.rightMargin: root.expandable ? 16 : 0
@@ -97,6 +99,7 @@ Rectangle {
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.DemiBold
+                font.letterSpacing: Theme.letterTracking
                 color: Theme.text
             }
 
@@ -106,6 +109,7 @@ Rectangle {
                 elide: Text.ElideRight
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeLabel
+                font.letterSpacing: Theme.letterTracking * 0.5
                 color: root.active ? Theme.accent : Theme.textMuted
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }

@@ -30,31 +30,31 @@ QtObject {
     // (`SettingsService.launcherPrefixDefaults`).
     readonly property var modes: [
         { id: "calculate", prefix: SettingsService.launcherPrefix("calculate"),
-          label: Tr.t("Calculate"), shortLabel: Tr.t("Math"), icon: "󰃬",
+          label: Tr.t("Calculate"), shortLabel: Tr.t("Math"), icon: IconService.glyph("mode.calculate", "󰃬"),
           hint: Tr.t("Work something out") },
         { id: "desk",      prefix: SettingsService.launcherPrefix("desk"),
-          label: Tr.t("Desk"), shortLabel: Tr.t("Desk"), icon: "󰍜",
+          label: Tr.t("Desk"), shortLabel: Tr.t("Desk"), icon: IconService.glyph("mode.desk", "󰍜"),
           hint: Tr.t("Open a panel or an action") },
         { id: "windows",   prefix: SettingsService.launcherPrefix("windows"),
-          label: Tr.t("Windows"), shortLabel: Tr.t("Windows"), icon: "󰖯",
+          label: Tr.t("Windows"), shortLabel: Tr.t("Windows"), icon: IconService.glyph("mode.windows", "󰖯"),
           hint: Tr.t("Find an open window") },
         { id: "timer",     prefix: SettingsService.launcherPrefix("timer"),
-          label: Tr.t("Timer"), shortLabel: Tr.t("Timer"), icon: "󰔟",
+          label: Tr.t("Timer"), shortLabel: Tr.t("Timer"), icon: IconService.glyph("mode.timer", "󰔟"),
           hint: Tr.t("Start a countdown") },
         { id: "clipboard", prefix: SettingsService.launcherPrefix("clipboard"),
-          label: Tr.t("Clipboard"), shortLabel: Tr.t("Clip"), icon: "󰅍",
+          label: Tr.t("Clipboard"), shortLabel: Tr.t("Clip"), icon: IconService.glyph("mode.clipboard", "󰅍"),
           hint: Tr.t("Copy something again") },
         { id: "emoji",     prefix: SettingsService.launcherPrefix("emoji"),
-          label: Tr.t("Emoji"), shortLabel: Tr.t("Emoji"), icon: "󰇲",
+          label: Tr.t("Emoji"), shortLabel: Tr.t("Emoji"), icon: IconService.glyph("mode.emoji", "󰇲"),
           hint: Tr.t("Copy an emoji") },
         { id: "files",     prefix: SettingsService.launcherPrefix("files"),
-          label: Tr.t("Files"), shortLabel: Tr.t("Files"), icon: "󰈞",
+          label: Tr.t("Files"), shortLabel: Tr.t("Files"), icon: IconService.glyph("mode.files", "󰈞"),
           hint: Tr.t("Search files in your home folder") },
         { id: "pass",      prefix: SettingsService.launcherPrefix("pass"),
-          label: Tr.t("Passwords"), shortLabel: Tr.t("Pass"), icon: "󰌋",
+          label: Tr.t("Passwords"), shortLabel: Tr.t("Pass"), icon: IconService.glyph("mode.pass", "󰌋"),
           hint: Tr.t("Manage passwords with pass") },
         { id: "apps",      prefix: "",
-          label: Tr.t("Apps"), shortLabel: Tr.t("Apps"), icon: "󰀻",
+          label: Tr.t("Apps"), shortLabel: Tr.t("Apps"), icon: IconService.glyph("mode.apps", "󰀻"),
           hint: Tr.t("Search applications") }
     ]
 
@@ -248,20 +248,22 @@ QtObject {
     }
 
     // Panel metrics, shared with the layout so the height math stays in sync.
-    readonly property int fieldHeight: 34
-    readonly property int modeBarHeight: 28
-    readonly property int hintBarHeight: 22
-    readonly property int rowHeight: 48
-    readonly property int rowSpacing: 2
-    readonly property int gap: 10
+    readonly property int fieldHeight: 42
+    readonly property int modeBarHeight: 30
+    readonly property int hintBarHeight: 24
+    readonly property int rowHeight: Math.round(52 * Theme.density)
+    readonly property int rowSpacing: 4
+    readonly property int gap: 12
+
+    readonly property int appColumns: 4
+    readonly property int appCellHeight: Math.round(98 * Theme.density)
+    readonly property bool appGrid:
+        root.modeFor(root.query).id === "apps" && SettingsService.launcherLayout === "grid"
 
     // The emoji mode's row of groups, under the mode strip.
     readonly property int stripHeight: 30
     readonly property bool showsStrip: root.modeFor(root.query).id === "emoji"
-    readonly property bool showsHintBar: {
-        const id = root.modeFor(root.query).id
-        return id === "pass" || id === "clipboard"
-    }
+    readonly property bool showsHintBar: true
 
     // The emoji mode is a grid of glyphs rather than rows: square cells, as
     // many to a line as the panel holds.
@@ -269,18 +271,21 @@ QtObject {
     readonly property int emojiColumns:
         Math.floor((root.panelWidth - 2 * Theme.panelPadding) / root.emojiCell)
 
-    // Field, mode bar, optional emoji strip, divider, optional hint bar, gaps.
+    // Field, mode bar, optional emoji strip, divider, hint bar, gaps.
     readonly property int chromeHeight: root.fieldHeight + root.modeBarHeight
         + 3 * root.gap + 1
         + (root.showsStrip ? root.stripHeight + root.gap : 0)
         + (root.showsHintBar ? root.hintBarHeight + root.gap : 0)
 
-    // At least one row, for the "no results" line. The grid counts lines of
-    // glyphs, capped at the same number as a list of rows.
+    // At least one row, for the "no results" line. Grids count lines of
+    // cells, capped at the same number as a list of rows.
     readonly property int rows: root.showsStrip
         ? Math.max(1, Math.min(Math.ceil(root.results.length / root.emojiColumns),
                                root.maxResults))
-        : Math.max(1, Math.min(root.results.length, root.maxResults))
+        : (root.appGrid
+            ? Math.max(1, Math.min(Math.ceil(root.results.length / root.appColumns),
+                                   Math.max(2, Math.ceil(root.maxResults / 2))))
+            : Math.max(1, Math.min(root.results.length, root.maxResults)))
 
     function listHeight(rows: int): int {
         return rows * root.rowHeight + (rows - 1) * root.rowSpacing
@@ -292,16 +297,16 @@ QtObject {
         const list = root.showsStrip
             ? Math.min(rows * root.emojiCell,
                        root.listHeight(root.maxResults) - root.stripHeight - root.gap)
-            : root.listHeight(rows)
+            : (root.appGrid ? rows * root.appCellHeight : root.listHeight(rows))
         return root.chromeHeight + list + 2 * Theme.panelPadding
     }
 
-    readonly property int panelWidth: 640
+    readonly property int panelWidth: 680
 
     // Fixed height with a scrolling list, or (`launcherFits`) sized to the
     // results up to `maxResults` rows.
     readonly property int panelHeight:
-        SettingsService.launcherFits ? root.heightFor(root.rows) : 540
+        SettingsService.launcherFits ? root.heightFor(root.rows) : 560
 
     // Whitelisted math identifiers mapped to JS `Math` equivalents.
     readonly property var mathSymbols: ({
@@ -793,6 +798,22 @@ QtObject {
         return parts.join(" ") || "0s"
     }
 
+    function togglePin(appId: string): bool {
+        if (!appId)
+            return false
+        const kept = Array.from(SettingsService.dockPinned ?? [])
+        const index = kept.indexOf(appId)
+        let pinned = false
+        if (index >= 0) {
+            kept.splice(index, 1)
+        } else {
+            kept.push(appId)
+            pinned = true
+        }
+        SettingsService.set("dockPinned", kept)
+        return pinned
+    }
+
     function activate(entry: var): void {
         if (!entry)
             return
@@ -800,6 +821,9 @@ QtObject {
             // Recorded here, not in `launchDesktop`, so dock launches do not
             // count towards the ranking.
             root.record(entry.id)
+            if (SettingsService.launcherFeedback)
+                OsdService.requested(IconService.glyph("mode.apps", "󰀻"),
+                    Tr.t("Starting %1…").arg(entry.name), -1)
             root.launchDesktop(entry.id)
         }
         else if (entry.kind === "action") {

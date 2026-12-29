@@ -22,7 +22,7 @@ Rectangle {
     property string icon: ""
     property bool active: false
     property bool enabled: true
-    property int horizontalPadding: 10
+    property int horizontalPadding: 12
 
     signal clicked()
 
@@ -39,7 +39,7 @@ Rectangle {
         : (mouse.containsMouse ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window))
     border.color: root.filled ? Theme.accent
         : (mouse.containsMouse ? Theme.accent : Theme.borderIn(QsWindow.window))
-    border.width: 1
+    border.width: root.filled ? Math.max(1, Theme.borderWidth) : Theme.borderWidth
 
     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -54,7 +54,7 @@ Rectangle {
             visible: root.icon !== ""
             text: root.icon
             font.family: Theme.fontMono
-            font.pixelSize: 12
+            font.pixelSize: Math.round(12 * Theme.iconScale)
             color: root.filled ? Theme.accentText : Theme.accent
         }
 
@@ -64,6 +64,7 @@ Rectangle {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeSmall
             font.weight: root.filled ? Font.DemiBold : Font.Normal
+            font.letterSpacing: Theme.letterTracking
             color: root.foreground
         }
     }
