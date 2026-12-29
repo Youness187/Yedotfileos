@@ -65,6 +65,12 @@ FocusScope {
         root.disarm.restart()
     }
 
+    function toggleGameMode(): void {
+        const next = !SettingsService.gameMode
+        SettingsService.set("gameMode", next)
+        OsdService.requested("󰺵", Tr.t(next ? "Game mode on" : "Game mode off"), -1)
+    }
+
     Keys.onLeftPressed: root.move(-1)
     Keys.onRightPressed: root.move(1)
     Keys.onReturnPressed: root.activate(SessionService.actions[root.selected])
@@ -72,6 +78,11 @@ FocusScope {
     Keys.onTabPressed: root.move(1)
     Keys.onBacktabPressed: root.move(-1)
     Keys.onPressed: event => {
+        if (event.key === Qt.Key_G) {
+            root.toggleGameMode()
+            event.accepted = true
+            return
+        }
         if (event.key >= Qt.Key_1 && event.key < Qt.Key_1 + SessionService.actions.length) {
             root.selected = event.key - Qt.Key_1
             root.activate(SessionService.actions[root.selected])
@@ -124,11 +135,83 @@ FocusScope {
                 }
             }
 
+            // Interactive Game mode toggle pill in the session menu.
+            Rectangle {
+                id: gamePill
+
+                readonly property bool active: SettingsService.gameMode
+
+                implicitWidth: gameRow.implicitWidth + 20
+                implicitHeight: 28
+                radius: Theme.isWindows11 ? Theme.radiusSmall : Theme.radiusPill
+                color: gamePill.active
+                    ? Theme.accentWashStrong
+                    : (gameMouse.containsMouse
+                        ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window))
+                border.color: gamePill.active
+                    ? Theme.accent
+                    : (gameMouse.containsMouse
+                        ? Theme.accent : Theme.borderIn(QsWindow.window))
+                border.width: gamePill.active ? 1 : Theme.borderWidth
+
+                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                MouseArea {
+                    id: gameMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.toggleGameMode()
+                }
+
+                Row {
+                    id: gameRow
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰺵"
+                        font.family: Theme.fontMono
+                        font.pixelSize: Math.round(13 * Theme.iconScale)
+                        color: gamePill.active ? Theme.accent : Theme.textMuted
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Tr.t("Game mode")
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeLabel
+                        font.weight: gamePill.active ? Font.DemiBold : Font.Medium
+                        color: gamePill.active ? Theme.text : Theme.textMuted
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitWidth: gameStateText.implicitWidth + 10
+                        implicitHeight: 16
+                        radius: Theme.radiusPill
+                        color: gamePill.active ? Theme.accent : Theme.surfaceHoverIn(QsWindow.window)
+
+                        Text {
+                            id: gameStateText
+                            anchors.centerIn: parent
+                            text: gamePill.active ? Tr.t("On") : Tr.t("Off")
+                            font.family: Theme.fontMono
+                            font.pixelSize: Math.max(8, Theme.fontSizeLabel - 2)
+                            font.weight: Font.DemiBold
+                            color: gamePill.active ? Theme.accentText : Theme.textMuted
+                        }
+                    }
+                }
+            }
+
             RowLayout {
                 spacing: 6
 
                 Repeater {
-                    model: ["1–5", "Enter", "Esc"]
+                    model: ["1–5", "G", "Enter", "Esc"]
 
                     Rectangle {
                         required property string modelData
@@ -179,14 +262,18 @@ FocusScope {
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: Theme.radiusLarge
+                    radius: Theme.isMaterial3
+                        ? (tile.isSelected ? Theme.radiusPill : Theme.tileInactiveRadius)
+                        : Theme.radiusLarge
 
                     color: {
                         if (tile.isArmed)
                             return Theme.red
+                        if (Theme.isMaterial3 && tile.isSelected)
+                            return Theme.m3SecondaryContainer
                         return tile.isSelected
                             ? Theme.surfaceHoverIn(QsWindow.window)
-                            : Theme.surfaceIn(QsWindow.window)
+                            : (Theme.isMaterial3 ? Theme.m3SurfaceContainer : Theme.surfaceIn(QsWindow.window))
                     }
                     border.color: {
                         if (tile.isArmed)
@@ -197,6 +284,19 @@ FocusScope {
 
                     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+                    Behavior on radius { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.topMargin: tile.border.width
+                        anchors.leftMargin: Math.max(10, Math.min(tile.radius * 0.7, 20))
+                        anchors.rightMargin: Math.max(10, Math.min(tile.radius * 0.7, 20))
+                        height: 1
+                        visible: Theme.useSpecularChrome && !tile.isArmed
+                        color: Theme.specularLine
+                    }
 
                     Column {
                         anchors.centerIn: parent

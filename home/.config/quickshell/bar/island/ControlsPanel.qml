@@ -171,6 +171,65 @@ ColumnLayout {
                         }
                     }
                 }
+
+                // Quick Game Mode pill in the Control Centre header row.
+                Rectangle {
+                    id: gameQuickPill
+
+                    readonly property bool active: SettingsService.gameMode
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: gameQuickRow.implicitWidth + 14
+                    height: 22
+                    radius: Theme.isWindows11 ? Theme.radiusSmall : height / 2
+                    color: gameQuickPill.active
+                        ? Theme.accent
+                        : (gameQuickMouse.containsMouse
+                            ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window))
+                    border.color: gameQuickPill.active
+                        ? Theme.accent
+                        : (gameQuickMouse.containsMouse
+                            ? Theme.accent : Theme.borderIn(QsWindow.window))
+                    border.width: 1
+
+                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                    MouseArea {
+                        id: gameQuickMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            const on = !SettingsService.gameMode
+                            SettingsService.set("gameMode", on)
+                            OsdService.requested("󰺵", Tr.t(on ? "Game mode on" : "Game mode off"), -1)
+                        }
+                    }
+
+                    Row {
+                        id: gameQuickRow
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "󰺵"
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: gameQuickPill.active ? Theme.accentText : Theme.textMuted
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Tr.t("Game")
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeLabel
+                            font.weight: gameQuickPill.active ? Font.DemiBold : Font.Medium
+                            color: gameQuickPill.active ? Theme.accentText : Theme.textMuted
+                        }
+                    }
+                }
             }
 
             Item {

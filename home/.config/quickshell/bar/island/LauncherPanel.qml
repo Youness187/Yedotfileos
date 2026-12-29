@@ -369,16 +369,20 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
+        Layout.fillHeight: false
         Layout.preferredHeight: LauncherService.fieldHeight
+        Layout.minimumHeight: LauncherService.fieldHeight
+        Layout.maximumHeight: LauncherService.fieldHeight
 
         // Soft focus accent halo around the hero search bar.
         Rectangle {
             anchors.fill: parent
             anchors.margins: -2
-            radius: Theme.radiusMedium + 2
+            radius: (Theme.isMaterial3 ? Theme.radiusPill : Theme.radiusMedium) + 2
             color: "transparent"
             border.color: Theme.accentGlow
             border.width: 2
+            visible: Theme.useAmbientGlow
             opacity: searchField.activeFocus ? 0.85 : 0
 
             Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
@@ -388,8 +392,8 @@ ColumnLayout {
             id: searchBox
 
             anchors.fill: parent
-            radius: Theme.radiusMedium
-            color: Theme.surfaceIn(QsWindow.window)
+            radius: Theme.isMaterial3 ? Theme.radiusPill : Theme.radiusMedium
+            color: Theme.isMaterial3 ? Theme.m3SurfaceContainerHigh : Theme.surfaceIn(QsWindow.window)
             border.color: searchField.activeFocus
                 ? Theme.accent : Theme.borderIn(QsWindow.window)
             border.width: searchField.activeFocus
@@ -400,6 +404,7 @@ ColumnLayout {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: searchBox.border.width
+                visible: Theme.useSpecularChrome
                 radius: Math.max(0, searchBox.radius - searchBox.border.width)
 
                 gradient: Gradient {
@@ -413,9 +418,10 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.topMargin: searchBox.border.width
-                anchors.leftMargin: Math.max(10, searchBox.radius * 0.75)
-                anchors.rightMargin: Math.max(10, searchBox.radius * 0.75)
+                anchors.leftMargin: Math.max(10, Math.min(searchBox.radius * 0.75, 24))
+                anchors.rightMargin: Math.max(10, Math.min(searchBox.radius * 0.75, 24))
                 height: 1
+                visible: Theme.useSpecularChrome
                 color: Theme.specularLine
             }
 
@@ -759,7 +765,10 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
+        Layout.fillHeight: false
         Layout.preferredHeight: LauncherService.modeBarHeight
+        Layout.minimumHeight: LauncherService.modeBarHeight
+        Layout.maximumHeight: LauncherService.modeBarHeight
         spacing: 5
 
         Repeater {
@@ -840,7 +849,10 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
+        Layout.fillHeight: false
         Layout.preferredHeight: LauncherService.stripHeight
+        Layout.minimumHeight: LauncherService.stripHeight
+        Layout.maximumHeight: LauncherService.stripHeight
         visible: LauncherService.showsStrip
         spacing: 2
 
@@ -887,163 +899,181 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
+        Layout.fillHeight: false
         Layout.preferredHeight: 1
+        Layout.maximumHeight: 1
         color: Theme.borderIn(QsWindow.window)
     }
 
     // ── QUICK-LAUNCH APP SHELF (EMPTY QUERY) ────────────────────────────────
 
-    ColumnLayout {
+    Item {
         Layout.fillWidth: true
+        Layout.fillHeight: false
         Layout.preferredHeight: LauncherService.shelfHeight
+        Layout.minimumHeight: LauncherService.shelfHeight
+        Layout.maximumHeight: LauncherService.shelfHeight
         visible: !root.passCreating && LauncherService.showsShelf
-        spacing: 6
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 6
 
-            Text {
-                text: Tr.t("QUICK LAUNCH")
-                font.family: Theme.fontFamily
-                font.pixelSize: Math.max(8, Theme.fontSizeLabel - 1)
-                font.weight: Font.DemiBold
-                font.letterSpacing: 1.0
-                color: Theme.textMuted
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+                Layout.preferredHeight: 14
+                Layout.maximumHeight: 14
+                spacing: 8
+
+                Text {
+                    text: Tr.t("QUICK LAUNCH")
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.max(8, Theme.fontSizeLabel - 1)
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1.0
+                    color: Theme.textMuted
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: Tr.t("Top %1").arg(LauncherService.quickApps.length)
+                    font.family: Theme.fontMono
+                    font.pixelSize: Math.max(8, Theme.fontSizeLabel - 1)
+                    color: Theme.textMuted
+                    opacity: 0.75
+                }
             }
 
-            Item { Layout.fillWidth: true }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+                Layout.preferredHeight: 58
+                Layout.minimumHeight: 58
+                Layout.maximumHeight: 58
+                spacing: 8
 
-            Text {
-                text: Tr.t("Top %1").arg(LauncherService.quickApps.length)
-                font.family: Theme.fontMono
-                font.pixelSize: Math.max(8, Theme.fontSizeLabel - 1)
-                color: Theme.textMuted
-                opacity: 0.75
-            }
-        }
+                Repeater {
+                    model: LauncherService.quickApps
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 66
-            spacing: 8
+                    delegate: Rectangle {
+                        id: shelfTile
 
-            Repeater {
-                model: LauncherService.quickApps
+                        required property var modelData
+                        readonly property bool isPinned:
+                            LauncherService.favourites.indexOf(shelfTile.modelData.id) >= 0
 
-                delegate: Rectangle {
-                    id: shelfTile
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: Theme.isMaterial3 ? Theme.radiusMedium : Theme.radiusSmall + 2
+                        color: shelfMouse.containsMouse
+                            ? (Theme.isMaterial3 ? Theme.m3SecondaryContainer : Theme.surfaceHoverIn(QsWindow.window))
+                            : (Theme.isMaterial3 ? Theme.m3SurfaceContainer : Theme.surfaceIn(QsWindow.window))
+                        border.color: shelfMouse.containsMouse
+                            ? Qt.alpha(Theme.accent, 0.55) : Theme.borderIn(QsWindow.window)
+                        border.width: Theme.borderWidth
 
-                    required property var modelData
-                    readonly property bool isPinned:
-                        LauncherService.favourites.indexOf(shelfTile.modelData.id) >= 0
+                        Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: Theme.radiusMedium
-                    color: shelfMouse.containsMouse
-                        ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
-                    border.color: shelfMouse.containsMouse
-                        ? Qt.alpha(Theme.accent, 0.55) : Theme.borderIn(QsWindow.window)
-                    border.width: Theme.borderWidth
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: shelfTile.border.width
+                            visible: Theme.useSpecularChrome
+                            radius: Math.max(0, shelfTile.radius - shelfTile.border.width)
 
-                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
-                    Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
-
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: shelfTile.border.width
-                        radius: Math.max(0, shelfTile.radius - shelfTile.border.width)
-
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0.0
-                                color: shelfMouse.containsMouse ? Theme.accentWash : Theme.cardWashTop
+                            gradient: Gradient {
+                                GradientStop {
+                                    position: 0.0
+                                    color: shelfMouse.containsMouse ? Theme.accentWash : Theme.cardWashTop
+                                }
+                                GradientStop { position: 1.0; color: Theme.cardWashBottom }
                             }
-                            GradientStop { position: 1.0; color: Theme.cardWashBottom }
                         }
-                    }
 
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.topMargin: shelfTile.border.width
-                        anchors.leftMargin: Math.max(8, shelfTile.radius * 0.7)
-                        anchors.rightMargin: Math.max(8, shelfTile.radius * 0.7)
-                        height: 1
-                        color: shelfMouse.containsMouse ? Qt.alpha(Theme.accent, 0.45) : Theme.specularLine
-                    }
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.topMargin: shelfTile.border.width
+                            anchors.leftMargin: Math.max(8, Math.min(shelfTile.radius * 0.7, 16))
+                            anchors.rightMargin: Math.max(8, Math.min(shelfTile.radius * 0.7, 16))
+                            height: 1
+                            visible: Theme.useSpecularChrome
+                            color: shelfMouse.containsMouse ? Qt.alpha(Theme.accent, 0.45) : Theme.specularLine
+                        }
 
-                    MouseArea {
-                        id: shelfMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.run(shelfTile.modelData)
-                    }
+                        MouseArea {
+                            id: shelfMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.run(shelfTile.modelData)
+                        }
 
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.right: parent.right
-                        anchors.margins: 6
-                        width: 5
-                        height: 5
-                        radius: 2.5
-                        visible: shelfTile.isPinned
-                        color: Theme.accent
-                    }
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            anchors.margins: 5
+                            width: 5
+                            height: 5
+                            radius: 2.5
+                            visible: shelfTile.isPinned
+                            color: Theme.accent
+                        }
 
-                    Column {
-                        anchors.centerIn: parent
-                        width: parent.width - 10
-                        spacing: 5
+                        Column {
+                            anchors.centerIn: parent
+                            width: parent.width - 8
+                            spacing: 3
 
-                        Item {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: 30
-                            height: 30
+                            Item {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 26
+                                height: 26
 
-                            readonly property string iconSource: shelfTile.modelData.icon
-                                ? Theme.appIconFor(shelfTile.modelData.icon, shelfTile.modelData.id) : ""
+                                readonly property string iconSource: shelfTile.modelData.icon
+                                    ? Theme.appIconFor(shelfTile.modelData.icon, shelfTile.modelData.id) : ""
 
-                            Image {
-                                id: shelfIcon
-                                anchors.fill: parent
-                                source: parent.iconSource
-                                visible: parent.iconSource !== "" && status === Image.Ready
-                                sourceSize.width: 64
-                                sourceSize.height: 64
-                                asynchronous: true
-                            }
+                                Image {
+                                    id: shelfIcon
+                                    anchors.fill: parent
+                                    source: parent.iconSource
+                                    visible: parent.iconSource !== "" && status === Image.Ready
+                                    sourceSize.width: 56
+                                    sourceSize.height: 56
+                                    asynchronous: true
+                                }
 
-                            Rectangle {
-                                anchors.fill: parent
-                                visible: !shelfIcon.visible
-                                radius: Theme.radiusSmall
-                                color: Theme.accentWash
-                                border.color: Qt.alpha(Theme.accent, 0.3)
-                                border.width: 1
+                                Rectangle {
+                                    anchors.fill: parent
+                                    visible: !shelfIcon.visible
+                                    radius: Theme.radiusSmall
+                                    color: Theme.accentWash
+                                    border.color: Qt.alpha(Theme.accent, 0.3)
+                                    border.width: 1
 
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: IconService.glyph("mode.apps", "󰀻")
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: Math.round(14 * Theme.iconScale)
-                                    color: Theme.accent
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: IconService.glyph("mode.apps", "󰀻")
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: Math.round(13 * Theme.iconScale)
+                                        color: Theme.accent
+                                    }
                                 }
                             }
-                        }
 
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
-                            text: shelfTile.modelData.name
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Math.max(9, Theme.fontSizeLabel)
-                            color: shelfMouse.containsMouse ? Theme.text : Theme.textMuted
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                                text: shelfTile.modelData.name
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.max(9, Theme.fontSizeLabel)
+                                color: shelfMouse.containsMouse ? Theme.text : Theme.textMuted
+                            }
                         }
                     }
                 }
@@ -1357,6 +1387,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Layout.minimumHeight: 220
         visible: !root.passCreating
         spacing: LauncherService.paneSpacing
 
@@ -1364,6 +1395,7 @@ ColumnLayout {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumWidth: 260
 
             // Empty state.
             Text {
@@ -1953,17 +1985,22 @@ ColumnLayout {
             readonly property string calcOct: inspectorCard.isCalc
                 ? root.calcBaseText(inspectorCard.entry?.numericValue, 8, "0o") : ""
 
+            Layout.fillWidth: false
             Layout.preferredWidth: LauncherService.inspectorWidth
+            Layout.minimumWidth: LauncherService.inspectorWidth
+            Layout.maximumWidth: LauncherService.inspectorWidth
             Layout.fillHeight: true
+            clip: true
             visible: SettingsService.launcherPreview
             radius: Theme.radiusLarge
-            color: Theme.surfaceIn(QsWindow.window)
+            color: Theme.isMaterial3 ? Theme.m3SurfaceContainer : Theme.surfaceIn(QsWindow.window)
             border.color: Theme.borderIn(QsWindow.window)
             border.width: Theme.borderWidth
 
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: inspectorCard.border.width
+                visible: Theme.useSpecularChrome
                 radius: Math.max(0, inspectorCard.radius - inspectorCard.border.width)
 
                 gradient: Gradient {
@@ -1977,9 +2014,10 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.topMargin: inspectorCard.border.width
-                anchors.leftMargin: Math.max(10, inspectorCard.radius * 0.75)
-                anchors.rightMargin: Math.max(10, inspectorCard.radius * 0.75)
+                anchors.leftMargin: Math.max(10, Math.min(inspectorCard.radius * 0.75, 22))
+                anchors.rightMargin: Math.max(10, Math.min(inspectorCard.radius * 0.75, 22))
                 height: 1
+                visible: Theme.useSpecularChrome
                 color: Theme.specularLine
             }
 
@@ -2946,14 +2984,19 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
+        Layout.fillHeight: false
         Layout.preferredHeight: 1
+        Layout.maximumHeight: 1
         visible: !root.passCreating && LauncherService.showsHintBar
         color: Theme.borderIn(QsWindow.window)
     }
 
     Text {
         Layout.fillWidth: true
+        Layout.fillHeight: false
         Layout.preferredHeight: LauncherService.hintBarHeight - 4
+        Layout.minimumHeight: LauncherService.hintBarHeight - 4
+        Layout.maximumHeight: LauncherService.hintBarHeight - 4
         visible: !root.passCreating && LauncherService.showsHintBar
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

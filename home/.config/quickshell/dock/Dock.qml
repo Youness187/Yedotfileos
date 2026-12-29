@@ -365,7 +365,7 @@ PanelWindow {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 1
-                visible: Theme.lively
+                visible: Theme.useSpecularChrome
                 radius: Math.max(0, ground.radius - 1)
 
                 gradient: Gradient {
@@ -383,7 +383,7 @@ PanelWindow {
                 anchors.leftMargin: Math.max(10, Math.min(ground.radius, 22))
                 anchors.rightMargin: Math.max(10, Math.min(ground.radius, 22))
                 height: 1
-                visible: Theme.lively
+                visible: Theme.useSpecularChrome
 
                 gradient: Gradient {
                     orientation: Gradient.Horizontal

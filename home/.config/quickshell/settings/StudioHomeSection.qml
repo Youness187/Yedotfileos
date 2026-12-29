@@ -28,6 +28,12 @@ SettingsSection {
     signal openSection(string sectionId)
     signal panelRequested(string panel)
 
+    property bool applySystemLayout: true
+
+    readonly property var activeSystem:
+        ThemeService.designSystemOf(SettingsService.designSystem)
+        ?? SettingsService.designSystems[0]
+
     readonly property var presets: [
         {
             id: "spatial_midnight",
@@ -315,8 +321,13 @@ SettingsSection {
 
                         HeroMetaPill {
                             visible: SettingsService.gameMode
-                            icon: "󰊗"
-                            text: Tr.t("Game mode")
+                            icon: "󰺵"
+                            text: Tr.t("Game mode · Off")
+                            clickable: true
+                            onClicked: {
+                                SettingsService.set("gameMode", false)
+                                OsdService.requested("󰺵", Tr.t("Game mode off"), -1)
+                            }
                         }
 
                         Item { Layout.fillWidth: true }
@@ -381,6 +392,15 @@ SettingsSection {
 
         StatusPillCard {
             Layout.fillWidth: true
+            eyebrow: Tr.t("SYSTEM")
+            value: root.activeSystem.shortLabel
+            detail: Tr.t(root.activeSystem.badge)
+            icon: root.activeSystem.icon
+            showAccentDot: true
+        }
+
+        StatusPillCard {
+            Layout.fillWidth: true
             eyebrow: Tr.t("MOOD")
             value: root.activeMoodLabel
             detail: SettingsService.gameMode
@@ -400,21 +420,288 @@ SettingsSection {
 
         StatusPillCard {
             Layout.fillWidth: true
-            eyebrow: Tr.t("ICONS")
-            value: SettingsService.iconTheme !== ""
-                ? SettingsService.iconTheme : Tr.t("System default")
-            detail: Tr.t("%1 glyphs").arg(SettingsService.glyphPack)
-            icon: "󰀻"
-        }
-
-        StatusPillCard {
-            Layout.fillWidth: true
             eyebrow: Tr.t("MOTION")
             value: root.activeMotionLabel
             detail: Tr.t("%1% · %2 bar")
                 .arg(SettingsService.motionScale)
                 .arg(SettingsService.barStyle)
             icon: "󰓅"
+        }
+    }
+
+    // ── THEME SYSTEMS (FULL OS DESIGN LANGUAGES) ────────────────────────────
+
+    SettingGroup {
+        title: Tr.t("Theme systems")
+        note: Tr.t("Complete OS design languages — Material 3 Expressive, macOS Sequoia, Windows 11 Fluent, Spatial OS and Minimal Mono.")
+
+        SettingRow {
+            label: Tr.t("Include bar & dock layout")
+            reading: root.applySystemLayout
+                ? Tr.t("Full transformation") : Tr.t("Style & controls only")
+
+            ToggleSwitch {
+                checked: root.applySystemLayout
+                onToggled: checked => root.applySystemLayout = checked
+            }
+        }
+
+        SettingBlock {
+            Flow {
+                id: systemFlow
+
+                Layout.fillWidth: true
+                spacing: 10
+
+                readonly property int columns: systemFlow.width >= 780 ? 3 : 2
+                readonly property int tileWidth: Math.max(
+                    210,
+                    Math.floor((systemFlow.width - (systemFlow.columns - 1) * systemFlow.spacing)
+                        / systemFlow.columns))
+
+                Repeater {
+                    model: SettingsService.designSystems
+
+                    delegate: Rectangle {
+                        id: systemCard
+
+                        required property var modelData
+                        readonly property bool active:
+                            SettingsService.designSystem === systemCard.modelData.id
+                        readonly property bool featured: systemCard.modelData.featured === true
+                        readonly property var pal: root.paletteOf(systemCard.modelData.palette)
+                        readonly property var palColors: systemCard.pal?.colors ?? null
+                        readonly property color sysAccent: systemCard.palColors?.accent ?? Theme.accent
+                        readonly property color sysBg: systemCard.palColors?.background ?? Theme.island
+                        readonly property color sysSurface: systemCard.palColors?.surface ?? Theme.islandSurface
+                        readonly property color sysText: systemCard.palColors?.text ?? Theme.text
+                        readonly property int sysRadius: systemCard.modelData.id === "material3" ? 16
+                            : (systemCard.modelData.id === "windows11" ? 5
+                                : (systemCard.modelData.id === "minimal" ? 3 : 10))
+
+                        width: systemFlow.tileWidth
+                        implicitHeight: systemCol.implicitHeight + 22
+                        radius: Theme.radiusLarge
+                        color: systemCard.active
+                            ? (Theme.isMaterial3 ? Theme.m3SecondaryContainer : Theme.surfaceElevated)
+                            : Theme.surfaceIn(QsWindow.window)
+                        border.color: systemCard.active
+                            ? Theme.accent
+                            : (systemMouse.containsMouse
+                                ? Qt.alpha(Theme.accent, 0.65)
+                                : (systemCard.featured ? Qt.alpha(systemCard.sysAccent, 0.48) : Theme.borderIn(QsWindow.window)))
+                        border.width: systemCard.active || systemCard.featured ? 2 : Theme.borderWidth
+
+                        Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                        MouseArea {
+                            id: systemMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ThemeService.applyDesignSystem(
+                                systemCard.modelData.id, root.applySystemLayout)
+                        }
+
+                        ColumnLayout {
+                            id: systemCol
+
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 11
+                            spacing: 9
+
+                            // Live miniature UI diorama matching this design system's anatomy.
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 82
+                                radius: systemCard.sysRadius
+                                color: systemCard.sysBg
+                                border.color: Qt.alpha(systemCard.sysAccent, systemCard.featured ? 0.55 : 0.25)
+                                border.width: 1
+
+                                // Mini bar silhouette.
+                                Rectangle {
+                                    anchors.top: parent.top
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.topMargin: systemCard.modelData.barStyle === "bezel" ? 0 : 7
+                                    width: systemCard.modelData.barStyle === "bezel"
+                                        ? parent.width - 2 : Math.min(parent.width - 22, 92)
+                                    height: 10
+                                    radius: systemCard.modelData.barStyle === "bezel" ? 0 : 5
+                                    color: systemCard.sysSurface
+                                    border.color: Qt.alpha(systemCard.sysText, 0.14)
+                                    border.width: 1
+
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 24
+                                        height: 4
+                                        radius: 2
+                                        color: systemCard.sysAccent
+                                    }
+                                }
+
+                                // Mini card + authentic toggle + slider mockup.
+                                RowLayout {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.verticalCenterOffset: 2
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 12
+                                    spacing: 10
+
+                                    // Mini toggle switch.
+                                    Rectangle {
+                                        Layout.preferredWidth: systemCard.modelData.id === "material3" ? 30 : 24
+                                        Layout.preferredHeight: systemCard.modelData.id === "material3" ? 16 : 12
+                                        radius: height / 2
+                                        color: systemCard.sysAccent
+
+                                        Rectangle {
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            anchors.rightMargin: 2
+                                            width: parent.height - 4
+                                            height: width
+                                            radius: width / 2
+                                            color: systemCard.modelData.id === "macos"
+                                                ? "#ffffff" : (systemCard.palColors?.accentText ?? Theme.accentText)
+                                        }
+                                    }
+
+                                    // Mini slider (segmented for M3 Expressive!).
+                                    Item {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 14
+
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: parent.width * 0.56
+                                            height: systemCard.modelData.id === "material3" ? 7 : 4
+                                            radius: height / 2
+                                            color: systemCard.sysAccent
+                                        }
+
+                                        Rectangle {
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: parent.width * (systemCard.modelData.id === "material3" ? 0.34 : 0.44)
+                                            height: systemCard.modelData.id === "material3" ? 7 : 4
+                                            radius: height / 2
+                                            color: Qt.alpha(systemCard.sysText, 0.22)
+                                        }
+
+                                        Rectangle {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            x: parent.width * 0.59
+                                            width: systemCard.modelData.id === "material3" ? 3 : 9
+                                            height: systemCard.modelData.id === "material3" ? 13 : 9
+                                            radius: systemCard.modelData.id === "material3" ? 1.5 : 4.5
+                                            color: systemCard.modelData.id === "macos"
+                                                ? "#ffffff" : systemCard.sysAccent
+                                        }
+                                    }
+                                }
+
+                                // Mini dock / taskbar silhouette.
+                                Rectangle {
+                                    anchors.bottom: parent.bottom
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.bottomMargin: systemCard.modelData.id === "windows11" ? 3 : 6
+                                    visible: systemCard.modelData.dockEnabled
+                                    width: systemCard.modelData.id === "windows11" ? 74 : 58
+                                    height: 11
+                                    radius: systemCard.modelData.id === "windows11" ? 3 : 5.5
+                                    color: systemCard.sysSurface
+                                    border.color: Qt.alpha(systemCard.sysText, 0.14)
+                                    border.width: 1
+
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 4
+
+                                        Repeater {
+                                            model: systemCard.pal?.swatches ?? []
+
+                                            Rectangle {
+                                                required property string modelData
+                                                width: 6
+                                                height: 6
+                                                radius: systemCard.modelData.id === "windows11" ? 1.5 : 3
+                                                color: modelData
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Featured / Active corner badge.
+                                Rectangle {
+                                    anchors.top: parent.top
+                                    anchors.right: parent.right
+                                    anchors.margins: 6
+                                    visible: systemCard.active || systemCard.featured
+                                    implicitWidth: badgeText.implicitWidth + 10
+                                    implicitHeight: 16
+                                    radius: Theme.radiusPill
+                                    color: systemCard.active ? systemCard.sysAccent : Qt.alpha(systemCard.sysAccent, 0.22)
+                                    border.color: Qt.alpha(systemCard.sysAccent, 0.65)
+                                    border.width: 1
+
+                                    Text {
+                                        id: badgeText
+                                        anchors.centerIn: parent
+                                        text: systemCard.active ? Tr.t("ACTIVE") : Tr.t("FLAGSHIP")
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 8
+                                        font.weight: Font.Bold
+                                        color: systemCard.active
+                                            ? (systemCard.palColors?.accentText ?? Theme.accentText)
+                                            : systemCard.sysAccent
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 7
+
+                                Text {
+                                    text: systemCard.modelData.icon
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 15
+                                    color: systemCard.active ? Theme.accent : systemCard.sysAccent
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: Tr.t(systemCard.modelData.name)
+                                    elide: Text.ElideRight
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeRegular
+                                    font.weight: Font.DemiBold
+                                    color: systemCard.active ? Theme.accent : Theme.text
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: Tr.t(systemCard.modelData.tagline)
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeLabel
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -774,13 +1061,27 @@ SettingsSection {
 
         property string icon: ""
         property string text: ""
+        property bool clickable: false
+
+        signal clicked()
 
         implicitWidth: metaRow.implicitWidth + 16
         implicitHeight: 24
         radius: Theme.radiusPill
-        color: Qt.rgba(0.05, 0.06, 0.10, 0.58)
-        border.color: Qt.rgba(1, 1, 1, 0.18)
+        color: metaPill.clickable && metaMouse.containsMouse
+            ? Qt.rgba(0.14, 0.16, 0.24, 0.85) : Qt.rgba(0.05, 0.06, 0.10, 0.58)
+        border.color: metaPill.clickable && metaMouse.containsMouse
+            ? Theme.accent : Qt.rgba(1, 1, 1, 0.18)
         border.width: 1
+
+        MouseArea {
+            id: metaMouse
+            anchors.fill: parent
+            enabled: metaPill.clickable
+            hoverEnabled: metaPill.clickable
+            cursorShape: metaPill.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: metaPill.clicked()
+        }
 
         Row {
             id: metaRow
@@ -824,6 +1125,7 @@ SettingsSection {
         Rectangle {
             anchors.fill: parent
             anchors.margins: statCard.border.width
+            visible: Theme.useSpecularChrome
             radius: Math.max(0, statCard.radius - statCard.border.width)
 
             gradient: Gradient {
@@ -837,9 +1139,10 @@ SettingsSection {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.topMargin: statCard.border.width
-            anchors.leftMargin: Math.max(10, statCard.radius * 0.7)
-            anchors.rightMargin: Math.max(10, statCard.radius * 0.7)
+            anchors.leftMargin: Math.max(10, Math.min(statCard.radius * 0.7, 22))
+            anchors.rightMargin: Math.max(10, Math.min(statCard.radius * 0.7, 22))
             height: 1
+            visible: Theme.useSpecularChrome
             color: Theme.specularLine
         }
 

@@ -37,12 +37,12 @@ Rectangle {
 
     implicitWidth: layout.implicitWidth + 6
     implicitHeight: Theme.segmentHeight
-    radius: Theme.radiusSmall
+    radius: Theme.isMaterial3 ? Theme.radiusPill : Theme.radiusSmall
     opacity: root.enabled ? 1 : 0.45
 
     Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
-    color: Theme.surfaceHoverIn(QsWindow.window)
-    border.color: Theme.borderIn(QsWindow.window)
+    color: Theme.isMaterial3 ? Theme.m3SurfaceContainerHigh : Theme.surfaceHoverIn(QsWindow.window)
+    border.color: Theme.isMaterial3 ? Theme.m3OutlineVariant : Theme.borderIn(QsWindow.window)
     border.width: Theme.borderWidth
 
     RowLayout {
@@ -68,8 +68,9 @@ Rectangle {
                 Layout.preferredWidth: segment.iconOnly
                     ? Layout.preferredHeight
                     : Math.max(64, content.implicitWidth + 20)
-                radius: Theme.radiusSmall - 2
-                color: segment.active ? Theme.accent
+                radius: Theme.isMaterial3 ? Theme.radiusPill : Math.max(2, Theme.radiusSmall - 2)
+                color: segment.active
+                    ? (Theme.isMaterial3 ? Theme.m3PrimaryContainer : Theme.accent)
                     : (segmentMouse.containsMouse ? Theme.borderIn(QsWindow.window) : Qt.alpha(Theme.borderIn(QsWindow.window), 0))
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
@@ -77,7 +78,8 @@ Rectangle {
                 Row {
                     id: content
 
-                    readonly property color ink: segment.active ? Theme.accentText
+                    readonly property color ink: segment.active
+                        ? (Theme.isMaterial3 ? Theme.m3OnPrimaryContainer : Theme.accentText)
                         : (segment.glyph && segmentMouse.containsMouse ? Theme.text
                                                                         : Theme.textMuted)
 

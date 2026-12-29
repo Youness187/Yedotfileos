@@ -43,12 +43,13 @@ Item {
         id: track
 
         anchors.fill: parent
-        radius: height / 2
-        color: Theme.surfaceIn(QsWindow.window)
+        radius: Theme.isWindows11 ? Theme.radiusMedium : height / 2
+        color: Theme.isMaterial3
+            ? Theme.m3PrimaryContainer : Theme.surfaceIn(QsWindow.window)
         border.color: slider.hovered || slider.pressed || iconArea.containsMouse
-            ? (Theme.lively ? Theme.specularLine : Theme.borderIn(QsWindow.window))
+            ? (Theme.useSpecularChrome ? Theme.specularLine : Theme.borderIn(QsWindow.window))
             : Theme.borderIn(QsWindow.window)
-        border.width: 1
+        border.width: Theme.isMaterial3 ? 0 : 1
         opacity: root.available ? 1 : 0.45
 
         Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -57,7 +58,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             anchors.margins: 1
-            visible: Theme.lively
+            visible: Theme.useSpecularChrome
             radius: Math.max(0, parent.radius - 1)
 
             gradient: Gradient {
@@ -74,17 +75,19 @@ Item {
             readonly property real minSpan: Math.max(0, parent.height - 2)
 
             anchors.left: parent.left
-            anchors.leftMargin: 1
+            anchors.leftMargin: Theme.isMaterial3 ? 0 : 1
             anchors.top: parent.top
-            anchors.topMargin: 1
+            anchors.topMargin: Theme.isMaterial3 ? 0 : 1
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 1
+            anchors.bottomMargin: Theme.isMaterial3 ? 0 : 1
             width: Math.min(fill.usable, Math.max(fill.minSpan, fill.usable * slider.position))
-            radius: height / 2
-            color: root.dimmed ? Theme.surfaceHoverIn(QsWindow.window) : Theme.accent
+            radius: Theme.isWindows11 ? Math.max(2, track.radius - 1) : height / 2
+            color: root.dimmed
+                ? (Theme.isMaterial3 ? Theme.m3SurfaceContainerHighest : Theme.surfaceHoverIn(QsWindow.window))
+                : Theme.accent
             opacity: root.dimmed ? 0.95 : 0.96
 
-            gradient: root.dimmed ? null : activeFillGradient
+            gradient: (!root.dimmed && Theme.useSpecularChrome) ? activeFillGradient : null
 
             Gradient {
                 id: activeFillGradient
@@ -108,7 +111,7 @@ Item {
                 anchors.leftMargin: Math.max(8, parent.radius * 0.7)
                 anchors.rightMargin: Math.max(8, parent.radius * 0.7)
                 height: 1
-                visible: !root.dimmed && Theme.lively
+                visible: !root.dimmed && Theme.useSpecularChrome
 
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -118,10 +121,10 @@ Item {
                 }
             }
 
-            // Glowing subtle halo knob hugging the leading edge on hover or drag.
+            // Leading handle: tall pill in M3 Expressive, glowing halo knob in Spatial.
             Item {
                 anchors.right: parent.right
-                anchors.rightMargin: 4
+                anchors.rightMargin: Theme.isMaterial3 ? 6 : 4
                 anchors.verticalCenter: parent.verticalCenter
                 width: 24
                 height: 24
@@ -133,7 +136,7 @@ Item {
                     height: width
                     radius: width / 2
                     color: Theme.accentGlow
-                    opacity: Theme.lively && (slider.hovered || slider.pressed) ? 0.65 : 0
+                    opacity: Theme.useAmbientGlow && (slider.hovered || slider.pressed) ? 0.65 : 0
 
                     Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
                     Behavior on width { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
@@ -141,11 +144,11 @@ Item {
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 4
-                    height: slider.pressed ? 18 : 14
-                    radius: 2
+                    width: Theme.isMaterial3 ? 5 : 4
+                    height: Theme.isMaterial3 ? 22 : (slider.pressed ? 18 : 14)
+                    radius: width / 2
                     color: Theme.accentText
-                    opacity: slider.hovered || slider.pressed ? 0.92 : 0.42
+                    opacity: Theme.isMaterial3 ? 0.95 : (slider.hovered || slider.pressed ? 0.92 : 0.42)
 
                     Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
                     Behavior on height { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
@@ -162,7 +165,7 @@ Item {
             anchors.leftMargin: Math.max(10, parent.radius * 0.7)
             anchors.rightMargin: Math.max(10, parent.radius * 0.7)
             height: 1
-            visible: Theme.lively
+            visible: Theme.useSpecularChrome
 
             gradient: Gradient {
                 orientation: Gradient.Horizontal
@@ -196,11 +199,11 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: Math.max(40, reading.implicitWidth + 14)
                 implicitHeight: 22
-                radius: height / 2
+                radius: Theme.isWindows11 ? Theme.radiusSmall : height / 2
                 color: root.dimmed
-                    ? Qt.rgba(1, 1, 1, 0.05)
-                    : Qt.rgba(0, 0, 0, 0.24)
-                border.color: root.dimmed
+                    ? (Theme.isMaterial3 ? Theme.m3SurfaceContainer : Qt.rgba(1, 1, 1, 0.05))
+                    : (Theme.isMaterial3 ? Theme.m3SurfaceContainerHigh : Qt.rgba(0, 0, 0, 0.24))
+                border.color: (root.dimmed || Theme.isMaterial3)
                     ? "transparent"
                     : Qt.rgba(1, 1, 1, 0.14)
                 border.width: 1

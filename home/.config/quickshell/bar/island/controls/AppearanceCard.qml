@@ -25,9 +25,12 @@ ClippingRectangle {
 
     readonly property var moodOrder: ["spatial", "aurora", "frosted", "obsidian"]
     readonly property var quickPalettes: [
-        "adaptive", "eclipse", "cassini", "tokyo_night",
-        "catppuccin_mocha", "rose_pine", "nord"
+        "adaptive", "m3_expressive_violet", "macos_sequoia", "fluent_dark",
+        "eclipse", "tokyo_night", "nord"
     ]
+    readonly property var activeSystem:
+        ThemeService.designSystemOf(SettingsService.designSystem)
+        ?? SettingsService.designSystems[0]
     readonly property string moodLabel: {
         const entry = SettingsService.shellMoods.find(m => m.id === Theme.shellMood)
         return entry ? Tr.t(entry.label) : Tr.t("Spatial")
@@ -112,6 +115,60 @@ ClippingRectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.requested()
+    }
+
+    // Interactive Theme System pill (top-left).
+    Rectangle {
+        id: systemPill
+
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.margins: 10
+        implicitWidth: systemRow.implicitWidth + 16
+        implicitHeight: 24
+        radius: Theme.isWindows11 ? Theme.radiusSmall : height / 2
+        color: systemMouse.containsMouse
+            ? Qt.rgba(0.08, 0.10, 0.16, 0.86)
+            : Qt.rgba(0.04, 0.05, 0.09, 0.68)
+        border.color: systemMouse.containsMouse
+            ? Theme.accentHover : Qt.rgba(1, 1, 1, 0.20)
+        border.width: 1
+        scale: systemMouse.pressed ? 0.95 : 1.0
+
+        Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+        Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
+
+        Row {
+            id: systemRow
+            anchors.centerIn: parent
+            spacing: 5
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.activeSystem.icon
+                font.family: Theme.fontMono
+                font.pixelSize: 11
+                color: Theme.accentHover
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.activeSystem.shortLabel
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeLabel
+                font.weight: Font.DemiBold
+                color: Theme.scrimText
+            }
+        }
+
+        MouseArea {
+            id: systemMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: ThemeService.cycleDesignSystem(false)
+        }
     }
 
     // Interactive Shell Mood pill (top-right).

@@ -69,24 +69,85 @@ Item {
         }
 
         Item {
+            id: sliderBox
+
             Layout.preferredWidth: 240
-            Layout.preferredHeight: 24
+            Layout.preferredHeight: Theme.isMaterial3 ? 28 : 24
             Layout.alignment: Qt.AlignVCenter
             enabled: !root.locked
 
             readonly property bool glassy: Theme.styleIn(QsWindow.window) !== "classic"
+            readonly property bool m3: Theme.isMaterial3
+            readonly property bool win11: Theme.isWindows11
+            readonly property bool mac: Theme.isMacOS
+            readonly property real handleX: width * slider.position
+            readonly property real m3HandleW: slider.pressed ? 6 : 4
+            readonly property real m3Gap: 4
 
+            // Material 3 Expressive segmented track (active + gap + vertical handle + gap + inactive + end-stop dot).
+            Item {
+                anchors.fill: parent
+                visible: sliderBox.m3
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 12
+                    width: Math.max(0, sliderBox.handleX - sliderBox.m3HandleW / 2 - sliderBox.m3Gap)
+                    radius: 6
+                    color: Theme.accent
+                }
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Math.min(parent.width, sliderBox.handleX + sliderBox.m3HandleW / 2 + sliderBox.m3Gap)
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 12
+                    radius: 6
+                    color: Theme.m3SecondaryContainer
+
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 4
+                        height: 4
+                        radius: 2
+                        visible: parent.width > 10
+                        color: Theme.accent
+                    }
+                }
+
+                Rectangle {
+                    x: sliderBox.handleX - width / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: sliderBox.m3HandleW
+                    height: 24
+                    radius: 3
+                    color: Theme.accent
+
+                    Behavior on width {
+                        NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing }
+                    }
+                }
+            }
+
+            // Standard / macOS / Windows 11 / Spatial / Minimal track.
             Rectangle {
                 id: track
 
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                height: 6
-                radius: 3
-                color: parent.glassy ? Qt.rgba(0, 0, 0, 0.34) : Theme.island
-                border.color: Theme.borderIn(QsWindow.window)
-                border.width: 1
+                visible: !sliderBox.m3
+                height: (sliderBox.win11 || sliderBox.mac) ? 4 : 6
+                radius: height / 2
+                color: sliderBox.win11 ? Theme.m3OutlineVariant
+                    : (sliderBox.mac ? (Theme.lightPalette ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.18))
+                        : (sliderBox.glassy ? Qt.rgba(0, 0, 0, 0.34) : Theme.island))
+                border.color: (sliderBox.win11 || sliderBox.mac) ? "transparent" : Theme.borderIn(QsWindow.window)
+                border.width: (sliderBox.win11 || sliderBox.mac) ? 0 : 1
 
                 Rectangle {
                     anchors.left: parent.left
@@ -94,8 +155,13 @@ Item {
                     anchors.bottom: parent.bottom
                     width: Math.max(0, Math.min(parent.width, parent.width * slider.position))
                     radius: parent.radius
+                    color: Theme.accent
 
-                    gradient: Gradient {
+                    gradient: Theme.useSpecularChrome && !sliderBox.win11 && !sliderBox.mac
+                        ? spatialFillGrad : null
+
+                    Gradient {
+                        id: spatialFillGrad
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0.0; color: Theme.accent }
                         GradientStop { position: 1.0; color: Theme.accentHover }
@@ -110,18 +176,19 @@ Item {
                         anchors.rightMargin: parent.radius
                         height: 1
                         color: Qt.rgba(1, 1, 1, 0.28)
-                        visible: parent.width > 8
+                        visible: Theme.useSpecularChrome && !sliderBox.win11 && !sliderBox.mac && parent.width > 8
                     }
                 }
             }
 
-            // Soft accent halo behind thumb on hover or drag.
+            // Soft accent halo behind thumb on hover or drag (Spatial / Aurora).
             Rectangle {
                 x: track.width * slider.position - width / 2
                 anchors.verticalCenter: parent.verticalCenter
                 width: slider.pressed ? 28 : (slider.hovered ? 24 : 18)
                 height: width
                 radius: width / 2
+                visible: Theme.useAmbientGlow && !sliderBox.m3
                 color: Theme.accentGlow
                 opacity: slider.pressed ? 0.9 : (slider.hovered ? 0.65 : 0)
 
@@ -131,32 +198,53 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
             }
 
-            // Crisp shadow under thumb.
+            // Crisp shadow under thumb (non-Fluent, non-M3).
             Rectangle {
                 x: track.width * slider.position - width / 2
                 y: thumb.y + 1
                 width: thumb.width
                 height: width
                 radius: width / 2
-                color: Qt.rgba(0, 0, 0, 0.35)
+                visible: !sliderBox.m3 && !sliderBox.win11
+                color: Qt.rgba(0, 0, 0, sliderBox.mac ? 0.28 : 0.35)
             }
 
+            // Windows 11 concentric circular thumb / macOS white knob / Spatial thumb.
             Rectangle {
                 id: thumb
 
                 x: track.width * slider.position - width / 2
                 anchors.verticalCenter: parent.verticalCenter
-                width: slider.pressed || slider.hovered ? 18 : 14
+                visible: !sliderBox.m3
+                width: sliderBox.win11 ? 18
+                    : (sliderBox.mac ? 18
+                        : (slider.pressed || slider.hovered ? 18 : 14))
                 height: width
                 radius: width / 2
-                color: Theme.accentText
-                border.color: slider.pressed ? Theme.accentHover : Theme.accent
-                border.width: 3
+                color: sliderBox.mac ? "#ffffff"
+                    : (sliderBox.win11 ? Theme.surfaceElevated : Theme.accentText)
+                border.color: sliderBox.mac ? Qt.rgba(0, 0, 0, 0.14)
+                    : (sliderBox.win11 ? Theme.m3OutlineVariant
+                        : (slider.pressed ? Theme.accentHover : Theme.accent))
+                border.width: (sliderBox.mac || sliderBox.win11) ? 1 : 3
 
                 Behavior on width {
                     NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing }
                 }
                 Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    visible: sliderBox.win11
+                    width: slider.pressed ? 8 : (slider.hovered ? 12 : 10)
+                    height: width
+                    radius: width / 2
+                    color: Theme.accent
+
+                    Behavior on width {
+                        NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing }
+                    }
+                }
             }
 
             Slider {

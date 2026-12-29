@@ -23,8 +23,9 @@ Rectangle {
     property bool bare: false
 
     radius: Theme.radiusMedium
-    color: root.bare ? "transparent" : Theme.surfaceIn(QsWindow.window)
-    border.color: Theme.borderIn(QsWindow.window)
+    color: root.bare ? "transparent"
+        : (Theme.isMaterial3 ? Theme.m3SurfaceContainer : Theme.surfaceIn(QsWindow.window))
+    border.color: Theme.isMaterial3 ? Theme.m3OutlineVariant : Theme.borderIn(QsWindow.window)
     border.width: root.bare ? 0 : Theme.borderWidth
 
     Behavior on color { ColorAnimation { duration: Theme.paletteTransition } }
@@ -33,7 +34,7 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         anchors.margins: root.border.width
-        visible: !root.bare && Theme.lively
+        visible: !root.bare && Theme.useSpecularChrome
         radius: Math.max(0, root.radius - root.border.width)
 
         gradient: Gradient {
@@ -51,7 +52,7 @@ Rectangle {
         anchors.leftMargin: Math.max(8, Math.min(root.radius, 18))
         anchors.rightMargin: Math.max(8, Math.min(root.radius, 18))
         height: 1
-        visible: !root.bare && Theme.lively
+        visible: !root.bare && Theme.useSpecularChrome
 
         gradient: Gradient {
             orientation: Gradient.Horizontal

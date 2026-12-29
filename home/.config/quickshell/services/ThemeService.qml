@@ -311,4 +311,53 @@ QtObject {
             root.persistProcess.running = true
         }
     }
+
+    function designSystemOf(id: string): var {
+        return SettingsService.designSystems.find(entry => entry.id === id) ?? null
+    }
+
+    function applyDesignSystem(systemId: string, includeLayout = true): bool {
+        const entry = root.designSystemOf(systemId)
+        if (!entry) {
+            console.warn("Unknown design system:", systemId)
+            return false
+        }
+        SettingsService.set("designSystem", entry.id)
+        SettingsService.set("shellMood", entry.shellMood)
+        SettingsService.set("surfaceStyle", entry.surfaceStyle)
+        SettingsService.set("uiBorderStyle", entry.uiBorderStyle)
+        SettingsService.set("uiRadius", entry.uiRadius)
+        SettingsService.set("uiDensity", entry.uiDensity)
+        SettingsService.set("customAccent", "")
+        SettingsService.set("motionScale", entry.motionScale)
+        SettingsService.set("motionCurve", entry.motionCurve)
+        SettingsService.set("animationPreset", entry.animationPreset)
+        if (includeLayout) {
+            SettingsService.set("barStyle", entry.barStyle)
+            SettingsService.set("barHeight", entry.barHeight)
+            SettingsService.set("barMargin", entry.barMargin)
+            SettingsService.set("islandAttached", entry.islandAttached)
+            SettingsService.set("workspaceStyle", entry.workspaceStyle)
+            SettingsService.set("dockEnabled", entry.dockEnabled)
+            SettingsService.set("dockEdge", entry.dockEdge)
+            SettingsService.set("dockAlignment", entry.dockAlignment)
+            SettingsService.set("dockMagnify", entry.dockMagnify)
+            SettingsService.set("dockMagnifyScale", entry.dockMagnifyScale)
+            SettingsService.set("dockMargin", entry.dockMargin)
+            SettingsService.set("dockIconSize", entry.dockIconSize)
+            SettingsService.set("dockGround", entry.dockGround)
+        }
+        root.setTheme(entry.palette)
+        OsdService.requested(entry.icon, Tr.t("Theme system: %1").arg(entry.name), -1)
+        return true
+    }
+
+    function cycleDesignSystem(includeLayout = false): void {
+        const list = SettingsService.designSystems
+        if (!list || list.length === 0)
+            return
+        const idx = list.findIndex(entry => entry.id === SettingsService.designSystem)
+        const next = list[(idx + 1 + list.length) % list.length]
+        root.applyDesignSystem(next.id, includeLayout)
+    }
 }

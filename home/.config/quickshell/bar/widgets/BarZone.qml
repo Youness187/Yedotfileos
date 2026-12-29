@@ -207,7 +207,8 @@ Row {
 
             anchors.fill: parent
             visible: !group.own
-            radius: height / 2
+            radius: Theme.isWindows11 ? Theme.radiusMedium
+                : (Theme.isMinimal ? Theme.radiusSmall : height / 2)
             color: group.chromeless ? "transparent" : Theme.islandGround
             border.color: Theme.islandRim
             border.width: group.chromeless || group.bare ? 0 : 1
@@ -216,7 +217,7 @@ Row {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: capsule.border.width
-                visible: !group.chromeless && !group.bare && Theme.lively
+                visible: !group.chromeless && !group.bare && Theme.useSpecularChrome
                 radius: Math.max(0, capsule.radius - capsule.border.width)
 
                 gradient: Gradient {
@@ -234,7 +235,7 @@ Row {
                 anchors.leftMargin: Math.max(8, Math.min(capsule.radius, 18))
                 anchors.rightMargin: Math.max(8, Math.min(capsule.radius, 18))
                 height: 1
-                visible: !group.chromeless && !group.bare && Theme.lively
+                visible: !group.chromeless && !group.bare && Theme.useSpecularChrome
 
                 gradient: Gradient {
                     orientation: Gradient.Horizontal

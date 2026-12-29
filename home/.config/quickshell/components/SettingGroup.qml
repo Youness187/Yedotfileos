@@ -44,15 +44,16 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: list.implicitHeight
         radius: Theme.radiusLarge
-        color: root.bare ? "transparent" : Theme.surfaceIn(QsWindow.window)
-        border.color: Theme.borderIn(QsWindow.window)
+        color: root.bare ? "transparent"
+            : (Theme.isMaterial3 ? Theme.m3SurfaceContainer : Theme.surfaceIn(QsWindow.window))
+        border.color: Theme.isMaterial3 ? Theme.m3OutlineVariant : Theme.borderIn(QsWindow.window)
         border.width: root.bare ? 0 : Theme.borderWidth
 
         // Subtle 2-stop vertical elevation wash inside the card surface.
         Rectangle {
             anchors.fill: parent
             anchors.margins: card.border.width
-            visible: !root.bare
+            visible: !root.bare && Theme.useSpecularChrome
             radius: Math.max(0, card.radius - card.border.width)
 
             gradient: Gradient {
@@ -67,9 +68,9 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.topMargin: card.border.width
-            anchors.leftMargin: Math.max(10, card.radius * 0.75)
-            anchors.rightMargin: Math.max(10, card.radius * 0.75)
-            visible: !root.bare
+            anchors.leftMargin: Math.max(10, Math.min(card.radius * 0.75, 22))
+            anchors.rightMargin: Math.max(10, Math.min(card.radius * 0.75, 22))
+            visible: !root.bare && Theme.useSpecularChrome
             height: 1
             color: Theme.specularLine
         }

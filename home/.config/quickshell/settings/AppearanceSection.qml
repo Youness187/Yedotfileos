@@ -519,6 +519,135 @@ SettingsSection {
         visible: root.tab === "style"
 
         SettingGroup {
+            title: Tr.t("Theme system")
+            note: Tr.t("Switches the full UI design language: controls, geometry, tonal roles and motion.")
+
+            SettingRow {
+                label: {
+                    const current = ThemeService.designSystemOf(SettingsService.designSystem)
+                    return current ? Tr.t(current.name) : Tr.t("Spatial OS")
+                }
+                reading: Tr.t("Style preview · layout optional")
+
+                PillButton {
+                    text: Tr.t("Apply full layout")
+                    icon: "󰕰"
+                    implicitHeight: 28
+                    onClicked: ThemeService.applyDesignSystem(SettingsService.designSystem, true)
+                }
+            }
+
+            SettingBlock {
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 5
+                    columnSpacing: 8
+                    rowSpacing: 8
+
+                    Repeater {
+                        model: SettingsService.designSystems
+
+                        delegate: Rectangle {
+                            id: sysCard
+
+                            required property var modelData
+                            readonly property bool active:
+                                SettingsService.designSystem === sysCard.modelData.id
+                            readonly property var pal: Palettes.byId(sysCard.modelData.palette)
+                            readonly property color palAccent: pal?.colors?.accent ?? Theme.accent
+                            readonly property color palBg: pal?.colors?.background ?? Theme.island
+
+                            Layout.fillWidth: true
+                            implicitHeight: sysCardCol.implicitHeight + 18
+                            radius: Theme.radiusMedium
+                            color: sysCard.active
+                                ? (Theme.isMaterial3 ? Theme.m3SecondaryContainer : Theme.surfaceElevated)
+                                : Theme.island
+                            border.color: sysCard.active
+                                ? Theme.accent
+                                : (sysMouse.containsMouse
+                                    ? Qt.alpha(Theme.accent, 0.55) : Theme.borderIn(QsWindow.window))
+                            border.width: sysCard.active ? 2 : Theme.borderWidth
+
+                            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                            MouseArea {
+                                id: sysMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ThemeService.applyDesignSystem(sysCard.modelData.id, false)
+                            }
+
+                            ColumnLayout {
+                                id: sysCardCol
+
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 9
+                                spacing: 6
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+                                    radius: sysCard.modelData.id === "material3" ? 12
+                                        : (sysCard.modelData.id === "windows11" ? 4 : 7)
+                                    color: sysCard.palBg
+                                    border.color: Qt.alpha(sysCard.palAccent, 0.5)
+                                    border.width: 1
+
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 5
+
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: sysCard.modelData.icon
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: 13
+                                            color: sysCard.palAccent
+                                        }
+
+                                        Rectangle {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 18
+                                            height: sysCard.modelData.id === "material3" ? 10 : 7
+                                            radius: height / 2
+                                            color: sysCard.palAccent
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: sysCard.modelData.shortLabel
+                                    elide: Text.ElideRight
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.weight: Font.DemiBold
+                                    color: sysCard.active ? Theme.accent : Theme.text
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: Tr.t(sysCard.modelData.badge)
+                                    elide: Text.ElideRight
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 8
+                                    color: sysCard.modelData.featured ? Theme.accent : Theme.textMuted
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingGroup {
             title: Tr.t("Shell mood")
             note: Tr.t("Sets the ambient surface tone, specular edge intensity and elevation feel across the shell.")
             hint: SettingsService.gameMode
@@ -1003,22 +1132,6 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: root.spacing
         visible: root.tab === "motion"
-
-        SettingGroup {
-            title: Tr.t("Game mode")
-            note: Tr.t("Everything still, for a game or a slow machine.")
-            hint: Tr.t("Stops the shell's animations and the spectrum, makes the island, the dock and the widgets solid without shadows, and turns off Hyprland's animations, blur, shadow and glass. The settings below are kept and come back when it is turned off.")
-
-            SettingRow {
-                label: Tr.t("Game mode")
-                reading: ShortcutService.current("Shell · Turn game mode on or off")
-
-                ToggleSwitch {
-                    checked: SettingsService.gameMode
-                    onToggled: checked => SettingsService.set("gameMode", checked)
-                }
-            }
-        }
 
         SettingGroup {
             title: Tr.t("The shell")

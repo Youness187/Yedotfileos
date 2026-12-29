@@ -38,28 +38,49 @@ Rectangle {
     signal toggled()
     signal expanded()
 
-    radius: Theme.radiusMedium
+    readonly property bool m3: Theme.isMaterial3
+    readonly property bool win11: Theme.isWindows11
+    readonly property bool mac: Theme.isMacOS
+    readonly property bool solidFillActive: (root.m3 || root.win11) && root.active
+
+    radius: root.m3
+        ? (root.active ? Math.min(root.height / 2, Theme.radiusPill) : Theme.tileInactiveRadius)
+        : (root.mac ? 16 : Theme.radiusMedium)
     opacity: root.available ? 1 : 0.45
-    scale: !root.available ? 1.0
+    scale: !root.available || root.win11 ? 1.0
         : (root.pressed ? 0.97 : (root.hovered ? 1.015 : 1.0))
 
-    color: root.hovered ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
-    border.color: root.active
-        ? Qt.alpha(Theme.accentHover, root.hovered ? 0.85 : 0.62)
-        : (root.hovered ? Qt.tint(Theme.borderIn(QsWindow.window), Qt.rgba(1, 1, 1, 0.10)) : Theme.borderIn(QsWindow.window))
-    border.width: root.active ? Math.max(1, Theme.borderWidth) : Theme.borderWidth
+    color: {
+        if (root.solidFillActive)
+            return root.hovered ? Theme.accentHover : Theme.accent
+        if (root.m3)
+            return root.hovered ? Theme.m3SurfaceContainerHighest : Theme.m3SurfaceContainerHigh
+        return root.hovered ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
+    }
+    border.color: {
+        if (root.solidFillActive)
+            return Theme.accent
+        if (root.m3)
+            return Theme.m3OutlineVariant
+        if (root.active)
+            return Qt.alpha(Theme.accentHover, root.hovered ? 0.85 : 0.62)
+        return root.hovered
+            ? Qt.tint(Theme.borderIn(QsWindow.window), Qt.rgba(1, 1, 1, 0.10))
+            : Theme.borderIn(QsWindow.window)
+    }
+    border.width: root.solidFillActive ? 1 : (root.active ? Math.max(1, Theme.borderWidth) : Theme.borderWidth)
 
     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
     Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+    Behavior on radius { NumberAnimation { duration: Theme.durationMedium; easing.type: Theme.easing } }
     Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
 
-    // Layered gradient surface fill: subtle neutral sheen at rest, soft
-    // luminous accent wash when active.
+    // Layered gradient surface fill (Spatial / Aurora / macOS).
     Rectangle {
         anchors.fill: parent
         anchors.margins: root.border.width
-        visible: Theme.lively
+        visible: Theme.useSpecularChrome && !root.win11
         radius: Math.max(0, root.radius - root.border.width)
 
         gradient: Gradient {
@@ -87,7 +108,7 @@ Rectangle {
         anchors.leftMargin: Math.max(8, Math.min(root.radius, 16))
         anchors.rightMargin: Math.max(8, Math.min(root.radius, 16))
         height: 1
-        visible: Theme.lively
+        visible: Theme.useSpecularChrome && !root.win11
 
         gradient: Gradient {
             orientation: Gradient.Horizontal
@@ -115,14 +136,15 @@ Rectangle {
             Layout.preferredHeight: 36
             Layout.alignment: Qt.AlignVCenter
 
-            // Soft accent halo behind the active badge.
+            // Soft accent halo behind the active badge (Spatial / Aurora).
             Rectangle {
                 anchors.centerIn: parent
                 width: parent.width + 6
                 height: parent.height + 6
                 radius: width / 2
                 color: Theme.accentGlow
-                opacity: root.active && Theme.lively ? (iconMouse.containsMouse ? 0.52 : 0.34) : 0
+                opacity: root.active && Theme.useAmbientGlow
+                    ? (iconMouse.containsMouse ? 0.52 : 0.34) : 0
 
                 Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
             }
@@ -130,16 +152,20 @@ Rectangle {
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: root.active ? Theme.accent : Theme.surfaceHoverIn(QsWindow.window)
-                border.color: root.active
-                    ? Qt.alpha(Theme.accentHover, 0.9)
-                    : (iconMouse.containsMouse ? Theme.specularLine : Theme.borderIn(QsWindow.window))
-                border.width: Theme.borderWidth
+                color: root.solidFillActive
+                    ? Qt.alpha(Theme.accentText, 0.16)
+                    : (root.active ? Theme.accent
+                        : (root.m3 ? Theme.m3SecondaryContainer : Theme.surfaceHoverIn(QsWindow.window)))
+                border.color: root.solidFillActive ? Qt.alpha(Theme.accentText, 0.25)
+                    : (root.active ? Qt.alpha(Theme.accentHover, 0.9)
+                        : (iconMouse.containsMouse ? Theme.specularLine : Theme.borderIn(QsWindow.window)))
+                border.width: root.m3 ? 0 : Theme.borderWidth
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                 Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
-                gradient: root.active ? activeBadgeGradient : inactiveBadgeGradient
+                gradient: (Theme.useSpecularChrome && !root.win11)
+                    ? (root.active ? activeBadgeGradient : inactiveBadgeGradient) : null
 
                 Gradient {
                     id: activeBadgeGradient
@@ -158,7 +184,8 @@ Rectangle {
                     text: root.icon
                     font.family: Theme.fontMono
                     font.pixelSize: Math.round(16 * Theme.iconScale)
-                    color: root.active ? Theme.accentText : (root.hovered ? Theme.text : Theme.textMuted)
+                    color: root.solidFillActive ? Theme.accentText
+                        : (root.active ? Theme.accentText : (root.hovered ? Theme.text : Theme.textMuted))
 
                     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                 }
@@ -190,7 +217,7 @@ Rectangle {
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Bold
                 font.letterSpacing: Theme.letterTracking
-                color: Theme.text
+                color: root.solidFillActive ? Theme.accentText : Theme.text
             }
 
             Text {
@@ -201,7 +228,9 @@ Rectangle {
                 font.pixelSize: Theme.fontSizeLabel
                 font.weight: root.active ? Font.Medium : Font.Normal
                 font.letterSpacing: Theme.letterTracking * 0.5
-                color: root.active ? Theme.accentHover : Theme.textMuted
+                color: root.solidFillActive
+                    ? Qt.alpha(Theme.accentText, 0.85)
+                    : (root.active ? Theme.accentHover : Theme.textMuted)
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
             }
@@ -232,7 +261,8 @@ Rectangle {
             height: 20
             radius: 10
             color: chevron.containsMouse
-                ? (root.active ? Qt.alpha(Theme.accent, 0.25) : Theme.surfaceHoverIn(QsWindow.window))
+                ? (root.solidFillActive ? Qt.alpha(Theme.accentText, 0.2)
+                    : (root.active ? Qt.alpha(Theme.accent, 0.25) : Theme.surfaceHoverIn(QsWindow.window)))
                 : "transparent"
 
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
@@ -243,7 +273,8 @@ Rectangle {
             text: "󰅂"
             font.family: Theme.fontMono
             font.pixelSize: 13
-            color: chevron.containsMouse ? Theme.accentHover : Theme.textMuted
+            color: root.solidFillActive ? Theme.accentText
+                : (chevron.containsMouse ? Theme.accentHover : Theme.textMuted)
 
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
         }

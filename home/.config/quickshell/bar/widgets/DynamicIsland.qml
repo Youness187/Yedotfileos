@@ -243,7 +243,7 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         anchors.margins: root.border.width
-        visible: !root.paper && !root.inBand && Theme.lively
+        visible: !root.paper && !root.inBand && Theme.useSpecularChrome
         radius: Math.max(0, root.radius - root.border.width)
         topLeftRadius: SettingsService.notched ? 0 : Math.max(0, root.topLeftRadius - root.border.width)
         topRightRadius: SettingsService.notched ? 0 : Math.max(0, root.topRightRadius - root.border.width)
@@ -265,7 +265,7 @@ Rectangle {
         anchors.leftMargin: SettingsService.notched ? 0 : Math.max(10, Math.min(root.radius, 24))
         anchors.rightMargin: SettingsService.notched ? 0 : Math.max(10, Math.min(root.radius, 24))
         height: 1
-        visible: !root.paper && !root.inBand && !SettingsService.notched && Theme.lively
+        visible: !root.paper && !root.inBand && !SettingsService.notched && Theme.useSpecularChrome
 
         gradient: Gradient {
             orientation: Gradient.Horizontal

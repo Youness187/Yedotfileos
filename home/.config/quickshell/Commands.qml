@@ -105,6 +105,7 @@ Scope {
                 glyphPack: SettingsService.glyphPack,
                 uiDensity: SettingsService.uiDensity,
                 uiBorderStyle: SettingsService.uiBorderStyle,
+                designSystem: SettingsService.designSystem,
                 shellMood: SettingsService.shellMood,
                 volume: AudioService.volume,
                 muted: AudioService.muted,
@@ -566,6 +567,18 @@ Scope {
                 return root.fail(`not a mood: "${id}" (${allowed.join(", ")})`)
             SettingsService.set("shellMood", raw)
             return root.ok({ shellMood: raw })
+        }
+
+        function system(id: string, mode: string): string {
+            const raw = (id || "").trim().toLowerCase()
+            const allowed = SettingsService.designSystems.map(entry => entry.id)
+            if (raw === "")
+                return root.ok({ designSystem: SettingsService.designSystem, systems: allowed })
+            if (allowed.indexOf(raw) < 0)
+                return root.fail(`not a theme system: "${id}" (${allowed.join(", ")})`)
+            const includeLayout = (mode || "").trim().toLowerCase() !== "style"
+            ThemeService.applyDesignSystem(raw, includeLayout)
+            return root.ok({ designSystem: raw, includeLayout: includeLayout })
         }
     }
 

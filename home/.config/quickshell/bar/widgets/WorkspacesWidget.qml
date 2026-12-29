@@ -132,7 +132,8 @@ Rectangle {
     // spare gap is subtracted here.
     implicitWidth: layout.implicitWidth - root.slotSpacing
         + (root.chromeless ? 0 : (root.written ? 12 : 20))
-    radius: Theme.radiusPill
+    radius: Theme.isWindows11 ? Theme.radiusMedium
+        : (Theme.isMinimal ? Theme.radiusSmall : Theme.radiusPill)
 
     color: root.chromeless ? "transparent" : Theme.islandGround
     border.color: Theme.islandRim
@@ -142,7 +143,7 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         anchors.margins: root.border.width
-        visible: !root.chromeless && Theme.lively
+        visible: !root.chromeless && Theme.useSpecularChrome
         radius: Math.max(0, root.radius - root.border.width)
 
         gradient: Gradient {
@@ -160,7 +161,7 @@ Rectangle {
         anchors.leftMargin: Math.max(8, Math.min(root.radius, 18))
         anchors.rightMargin: Math.max(8, Math.min(root.radius, 18))
         height: 1
-        visible: !root.chromeless && Theme.lively
+        visible: !root.chromeless && Theme.useSpecularChrome
 
         gradient: Gradient {
             orientation: Gradient.Horizontal
@@ -206,15 +207,30 @@ Rectangle {
             height: parent.height + 4
             radius: height / 2
             color: Theme.accentGlow
-            opacity: Theme.lively ? 0.45 : 0
+            opacity: Theme.useAmbientGlow && !Theme.isWindows11 ? 0.45 : 0
+        }
+
+        // Windows 11 Fluent underline active indicator for written styles.
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.max(10, parent.width - 8)
+            height: 3
+            radius: 1.5
+            visible: Theme.isWindows11
+            color: Theme.accent
         }
 
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
-            color: Theme.accent
+            radius: Theme.isWindows11 ? Theme.radiusSmall : height / 2
+            color: Theme.isWindows11 ? Theme.surfaceHoverIn(QsWindow.window)
+                : (Theme.isMaterial3 ? Theme.m3PrimaryContainer : Theme.accent)
 
-            gradient: Gradient {
+            gradient: Theme.useSpecularChrome && !Theme.isWindows11 ? activePillGradient : null
+
+            Gradient {
+                id: activePillGradient
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: Theme.accent }
                 GradientStop { position: 1.0; color: Theme.accentHover }
@@ -228,7 +244,7 @@ Rectangle {
                 anchors.leftMargin: Math.max(5, parent.radius * 0.65)
                 anchors.rightMargin: Math.max(5, parent.radius * 0.65)
                 height: 1
-                visible: Theme.lively
+                visible: Theme.useSpecularChrome && !Theme.isWindows11
 
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -296,7 +312,7 @@ Rectangle {
 
                 // Ambient halo for focused dot or bar.
                 Rectangle {
-                    visible: (root.style === "dots" || root.style === "bars") && slot.focused && Theme.lively
+                    visible: (root.style === "dots" || root.style === "bars") && slot.focused && Theme.useAmbientGlow
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: -slot.iconsWidth / 2
                     width: (root.style === "bars" ? root.barWidth : Math.max(0, slot.shape)) + 6
@@ -320,7 +336,7 @@ Rectangle {
 
                     color: slot.focused || slot.hovered || slot.occupied
                         ? Theme.accent : root.dim
-                    gradient: slot.focused ? dotFocusGradient : null
+                    gradient: (slot.focused && Theme.useSpecularChrome) ? dotFocusGradient : null
 
                     Gradient {
                         id: dotFocusGradient
@@ -341,7 +357,7 @@ Rectangle {
                 // Rings: subtle halo when focused, filled and larger when
                 // focused, filled and dim when occupied, hollow when empty.
                 Rectangle {
-                    visible: root.style === "rings" && slot.focused && Theme.lively
+                    visible: root.style === "rings" && slot.focused && Theme.useAmbientGlow
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: -slot.iconsWidth / 2
                     width: root.ringSize + 8
@@ -412,7 +428,9 @@ Rectangle {
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Font.DemiBold
                         font.features: { "tnum": 1 }
-                        color: slot.focused ? Theme.accentText
+                        color: slot.focused
+                            ? (Theme.isWindows11 ? Theme.text
+                                : (Theme.isMaterial3 ? Theme.m3OnPrimaryContainer : Theme.accentText))
                             : slot.hovered && !root.overWallpaper ? Theme.accent
                             : slot.occupied ? Theme.text : root.dim
 
@@ -492,7 +510,7 @@ Rectangle {
                 anchors.leftMargin: 6
                 anchors.rightMargin: 6
                 height: 1
-                visible: Theme.lively
+                visible: Theme.useSpecularChrome
 
                 gradient: Gradient {
                     orientation: Gradient.Horizontal

@@ -19,6 +19,102 @@ QtObject {
 
     readonly property var list: [
         {
+            id: "m3_expressive_violet",
+            name: "M3 Expressive Violet",
+            badge: "Material 3 Dark",
+            swatches: ["#d0bcff", "#f2b8b5", "#a8c7fa", "#b5e8b0"],
+            colors: {
+                background: "#141218", surface: "#211f26", surfaceHover: "#2b2930",
+                border: "#49454f", text: "#e6e0e9", textMuted: "#cac4d0",
+                accent: "#d0bcff", accentHover: "#eaddff", accentText: "#381e72",
+                red: "#f2b8b5", green: "#b5e8b0", yellow: "#f7d488", blue: "#a8c7fa"
+            }
+        },
+        {
+            id: "m3_expressive_berry",
+            name: "M3 Expressive Berry",
+            badge: "Material 3 Dark",
+            swatches: ["#ffb1c8", "#f2be7e", "#b4c5ff", "#b7e7a8"],
+            colors: {
+                background: "#191114", surface: "#261c20", surfaceHover: "#32262b",
+                border: "#524347", text: "#efdfe3", textMuted: "#d5c2c6",
+                accent: "#ffb1c8", accentHover: "#ffd9e2", accentText: "#541d32",
+                red: "#ffb4ab", green: "#b7e7a8", yellow: "#f2be7e", blue: "#b4c5ff"
+            }
+        },
+        {
+            id: "m3_expressive_sage",
+            name: "M3 Expressive Sage",
+            badge: "Material 3 Dark",
+            swatches: ["#a3d39c", "#a1ced5", "#e9c87c", "#ffb4ab"],
+            colors: {
+                background: "#111510", surface: "#1d211b", surfaceHover: "#272c25",
+                border: "#424940", text: "#e1e4dc", textMuted: "#c2c9bd",
+                accent: "#a3d39c", accentHover: "#c5f3bc", accentText: "#123814",
+                red: "#ffb4ab", green: "#a3d39c", yellow: "#e9c87c", blue: "#a1ced5"
+            }
+        },
+        {
+            id: "m3_expressive_light",
+            name: "M3 Expressive Daylight",
+            badge: "Material 3 Light",
+            swatches: ["#6750a4", "#7d5260", "#1a73e8", "#2e7d32"],
+            colors: {
+                background: "#fef7ff", surface: "#f3edf7", surfaceHover: "#e6e0e9",
+                border: "#cac4d0", text: "#1d1b20", textMuted: "#49454f",
+                accent: "#6750a4", accentHover: "#7f67be", accentText: "#ffffff",
+                red: "#b3261e", green: "#2e7d32", yellow: "#b26a00", blue: "#1a73e8"
+            }
+        },
+        {
+            id: "macos_sequoia",
+            name: "macOS Sequoia Dark",
+            badge: "Apple Dark",
+            swatches: ["#0a84ff", "#30d158", "#ffd60a", "#ff453a"],
+            colors: {
+                background: "#1e1e1e", surface: "#28282b", surfaceHover: "#36363a",
+                border: "#46464a", text: "#f5f5f7", textMuted: "#98989d",
+                accent: "#0a84ff", accentHover: "#409cff", accentText: "#ffffff",
+                red: "#ff453a", green: "#30d158", yellow: "#ffd60a", blue: "#0a84ff"
+            }
+        },
+        {
+            id: "macos_daylight",
+            name: "macOS Daylight",
+            badge: "Apple Light",
+            swatches: ["#007aff", "#34c759", "#ff9500", "#ff3b30"],
+            colors: {
+                background: "#f5f5f7", surface: "#ffffff", surfaceHover: "#e8e8ed",
+                border: "#d2d2d7", text: "#1d1d1f", textMuted: "#6e6e73",
+                accent: "#007aff", accentHover: "#0063d1", accentText: "#ffffff",
+                red: "#ff3b30", green: "#34c759", yellow: "#ff9500", blue: "#007aff"
+            }
+        },
+        {
+            id: "fluent_dark",
+            name: "Windows 11 Mica Dark",
+            badge: "Fluent Dark",
+            swatches: ["#60cdff", "#6ccb5f", "#fce100", "#ff99a4"],
+            colors: {
+                background: "#202020", surface: "#2b2b2b", surfaceHover: "#353535",
+                border: "#404040", text: "#ffffff", textMuted: "#c5c5c5",
+                accent: "#60cdff", accentHover: "#99ebff", accentText: "#000000",
+                red: "#ff99a4", green: "#6ccb5f", yellow: "#fce100", blue: "#60cdff"
+            }
+        },
+        {
+            id: "fluent_light",
+            name: "Windows 11 Mica Light",
+            badge: "Fluent Light",
+            swatches: ["#0067c0", "#0f7b0f", "#9d5d00", "#c42b1c"],
+            colors: {
+                background: "#f3f3f3", surface: "#fbfbfb", surfaceHover: "#ececec",
+                border: "#dcdcdc", text: "#1a1a1a", textMuted: "#5d5d5d",
+                accent: "#0067c0", accentHover: "#1975c5", accentText: "#ffffff",
+                red: "#c42b1c", green: "#0f7b0f", yellow: "#9d5d00", blue: "#0067c0"
+            }
+        },
+        {
             id: "catppuccin_mocha",
             name: "Catppuccin Mocha",
             badge: "Dark Pastel",

@@ -52,7 +52,7 @@ Item {
         { id: "home", category: "studio", icon: "󰋜", label: Tr.t("Studio"),
           blurb: Tr.t("Live wallpaper studio, one-click vibe presets and quick links."),
           tabs: [],
-          keywords: "home studio dashboard vibe mood presets spatial aurora frosted obsidian preview inspector wallpaper theme",
+          keywords: "home studio dashboard vibe mood presets spatial aurora frosted obsidian preview inspector wallpaper theme system design system material 3 expressive macos sequoia windows 11 fluent minimal",
           page: homePage },
 
         { id: "bar", category: "shell", icon: "󰧨", label: Tr.t("Bar"),
@@ -82,7 +82,7 @@ Item {
         { id: "controls", category: "shell", icon: "󰕰", label: Tr.t("Control Centre"),
           blurb: Tr.t("What the island opens onto when you click it."),
           tabs: [],
-          keywords: "controls control centre center panel doors buttons row notes board tasks kanban stats blocks grid toggles tiles arrange edit tray wifi bluetooth airplane microphone focus music keep awake caffeine clock time",
+          keywords: "controls control centre center panel doors buttons row notes board tasks kanban stats blocks grid toggles tiles arrange edit tray wifi bluetooth airplane microphone focus music keep awake caffeine clock time game mode performance",
           page: controlsPage },
 
         { id: "launcher", category: "shell", icon: "󰍉", label: Tr.t("Launcher"),
@@ -120,12 +120,12 @@ Item {
                  { id: "motion", label: Tr.t("Motion") }],
           tabKeywords: ({
               wallpaper: "theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override wallpaper rescan scan favourite favourites favorite auto rotate transition fade wipe wave circle random applications kitty btop cava yazi nvim imv gtk qt nautilus",
-              style: "shell mood spatial aurora frosted obsidian studio vibe presets border borders width hairline crisp subtle luminous accent corner roundness radius sharp soft default density compact comfortable spacious spacing padding tracking letter spacing typography preview",
+              style: "theme system design system material 3 expressive macos sequoia windows 11 fluent minimal shell mood spatial aurora frosted obsidian studio vibe presets border borders width hairline crisp subtle luminous accent corner roundness radius sharp soft default density compact comfortable spacious spacing padding tracking letter spacing typography preview",
               terminal: "terminal kitty ground glass classic liquid greeting fastfetch fa scene lava lamp critters koi invaders",
               type: "font family sans mono nerd icons typeface scale text size",
-              motion: "animation speed pace scale duration curve easing smooth snappy springy linear flat motion game mode performance"
+              motion: "animation speed pace scale duration curve easing smooth snappy springy linear flat motion performance"
           }),
-          keywords: "appearance mood shell spatial aurora frosted obsidian studio vibe presets theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override border borders width hairline crisp subtle luminous roundness radius sharp soft default density compact comfortable spacious spacing tracking letter spacing wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion game mode performance",
+          keywords: "appearance theme system design system material 3 expressive macos sequoia windows 11 fluent minimal mood shell spatial aurora frosted obsidian studio vibe presets theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override border borders width hairline crisp subtle luminous roundness radius sharp soft default density compact comfortable spacious spacing tracking letter spacing wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion performance",
           page: appearancePage },
 
         { id: "icons", category: "desk", icon: "󰀻", label: Tr.t("Icons"),
@@ -423,6 +423,10 @@ Item {
         return rows
     }
 
+    readonly property var activeSystem:
+        ThemeService.designSystemOf(SettingsService.designSystem)
+        ?? SettingsService.designSystems[0]
+
     readonly property string activeMoodLabel: {
         const found = SettingsService.shellMoods.find(m => m.id === Theme.shellMood)
         return found ? Tr.t(found.label) : Theme.shellMood
@@ -486,6 +490,36 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 8
                 spacing: 8
+
+                // macOS traffic-light dots shown when using macOS design system.
+                Row {
+                    Layout.leftMargin: 6
+                    Layout.topMargin: 2
+                    visible: Theme.isMacOS
+                    spacing: 7
+
+                    Repeater {
+                        model: ["#ff5f57", "#febc2e", "#28c840"]
+
+                        Rectangle {
+                            required property string modelData
+                            required property int index
+                            width: 11
+                            height: 11
+                            radius: 5.5
+                            color: modelData
+                            border.color: Qt.rgba(0, 0, 0, 0.18)
+                            border.width: 1
+
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: parent.index === 0
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: root.closed()
+                            }
+                        }
+                    }
+                }
 
                 // ── SIGNATURE ───────────────────────────────────────────────
                 //
@@ -681,23 +715,28 @@ Item {
                         Rectangle {
                             visible: !entry.modelData.heading
                             anchors.fill: parent
-                            radius: Theme.radiusSmall
-                            color: entry.active ? Theme.islandSurfaceHover
+                            radius: Theme.isMaterial3 ? Theme.radiusPill
+                                : (Theme.isWindows11 ? Theme.radiusSmall : Theme.radiusSmall)
+                            color: entry.active
+                                ? (Theme.isMaterial3 ? Theme.m3SecondaryContainer : Theme.islandSurfaceHover)
                                 : (entryMouse.containsMouse ? Theme.island : Qt.alpha(Theme.island, 0))
-                            border.color: entry.active ? Qt.alpha(Theme.accent, 0.5) : "transparent"
-                            border.width: Theme.borderWidth
+                            border.color: entry.active
+                                ? (Theme.isMaterial3 || Theme.isWindows11
+                                    ? "transparent" : Qt.alpha(Theme.accent, 0.5))
+                                : "transparent"
+                            border.width: Theme.isMaterial3 || Theme.isWindows11 ? 0 : Theme.borderWidth
 
                             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                             Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
                             Rectangle {
                                 anchors.left: parent.left
-                                anchors.leftMargin: 3
+                                anchors.leftMargin: Theme.isWindows11 ? 2 : 3
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 3
-                                height: parent.height - 12
+                                height: Theme.isWindows11 ? 16 : parent.height - 12
                                 radius: 2
-                                visible: entry.active
+                                visible: entry.active && !Theme.isMaterial3
                                 color: Theme.accent
                             }
 
@@ -744,6 +783,59 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
                     color: Theme.islandBorder
+                }
+
+                // Interactive theme system cycler pill.
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 30
+                    radius: Theme.isWindows11 ? Theme.radiusSmall : Theme.radiusPill
+                    color: sysPillMouse.containsMouse ? Theme.accentWash : Theme.island
+                    border.color: sysPillMouse.containsMouse
+                        ? Qt.alpha(Theme.accent, 0.55) : Theme.islandBorder
+                    border.width: 1
+
+                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                    MouseArea {
+                        id: sysPillMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ThemeService.cycleDesignSystem(false)
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 7
+
+                        Text {
+                            text: root.activeSystem.icon
+                            font.family: Theme.fontMono
+                            font.pixelSize: 12
+                            color: Theme.accent
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: `${Tr.t("System")} · ${root.activeSystem.shortLabel}`
+                            elide: Text.ElideRight
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeLabel
+                            font.weight: Font.Medium
+                            color: Theme.text
+                        }
+
+                        Text {
+                            text: "󰑐"
+                            font.family: Theme.fontMono
+                            font.pixelSize: 11
+                            color: sysPillMouse.containsMouse ? Theme.accent : Theme.textMuted
+                        }
+                    }
                 }
 
                 // Interactive mood cycler pill.

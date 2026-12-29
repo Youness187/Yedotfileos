@@ -29,17 +29,20 @@ Rectangle {
     readonly property bool filled: root.active
     readonly property color foreground: root.filled ? Theme.accentText : Theme.text
 
-    implicitHeight: 28
+    implicitHeight: Theme.isMaterial3 ? 32 : 28
     implicitWidth: layout.implicitWidth + root.horizontalPadding * 2
-    radius: Theme.radiusPill
+    radius: Theme.isWindows11 || Theme.isMinimal ? Theme.radiusSmall : Theme.radiusPill
     opacity: root.enabled ? 1 : 0.4
 
     color: root.filled
         ? (mouse.containsMouse ? Theme.accentHover : Theme.accent)
-        : (mouse.containsMouse ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window))
+        : (mouse.containsMouse
+            ? Theme.surfaceHoverIn(QsWindow.window)
+            : (Theme.isMaterial3 ? Theme.m3SecondaryContainer : Theme.surfaceIn(QsWindow.window)))
     border.color: root.filled ? Theme.accent
-        : (mouse.containsMouse ? Theme.accent : Theme.borderIn(QsWindow.window))
-    border.width: root.filled ? Math.max(1, Theme.borderWidth) : Theme.borderWidth
+        : (mouse.containsMouse ? Theme.accent
+            : (Theme.isMaterial3 ? "transparent" : Theme.borderIn(QsWindow.window)))
+    border.width: root.filled ? Math.max(1, Theme.borderWidth) : (Theme.isMaterial3 ? 0 : Theme.borderWidth)
 
     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }

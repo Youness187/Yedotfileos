@@ -36,9 +36,39 @@ QtObject {
     // `islandGround`, and what sits on them in white washes.
     // Game mode is solid everywhere: no glass to blur behind.
     readonly property string surfaceStyle: SettingsService.gameMode ? "classic" : SettingsService.surfaceStyle
+    readonly property string designSystem: SettingsService.designSystem || "spatial"
+    readonly property bool isMaterial3: root.designSystem === "material3"
+    readonly property bool isMacOS: root.designSystem === "macos"
+    readonly property bool isWindows11: root.designSystem === "windows11"
+    readonly property bool isMinimal: root.designSystem === "minimal"
+    readonly property bool isSpatial:
+        !root.isMaterial3 && !root.isMacOS && !root.isWindows11 && !root.isMinimal
+    readonly property bool lightPalette:
+        (0.2126 * root.background.r + 0.7152 * root.background.g + 0.0722 * root.background.b) > 0.55
     readonly property string shellMood: SettingsService.gameMode ? "obsidian" : (SettingsService.shellMood || "spatial")
     readonly property bool solid: !root.seeThrough(root.surfaceStyle)
     readonly property bool glass: root.seeThrough(root.surfaceStyle)
+
+    // Material 3 Expressive dynamic tonal container roles derived from the active palette.
+    readonly property color m3SurfaceContainerLowest: root.lightPalette
+        ? Qt.tint("#ffffff", Qt.alpha(root.accent, 0.02)) : Qt.darker(root.background, 1.18)
+    readonly property color m3SurfaceContainerLow:
+        Qt.tint(root.background, Qt.alpha(root.accent, root.lightPalette ? 0.04 : 0.05))
+    readonly property color m3SurfaceContainer:
+        Qt.tint(root.surface, Qt.alpha(root.accent, root.lightPalette ? 0.06 : 0.08))
+    readonly property color m3SurfaceContainerHigh:
+        Qt.tint(root.surfaceHover, Qt.alpha(root.accent, root.lightPalette ? 0.09 : 0.11))
+    readonly property color m3SurfaceContainerHighest:
+        Qt.tint(root.surfaceHover, Qt.alpha(root.accent, root.lightPalette ? 0.14 : 0.17))
+    readonly property color m3PrimaryContainer:
+        Qt.tint(root.surface, Qt.alpha(root.accent, root.lightPalette ? 0.22 : 0.30))
+    readonly property color m3OnPrimaryContainer: root.lightPalette
+        ? Qt.darker(root.accent, 1.55) : Qt.tint(root.text, Qt.alpha(root.accent, 0.24))
+    readonly property color m3SecondaryContainer:
+        Qt.tint(root.surfaceHover, Qt.alpha(root.accent, root.lightPalette ? 0.14 : 0.19))
+    readonly property color m3OnSecondaryContainer: root.text
+    readonly property color m3Outline: Qt.alpha(root.textMuted, root.lightPalette ? 0.45 : 0.42)
+    readonly property color m3OutlineVariant: Qt.alpha(root.textMuted, root.lightPalette ? 0.22 : 0.20)
 
     // Both glasses let the screen through; only classic does not.
     function seeThrough(style: string): bool {
@@ -48,10 +78,15 @@ QtObject {
     readonly property real barOpacityFraction: SettingsService.gameMode
         ? 1.0 : Math.max(0.35, Math.min(1.0, (SettingsService.barOpacity || 100) / 100))
     // Always opaque for cutout masks (`Bar.qml`, `SettingsWindow.qml`).
-    readonly property color island: root.shellMood === "aurora"
-        ? Qt.tint("#0a0d16", Qt.alpha(root.accent, 0.09))
-        : (root.shellMood === "frosted" ? "#0e1118"
-            : (root.shellMood === "obsidian" ? "#050507" : "#0b0d13"))
+    readonly property color island: root.isMaterial3 ? root.m3SurfaceContainerLowest
+        : (root.lightPalette ? root.background
+            : (root.isWindows11 ? Qt.tint("#1c1c1c", Qt.alpha(root.accent, 0.03))
+                : (root.isMacOS ? "#1a1a1d"
+                    : (root.isMinimal ? "#090a0d"
+                        : (root.shellMood === "aurora"
+                            ? Qt.tint("#0a0d16", Qt.alpha(root.accent, 0.09))
+                            : (root.shellMood === "frosted" ? "#0e1118"
+                                : (root.shellMood === "obsidian" ? "#050507" : "#0b0d13")))))))
     readonly property color islandGround: root.groundAt(root.surfaceStyle, root.barOpacityFraction)
 
     // The terminal's ground: `TERMINAL_TINT` and kitty's `background_opacity`.
@@ -64,11 +99,12 @@ QtObject {
     // so the blurred wallpaper reads through it in its own colours.
     // Dense enough that muted text holds over a light wallpaper: at half
     // alpha the island over a pale one measured mid grey.
-    readonly property color liquidGround: Qt.rgba(0.06, 0.07, 0.09, 0.66)
+    readonly property color liquidGround: root.lightPalette
+        ? Qt.rgba(0.96, 0.96, 0.98, 0.78) : Qt.rgba(0.06, 0.07, 0.09, 0.66)
 
     // Any style's ground and rim, for a picture of one that is not chosen.
     function groundOf(style: string): color {
-        if (style === "classic" && root.shellMood === "frosted")
+        if (style === "classic" && root.shellMood === "frosted" && !root.lightPalette)
             return Qt.rgba(0.09, 0.11, 0.16, 0.80)
         return style === "liquid" ? root.liquidGround
             : style === "glass" ? root.terminalGround : root.island
@@ -104,46 +140,74 @@ QtObject {
     readonly property string borderStyle: SettingsService.gameMode
         ? "subtle" : (SettingsService.uiBorderStyle || "subtle")
 
-    readonly property color islandSurface: root.shellMood === "aurora"
-        ? Qt.tint("#131826", Qt.alpha(root.accent, 0.07))
-        : (root.shellMood === "frosted" ? "#181d29"
-            : (root.shellMood === "obsidian" ? "#111115" : "#131620"))
-    readonly property color islandSurfaceHover: root.shellMood === "aurora"
-        ? Qt.tint("#1c2438", Qt.alpha(root.accent, 0.10))
-        : (root.shellMood === "frosted" ? "#222938"
-            : (root.shellMood === "obsidian" ? "#1c1c23" : "#1d2232"))
+    readonly property color islandSurface: root.isMaterial3 ? root.m3SurfaceContainer
+        : (root.lightPalette ? root.surface
+            : (root.isWindows11 ? "#272729"
+                : (root.isMacOS ? "#242428"
+                    : (root.isMinimal ? "#111318"
+                        : (root.shellMood === "aurora"
+                            ? Qt.tint("#131826", Qt.alpha(root.accent, 0.07))
+                            : (root.shellMood === "frosted" ? "#181d29"
+                                : (root.shellMood === "obsidian" ? "#111115" : "#131620")))))))
+    readonly property color islandSurfaceHover: root.isMaterial3 ? root.m3SurfaceContainerHigh
+        : (root.lightPalette ? root.surfaceHover
+            : (root.isWindows11 ? "#323235"
+                : (root.isMacOS ? "#303036"
+                    : (root.isMinimal ? "#1a1d25"
+                        : (root.shellMood === "aurora"
+                            ? Qt.tint("#1c2438", Qt.alpha(root.accent, 0.10))
+                            : (root.shellMood === "frosted" ? "#222938"
+                                : (root.shellMood === "obsidian" ? "#1c1c23" : "#1d2232")))))))
     readonly property color islandBorder: root.borderStyle === "accent"
-        ? Qt.alpha(root.accent, 0.48)
-        : (root.borderStyle === "luminous" ? Qt.rgba(1, 1, 1, 0.24)
-            : (root.shellMood === "aurora" ? Qt.tint("#2f374c", Qt.alpha(root.accent, 0.18))
-                : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.16)
-                    : (root.shellMood === "obsidian" ? "#23242b" : "#2c3242"))))
+        ? Qt.alpha(root.accent, 0.55)
+        : (root.isMaterial3 ? root.m3OutlineVariant
+            : (root.lightPalette ? Qt.alpha(root.textMuted, 0.24)
+                : (root.isWindows11 ? "#3a3a3e"
+                    : (root.isMacOS ? Qt.rgba(1, 1, 1, 0.14)
+                        : (root.borderStyle === "luminous" ? Qt.rgba(1, 1, 1, 0.24)
+                            : (root.shellMood === "aurora" ? Qt.tint("#2f374c", Qt.alpha(root.accent, 0.18))
+                                : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.16)
+                                    : (root.shellMood === "obsidian" ? "#23242b" : "#2c3242"))))))))
 
     // Spatial elevation, gradient washes, specular highlights and glow tokens.
-    readonly property color surfaceElevated: root.shellMood === "aurora"
-        ? Qt.tint("#1b2234", Qt.alpha(root.accent, 0.10))
-        : (root.shellMood === "frosted" ? "#202636"
-            : (root.shellMood === "obsidian" ? "#17171d" : "#191e2c"))
-    readonly property color surfaceGradientTop: root.shellMood === "aurora"
-        ? Qt.tint(Qt.rgba(1, 1, 1, 0.075), Qt.alpha(root.accent, 0.12))
-        : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.095)
-            : (root.shellMood === "obsidian" ? Qt.rgba(1, 1, 1, 0.04) : Qt.rgba(1, 1, 1, 0.065)))
-    readonly property color surfaceGradientBottom: root.shellMood === "obsidian"
-        ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(0, 0, 0, 0.06)
+    readonly property color surfaceElevated: root.isMaterial3 ? root.m3SurfaceContainerHighest
+        : (root.lightPalette ? root.surfaceHover
+            : (root.isWindows11 ? "#38383c"
+                : (root.isMacOS ? "#36363d"
+                    : (root.isMinimal ? "#181b22"
+                        : (root.shellMood === "aurora"
+                            ? Qt.tint("#1b2234", Qt.alpha(root.accent, 0.10))
+                            : (root.shellMood === "frosted" ? "#202636"
+                                : (root.shellMood === "obsidian" ? "#17171d" : "#191e2c")))))))
+    readonly property color surfaceGradientTop: root.lightPalette ? Qt.rgba(1, 1, 1, 0.62)
+        : (root.shellMood === "aurora"
+            ? Qt.tint(Qt.rgba(1, 1, 1, 0.075), Qt.alpha(root.accent, 0.12))
+            : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.095)
+                : (root.shellMood === "obsidian" ? Qt.rgba(1, 1, 1, 0.04) : Qt.rgba(1, 1, 1, 0.065))))
+    readonly property color surfaceGradientBottom: root.lightPalette ? Qt.rgba(0, 0, 0, 0.03)
+        : (root.shellMood === "obsidian" ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(0, 0, 0, 0.06))
     readonly property color accentWash: Qt.alpha(root.accent, root.shellMood === "aurora" ? 0.20 : 0.14)
     readonly property color accentWashStrong: Qt.alpha(root.accent, root.shellMood === "aurora" ? 0.34 : 0.24)
     readonly property color accentGlow: Qt.alpha(root.accent,
         root.shellMood === "aurora" ? 0.42 : (root.shellMood === "obsidian" ? 0.20 : 0.30))
-    readonly property color specularLine: root.shellMood === "frosted"
-        ? Qt.rgba(1, 1, 1, 0.22)
-        : (root.shellMood === "aurora" ? Qt.tint(Qt.rgba(1, 1, 1, 0.15), Qt.alpha(root.accent, 0.22))
-            : (root.shellMood === "obsidian" ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.13)))
-    readonly property color cardWashTop: root.shellMood === "aurora"
-        ? Qt.tint(Qt.rgba(1, 1, 1, 0.06), Qt.alpha(root.accent, 0.09))
-        : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.085)
-            : (root.shellMood === "obsidian" ? Qt.rgba(1, 1, 1, 0.03) : Qt.rgba(1, 1, 1, 0.05)))
-    readonly property color cardWashBottom: root.shellMood === "frosted"
-        ? Qt.rgba(1, 1, 1, 0.015) : Qt.rgba(0, 0, 0, 0.04)
+    readonly property color specularLine: root.lightPalette ? Qt.rgba(1, 1, 1, 0.75)
+        : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.22)
+            : (root.shellMood === "aurora" ? Qt.tint(Qt.rgba(1, 1, 1, 0.15), Qt.alpha(root.accent, 0.22))
+                : (root.shellMood === "obsidian" ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.13))))
+    readonly property color cardWashTop: root.lightPalette ? Qt.rgba(1, 1, 1, 0.55)
+        : (root.shellMood === "aurora"
+            ? Qt.tint(Qt.rgba(1, 1, 1, 0.06), Qt.alpha(root.accent, 0.09))
+            : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.085)
+                : (root.shellMood === "obsidian" ? Qt.rgba(1, 1, 1, 0.03) : Qt.rgba(1, 1, 1, 0.05))))
+    readonly property color cardWashBottom: root.lightPalette ? Qt.rgba(0, 0, 0, 0.03)
+        : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.015) : Qt.rgba(0, 0, 0, 0.04))
+
+    // Design-system chrome switches & expressive geometry tokens.
+    readonly property bool useSpecularChrome: !root.isMaterial3 && !root.isMinimal && root.lively
+    readonly property bool useAmbientGlow: (root.isSpatial || root.shellMood === "aurora")
+        && !root.isMaterial3 && !root.isWindows11 && !root.isMinimal && root.lively
+    readonly property int tileActiveRadius: root.isMaterial3 ? root.radiusPill : root.radiusMedium
+    readonly property int tileInactiveRadius: root.isMaterial3 ? 20 : root.radiusMedium
 
     // The desk's widgets have a ground of their own
     // (`SettingsService.desktopGround`; empty, from an old file, follows).
@@ -163,11 +227,17 @@ QtObject {
     // everything else — the settings, the lock — stays black, so a part
     // drawn in both asks by its window (`surfaceIn`).
     function veilOf(style: string): color {
+        if (root.lightPalette)
+            return style === "liquid" ? Qt.rgba(1, 1, 1, 0.42)
+                : style === "glass" ? Qt.rgba(0, 0, 0, 0.05) : root.islandSurface
         return style === "liquid" ? Qt.rgba(1, 1, 1, 0.07)
             : style === "glass" ? Qt.rgba(1, 1, 1, 0.08) : root.islandSurface
     }
 
     function veilHoverOf(style: string): color {
+        if (root.lightPalette)
+            return style === "liquid" ? Qt.rgba(1, 1, 1, 0.62)
+                : style === "glass" ? Qt.rgba(0, 0, 0, 0.09) : root.islandSurfaceHover
         return style === "liquid" ? Qt.rgba(1, 1, 1, 0.13)
             : style === "glass" ? Qt.rgba(1, 1, 1, 0.14) : root.islandSurfaceHover
     }
@@ -176,11 +246,13 @@ QtObject {
         if (root.borderStyle === "accent")
             return Qt.alpha(root.accent, style === "classic" ? 0.48 : 0.52)
         if (root.borderStyle === "luminous")
-            return style === "classic" ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.26)
+            return root.lightPalette
+                ? Qt.rgba(0, 0, 0, 0.16)
+                : (style === "classic" ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.26))
         if (style === "liquid")
-            return Qt.rgba(1, 1, 1, 0.22)
+            return root.lightPalette ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.22)
         if (style === "glass")
-            return Qt.rgba(1, 1, 1, 0.15)
+            return root.lightPalette ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.15)
         return root.islandBorder
     }
 
@@ -485,7 +557,8 @@ QtObject {
     readonly property int dockMenuRow: 30
     readonly property int dockMenuPadding: 6
 
-    readonly property int dockRadius: root.desktopRadius
+    readonly property int dockRadius: root.isMaterial3 ? 28
+        : (root.isWindows11 ? 8 : (root.isMinimal ? 4 : root.desktopRadius))
 
     // Hover scale when the dock does not magnify. Small enough that the
     // neighbours never move.
@@ -507,18 +580,24 @@ QtObject {
         Math.max(1.1, Math.min(2.2, (SettingsService.dockMagnifyScale || 170) / 100))
     readonly property real dockReach: 2.5
 
+    readonly property real radiusFactor: SettingsService.uiRadius === "sharp" ? 0.65
+        : (SettingsService.uiRadius === "soft" ? 1.2 : 1.0)
     // Matches Hyprland's `rounding`: widgets sit among windows.
-    readonly property int desktopRadius: SettingsService.uiRadius === "sharp" ? 10
-        : (SettingsService.uiRadius === "soft" ? 26 : 22)
+    readonly property int desktopRadius: Math.max(4, Math.round(
+        (root.isMaterial3 ? 28 : (root.isMacOS ? 20 : (root.isWindows11 ? 8 : (root.isMinimal ? 6 : 22))))
+        * root.radiusFactor))
     // The screen's own corners, when they are rounded: the same curve.
     readonly property int screenRadius: root.desktopRadius
 
-    readonly property int radiusSmall: SettingsService.uiRadius === "sharp" ? 4
-        : (SettingsService.uiRadius === "soft" ? 10 : 8)
-    readonly property int radiusMedium: SettingsService.uiRadius === "sharp" ? 6
-        : (SettingsService.uiRadius === "soft" ? 16 : 12)
-    readonly property int radiusLarge: SettingsService.uiRadius === "sharp" ? 10
-        : (SettingsService.uiRadius === "soft" ? 22 : 18)
+    readonly property int radiusSmall: Math.max(2, Math.round(
+        (root.isMaterial3 ? 12 : (root.isMacOS ? 7 : (root.isWindows11 ? 4 : (root.isMinimal ? 2 : 8))))
+        * root.radiusFactor))
+    readonly property int radiusMedium: Math.max(3, Math.round(
+        (root.isMaterial3 ? 20 : (root.isMacOS ? 12 : (root.isWindows11 ? 6 : (root.isMinimal ? 4 : 12))))
+        * root.radiusFactor))
+    readonly property int radiusLarge: Math.max(4, Math.round(
+        (root.isMaterial3 ? 28 : (root.isMacOS ? 18 : (root.isWindows11 ? 8 : (root.isMinimal ? 6 : 18))))
+        * root.radiusFactor))
     readonly property int radiusPill: 999
 
     // Corner radius for pictures, as a fraction of the box. They range from

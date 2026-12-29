@@ -251,12 +251,12 @@ QtObject {
     readonly property int fieldHeight: 46
     readonly property int modeBarHeight: 30
     readonly property int hintBarHeight: 24
-    readonly property int shelfHeight: 86
+    readonly property int shelfHeight: 78
     readonly property int inspectorWidth: 268
     readonly property int paneSpacing: 14
     readonly property int rowHeight: Math.round(52 * Theme.density)
     readonly property int rowSpacing: 4
-    readonly property int gap: 12
+    readonly property int gap: 10
 
     // Top up to 7 apps for the empty-query Quick-Launch App Shelf. Always
     // ranked by frecency + dock-pin bonus, and never depends on `query`,
@@ -337,7 +337,7 @@ QtObject {
     // Fixed height with a scrolling list, or (`launcherFits`) sized to the
     // results up to `maxResults` rows.
     readonly property int panelHeight:
-        SettingsService.launcherFits ? root.heightFor(root.rows) : 560
+        SettingsService.launcherFits ? root.heightFor(root.rows) : 620
 
     // Whitelisted math identifiers mapped to JS `Math` equivalents.
     readonly property var mathSymbols: ({
