@@ -105,6 +105,7 @@ Scope {
                 glyphPack: SettingsService.glyphPack,
                 uiDensity: SettingsService.uiDensity,
                 uiBorderStyle: SettingsService.uiBorderStyle,
+                shellMood: SettingsService.shellMood,
                 volume: AudioService.volume,
                 muted: AudioService.muted,
                 brightness: BrightnessService.percent
@@ -554,6 +555,17 @@ Scope {
             const normalized = lower
             SettingsService.set("customAccent", normalized)
             return root.ok({ customAccent: normalized })
+        }
+
+        function mood(id: string): string {
+            const raw = (id || "").trim().toLowerCase()
+            const allowed = SettingsService.shellMoods.map(entry => entry.id)
+            if (raw === "")
+                return root.ok({ shellMood: SettingsService.shellMood, moods: allowed })
+            if (allowed.indexOf(raw) < 0)
+                return root.fail(`not a mood: "${id}" (${allowed.join(", ")})`)
+            SettingsService.set("shellMood", raw)
+            return root.ok({ shellMood: raw })
         }
     }
 
