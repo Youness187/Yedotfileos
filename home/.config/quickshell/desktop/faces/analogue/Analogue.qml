@@ -28,13 +28,9 @@ Item {
     readonly property var components: ({
         clock: clockFace,
         weather: weatherFace,
-        github: githubFace,
-        markets: marketsFace,
         screentime: screenTimeFace,
         battery: batteryFace,
         stats: statsFace,
-        claude: claudeFace,
-        codex: codexFace,
         media: mediaFace,
         calendar: calendarFace,
         timer: timerFace,
@@ -53,13 +49,9 @@ Item {
 
     Component { id: clockFace;      ClockFace      { family: root.family; ink: root.ink } }
     Component { id: weatherFace;    WeatherFace    { family: root.family; ink: root.ink } }
-    Component { id: githubFace;     GithubFace     { family: root.family; ink: root.ink } }
-    Component { id: marketsFace;    MarketsFace    { family: root.family; ink: root.ink } }
     Component { id: screenTimeFace; ScreenTimeFace { family: root.family; ink: root.ink } }
     Component { id: batteryFace;    BatteryFace    { family: root.family; ink: root.ink } }
     Component { id: statsFace;      StatsFace      { family: root.family; ink: root.ink } }
-    Component { id: claudeFace;     ClaudeFace     { family: root.family; ink: root.ink } }
-    Component { id: codexFace;      CodexFace      { family: root.family; ink: root.ink } }
     Component { id: mediaFace;      MediaFace      { family: root.family; ink: root.ink } }
     Component { id: calendarFace;   CalendarFace   { family: root.family; ink: root.ink } }
     Component { id: timerFace;      TimerFace      { family: root.family; ink: root.ink } }

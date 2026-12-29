@@ -39,12 +39,8 @@ Item {
         network: networkWide,
         bluetooth: bluetoothWide,
         weather: weatherWide,
-        github: githubWide,
         screentime: screenTimeWide,
-        markets: marketsWide,
         stats: statsWide,
-        claude: claudeWide,
-        codex: codexWide,
         timer: timerWide,
         media: mediaWide,
         clock: clockWide,
@@ -215,108 +211,6 @@ Item {
                     width: parent.width
                     progress: BrightnessService.percent / 100
                     fillColor: root.ink.text
-                }
-            ]
-        }
-    }
-
-    Component {
-        id: claudeWide
-
-        WidgetFace {
-
-            ink: root.ink
-            label: "Claude"
-            reading: !ClaudeService.available ? "—"
-                : ClaudeService.sessionMeasured
-                ? ClaudeService.percent(ClaudeService.sessionFraction)
-                : ClaudeService.compact(ClaudeService.blockTokens)
-            note: !ClaudeService.available ? Tr.t("no usage found")
-                : ClaudeService.sessionMeasured
-                ? `${Tr.t("of this block")} · ${ClaudeService.compact(ClaudeService.blockTokens)}`
-                : `${Tr.t("this block")} · ${ClaudeService.messages(ClaudeService.blockMessages)}`
-            extraShare: 0.42
-
-            ClaudeMark {
-                anchors.centerIn: parent
-                width: 32
-                height: 32
-                color: ClaudeService.tint
-            }
-
-            extra: [
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    spacing: 8
-                    visible: ClaudeService.available
-
-                    UsageBar {
-
-                        trackColor: root.ink.raised
-                        width: parent.width
-                        progress: ClaudeService.gauge
-                        fillColor: ClaudeService.tint
-                    }
-
-                    Text {
-                        width: parent.width
-                        text: ClaudeService.resetsIn
-                        horizontalAlignment: Text.AlignRight
-                        elide: Text.ElideRight
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: root.ink.muted
-                    }
-                }
-            ]
-        }
-    }
-
-    Component {
-        id: codexWide
-
-        WidgetFace {
-
-            ink: root.ink
-            label: "Codex"
-            reading: CodexService.figure
-            note: !CodexService.available ? Tr.t("no usage found")
-                : CodexService.fullest ? Tr.t("of the %1").arg(CodexService.fullestName)
-                : Tr.t("until Codex runs again")
-            extraShare: 0.42
-
-            CodexMark {
-                anchors.centerIn: parent
-                width: 32
-                height: 32
-                color: CodexService.tint
-            }
-
-            extra: [
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    spacing: 8
-                    visible: CodexService.measured
-
-                    UsageBar {
-
-                        trackColor: root.ink.raised
-                        width: parent.width
-                        progress: CodexService.gauge
-                        fillColor: CodexService.tint
-                    }
-
-                    Text {
-                        width: parent.width
-                        text: CodexService.windowLine(CodexService.fullest)
-                        horizontalAlignment: Text.AlignRight
-                        elide: Text.ElideRight
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: root.ink.muted
-                    }
                 }
             ]
         }
@@ -937,55 +831,11 @@ Item {
         PhotoFace { ink: root.ink; row: root.row; family: "4x2" }
     }
 
-    // Half a year of the contribution wall; see `GithubFace`.
-    Component {
-        id: githubWide
-
-        GithubFace { ink: root.ink; family: "4x2" }
-    }
-
     // The bars in a capsule; see `SpectrumFace`.
     Component {
         id: spectrumWide
 
         SpectrumFace { ink: root.ink; row: root.row; family: "4x2" }
-    }
-
-    // The first pair in full, and its line.
-    Component {
-        id: marketsWide
-
-        WidgetFace {
-
-            ink: root.ink
-            label: MarketsService.lead ? `${MarketsService.lead.base}/${MarketsService.lead.quote}` : Tr.t("Markets")
-            note: !MarketsService.lead
-                ? (MarketsService.pairs.length === 0 ? Tr.t("nothing on the list") : Tr.t("no prices")
-)
-                : `${MarketsService.change(MarketsService.lead)} · ${MarketsService.lead.period}`
-            noteTint: MarketsService.lead ? MarketsService.tint(MarketsService.lead) : root.ink.muted
-
-            Text {
-                anchors.centerIn: parent
-                text: MarketsService.glyph(MarketsService.lead)
-                font.family: Theme.fontMono
-                font.pixelSize: 34
-                color: root.ink.text
-            }
-            reading: MarketsService.price(MarketsService.lead)
-            extraShare: 0.48
-
-            extra: [
-                Sparkline {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    height: 64
-                    values: MarketsService.shape(MarketsService.lead)
-                    stroke: MarketsService.tint(MarketsService.lead)
-                    thickness: 2
-                }
-            ]
-        }
     }
 
     // Today, and the week up to it with the average day dashed across.

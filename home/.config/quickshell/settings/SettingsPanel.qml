@@ -49,7 +49,7 @@ Item {
           tabs: [{ id: "style", label: Tr.t("Style") },
                  { id: "layout", label: Tr.t("Layout") },
                  { id: "workspaces", label: Tr.t("Workspaces") }],
-          keywords: "bar style grouped spread one capsule bezel frame rounded corners screen sides capsules wallpaper every screen monitors height margin scale ground glass classic liquid shadow layout left right split drag catalogue chip icon ring figure hover shape modules media claude battery timer volume brightness network wifi speed download upload traffic bluetooth weather stats cpu capture record screenshot buttons workspaces strip dots bars rings numbers roman kanji greek apps icons shown available shared per screen",
+          keywords: "bar style grouped spread one capsule bezel frame rounded corners screen sides capsules wallpaper every screen monitors height margin scale ground glass classic liquid shadow layout left right split drag catalogue chip icon ring figure hover shape modules media battery timer volume brightness network wifi speed download upload traffic bluetooth weather stats cpu capture record screenshot buttons workspaces strip dots bars rings numbers roman kanji greek apps icons shown available shared per screen",
           page: barPage },
 
         { id: "island", category: "shell", icon: "󰌢", label: Tr.t("Island"),
@@ -62,7 +62,7 @@ Item {
         { id: "controls", category: "shell", icon: "󰕰", label: Tr.t("Control Centre"),
           blurb: Tr.t("What the island opens onto when you click it."),
           tabs: [],
-          keywords: "controls control centre center panel doors buttons row notes board tasks kanban stats blocks grid toggles tiles arrange edit tray wifi bluetooth airplane microphone focus song music recognise shazam keep awake caffeine clock time",
+          keywords: "controls control centre center panel doors buttons row notes board tasks kanban stats blocks grid toggles tiles arrange edit tray wifi bluetooth airplane microphone focus music keep awake caffeine clock time",
           page: controlsPage },
 
         { id: "launcher", category: "shell", icon: "󰍉", label: Tr.t("Launcher"),
@@ -88,7 +88,7 @@ Item {
         { id: "modules", category: "shell", icon: "󰆧", label: Tr.t("Modules"),
           blurb: Tr.t("What the modules know, on the bar, the desktop and the panels."),
           tabs: [],
-          keywords: "modules weather location place city github contributions username markets crypto bitcoin price currency exchange rate lyrics lrclib song music media card cover shape round circle captures screenshots recordings photos file names suffix calendar events google outlook icloud ics ical link agenda khal notes note handwriting",
+          keywords: "modules weather location place city lyrics lrclib music media card cover shape round circle captures screenshots recordings photos file names suffix calendar events google outlook icloud ics ical link agenda khal notes note handwriting",
           page: modulesPage },
 
         { id: "appearance", category: "desk", icon: "󰏘", label: Tr.t("Appearance"),
@@ -103,7 +103,7 @@ Item {
         { id: "windows", category: "desk", icon: "󰖯", label: Tr.t("Windows"),
           blurb: Tr.t("How Hyprland lays out, draws and animates windows."),
           tabs: [],
-          keywords: "windows layout dwindle master scrolling rounding border gaps inner outer opacity inactive blur refraction glass hyprglass shadow animation preset hyprland",
+          keywords: "windows layout dwindle master scrolling rounding border gaps inner outer opacity inactive blur refraction glass hyprglass shadow animation preset hyprland window rules float pin workspace",
           page: windowsPage },
 
         { id: "scratchpads", category: "desk", icon: "󰖲", label: Tr.t("Scratchpads"),
@@ -135,9 +135,9 @@ Item {
           page: keysPage },
 
         { id: "session", category: "session", icon: "󰌾", label: Tr.t("Session"),
-          blurb: Tr.t("Idle timeouts and power behaviour."),
+          blurb: Tr.t("Lock screen, idle timeouts and power behaviour."),
           tabs: [{ id: "idle", label: Tr.t("When you leave") }],
-          keywords: "session suspend idle timeout sleep screen off dpms away never lock after",
+          keywords: "session lock screen blur clock media suspend idle timeout sleep screen off dpms away never lock after",
           page: sessionPage },
 
         { id: "system", category: "session", icon: "󰍛", label: Tr.t("System"),
