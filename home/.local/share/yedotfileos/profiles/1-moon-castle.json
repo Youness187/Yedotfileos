@@ -13,6 +13,7 @@
     "barRight": [
       "notifications",
       "network",
+      "bluetooth",
       "volume",
       "battery"
     ],

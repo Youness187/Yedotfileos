@@ -15,11 +15,8 @@ import "../../theme"
 import "../../services"
 import "../../components"
 
-// The list behind the Bluetooth tile. `connected` is writable on a device, so
-// connecting is a property assignment and the state comes back over D-Bus.
-//
-// Discovery runs only while this view exists: a lingering scan costs power and
-// floods the list.
+// The list behind the Bluetooth tile. Discovery runs only while this view
+// exists: a lingering scan costs power and floods the list.
 ColumnLayout {
     id: root
 
@@ -48,13 +45,18 @@ ColumnLayout {
     spacing: Theme.cardGap
 
     Component.onCompleted: {
+        BluetoothService.panelOpen = true
+        BluetoothService.refresh()
         if (BluetoothService.enabled)
             BluetoothService.setDiscovering(true)
         // Focus on open, or Tab goes to whatever had the keyboard before.
         if (tabs.visible)
             root.forceActiveFocus()
     }
-    Component.onDestruction: BluetoothService.setDiscovering(false)
+    Component.onDestruction: {
+        BluetoothService.panelOpen = false
+        BluetoothService.setDiscovering(false)
+    }
 
     // Only in the island: the module card has no panel to switch to.
     ConnectivityTabs {
@@ -70,7 +72,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: Theme.cardMark
-        spacing: 12
+        spacing: 10
 
         IconButton {
             icon: "󰅁"
@@ -91,7 +93,9 @@ ColumnLayout {
                 text: BluetoothService.icon
                 font.family: Theme.fontMono
                 font.pixelSize: 18
-                color: BluetoothService.enabled ? Theme.indicator : Theme.textMuted
+                color: BluetoothService.enabled ? Theme.indicator
+                    : (BluetoothService.hardBlocked || BluetoothService.softBlocked
+                        ? Theme.yellow : Theme.textMuted)
             }
         }
 
@@ -111,9 +115,21 @@ ColumnLayout {
 
             Text {
                 Layout.fillWidth: true
-                text: BluetoothService.enabled
-                    ? (BluetoothService.discovering ? Tr.t("Looking for devices…") : BluetoothService.summary)
-                    : Tr.t("Adapter off")
+                text: {
+                    if (BluetoothService.powerPending)
+                        return Tr.t("Turning on…")
+                    if (BluetoothService.hardBlocked)
+                        return Tr.t("Hardware switch off")
+                    if (BluetoothService.softBlocked && !BluetoothService.enabled)
+                        return Tr.t("Blocked by rfkill")
+                    if (!BluetoothService.available)
+                        return Tr.t("No adapter")
+                    if (!BluetoothService.enabled)
+                        return Tr.t("Adapter off")
+                    if (BluetoothService.discovering)
+                        return Tr.t("Looking for devices…")
+                    return BluetoothService.summary
+                }
                 elide: Text.ElideRight
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSmall
@@ -121,11 +137,160 @@ ColumnLayout {
             }
         }
 
+        IconButton {
+            icon: "󰑐"
+            active: BluetoothService.discovering
+            enabled: BluetoothService.enabled
+            opacity: enabled ? 1 : 0.4
+            onClicked: BluetoothService.scan()
+        }
+
         ToggleSwitch {
             checked: BluetoothService.enabled
-            onToggled: checked => {
-                BluetoothService.toggle()
-                BluetoothService.setDiscovering(checked)
+            enabled: BluetoothService.available && !BluetoothService.hardBlocked
+            onToggled: checked => BluetoothService.setPower(checked)
+        }
+    }
+
+    // Quick actions when the adapter is live.
+    RowLayout {
+        Layout.fillWidth: true
+        visible: BluetoothService.enabled
+        spacing: 8
+
+        PillButton {
+            icon: "󰂰"
+            text: BluetoothService.discovering ? Tr.t("Scanning…") : Tr.t("Scan")
+            active: BluetoothService.discovering
+            onClicked: BluetoothService.scan()
+        }
+
+        PillButton {
+            icon: "󰈈"
+            text: Tr.t("Discoverable")
+            active: BluetoothService.discoverable
+            onClicked: BluetoothService.setDiscoverable(!BluetoothService.discoverable)
+        }
+
+        Item { Layout.fillWidth: true }
+    }
+
+    // Inline soft-block recovery banner.
+    Rectangle {
+        Layout.fillWidth: true
+        visible: BluetoothService.softBlocked && !BluetoothService.hardBlocked && !BluetoothService.enabled
+        implicitHeight: softRow.implicitHeight + 16
+        radius: Theme.radiusMedium
+        color: Qt.alpha(Theme.yellow, 0.12)
+        border.color: Qt.alpha(Theme.yellow, 0.4)
+        border.width: 1
+
+        RowLayout {
+            id: softRow
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 8
+
+            Text {
+                text: "󰂲"
+                font.family: Theme.fontMono
+                font.pixelSize: 14
+                color: Theme.yellow
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: Tr.t("Bluetooth is blocked by rfkill")
+                wrapMode: Text.WordWrap
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.text
+            }
+
+            PillButton {
+                text: Tr.t("Unblock & Turn On")
+                active: true
+                onClicked: BluetoothService.unblockAndEnable()
+            }
+        }
+    }
+
+    // Inline hard-block banner.
+    Rectangle {
+        Layout.fillWidth: true
+        visible: BluetoothService.hardBlocked
+        implicitHeight: hardRow.implicitHeight + 16
+        radius: Theme.radiusMedium
+        color: Qt.alpha(Theme.yellow, 0.12)
+        border.color: Qt.alpha(Theme.yellow, 0.4)
+        border.width: 1
+
+        RowLayout {
+            id: hardRow
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 8
+
+            Text {
+                text: "󰀦"
+                font.family: Theme.fontMono
+                font.pixelSize: 14
+                color: Theme.yellow
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: Tr.t("Bluetooth is disabled by a hardware switch")
+                wrapMode: Text.WordWrap
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.text
+            }
+        }
+    }
+
+    // Inline error banner.
+    Rectangle {
+        Layout.fillWidth: true
+        visible: BluetoothService.lastError !== ""
+        implicitHeight: errorRow.implicitHeight + 12
+        radius: Theme.radiusMedium
+        color: Qt.alpha(Theme.red, 0.12)
+        border.color: Qt.alpha(Theme.red, 0.4)
+        border.width: 1
+
+        RowLayout {
+            id: errorRow
+            anchors.fill: parent
+            anchors.leftMargin: 10
+            anchors.rightMargin: 6
+            anchors.topMargin: 6
+            anchors.bottomMargin: 6
+            spacing: 8
+
+            Text {
+                text: "󰀦"
+                font.family: Theme.fontMono
+                font.pixelSize: 13
+                color: Theme.red
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: BluetoothService.lastError
+                wrapMode: Text.WordWrap
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.text
+            }
+
+            IconButton {
+                implicitWidth: 24
+                implicitHeight: 24
+                icon: "󰅖"
+                iconSize: 12
+                iconColor: Theme.textMuted
+                onClicked: BluetoothService.clearError()
             }
         }
     }
@@ -136,7 +301,20 @@ ColumnLayout {
         visible: root.listed.length === 0
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
-        text: BluetoothService.enabled ? Tr.t("Nothing found yet") : Tr.t("Turn Bluetooth on to see devices")
+        wrapMode: Text.WordWrap
+        text: {
+            if (!BluetoothService.available)
+                return Tr.t("No Bluetooth adapter detected")
+            if (BluetoothService.hardBlocked)
+                return Tr.t("Turn on the hardware wireless switch to use Bluetooth")
+            if (BluetoothService.softBlocked && !BluetoothService.enabled)
+                return Tr.t("Unblock Bluetooth to see devices")
+            if (!BluetoothService.enabled)
+                return Tr.t("Turn Bluetooth on to see devices")
+            return BluetoothService.discovering
+                ? Tr.t("Searching for nearby devices…")
+                : Tr.t("Nothing found yet")
+        }
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.textMuted
@@ -150,7 +328,9 @@ ColumnLayout {
         spacing: 4
         model: ScriptModel {
             values: root.listed
-            comparisonMode: ObjectComparison.Identity
+            objectProp: "address"
+            comparisonMode: BluetoothService.usingFallback
+                ? ObjectComparison.Structure : ObjectComparison.Identity
         }
         boundsBehavior: Flickable.StopAtBounds
 
@@ -158,16 +338,40 @@ ColumnLayout {
             id: entry
 
             required property var modelData
+            readonly property bool isBusy: BluetoothService.busyAddress !== ""
+                && BluetoothService.busyAddress === entry.modelData.address
+            readonly property bool showActions: entry.modelData.paired
+                && (entryMouse.containsMouse || trustMouse.containsMouse || forgetMouse.containsMouse)
 
             width: ListView.view.width
             height: 48
             radius: Theme.radiusMedium
             color: entry.modelData.connected || entryMouse.containsMouse
+                || trustMouse.containsMouse || forgetMouse.containsMouse
                 ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
             border.color: entry.modelData.connected ? Theme.accent : Theme.borderIn(QsWindow.window)
             border.width: 1
 
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+
+            // Declared before RowLayout so the Trust and Forget buttons sit
+            // above it and receive pointer clicks.
+            MouseArea {
+                id: entryMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                // The right button forgets a paired device, as the bin does.
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        if (entry.modelData.paired)
+                            BluetoothService.forgetDevice(entry.modelData)
+                        return
+                    }
+                    BluetoothService.connectDevice(entry.modelData)
+                }
+            }
 
             RowLayout {
                 anchors.fill: parent
@@ -202,12 +406,24 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         text: {
-                            if (entry.modelData.pairing) return Tr.t("Pairing…")
+                            if (entry.isBusy) {
+                                switch (BluetoothService.busyAction) {
+                                case "pair": return Tr.t("Pairing…")
+                                case "disconnect": return Tr.t("Disconnecting…")
+                                case "trust": return Tr.t("Updating…")
+                                case "forget": return Tr.t("Removing…")
+                                default: return Tr.t("Connecting…")
+                                }
+                            }
+                            if (entry.modelData.pairing)
+                                return Tr.t("Pairing…")
                             const bits = []
                             bits.push(Tr.t(entry.modelData.connected ? "Connected"
                                 : (entry.modelData.paired ? "Paired" : "Available")))
+                            if (entry.modelData.trusted)
+                                bits.push(Tr.t("Trusted"))
                             if (entry.modelData.batteryAvailable)
-                                bits.push(`${Math.round(entry.modelData.battery * 100)}%`)
+                                bits.push(`${Math.round((entry.modelData.battery ?? 0) * 100)}%`)
                             return bits.join(" · ")
                         }
                         elide: Text.ElideRight
@@ -217,69 +433,64 @@ ColumnLayout {
                     }
                 }
 
+                Item {
+                    visible: entry.showActions
+                    implicitWidth: 24
+                    implicitHeight: 24
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰒘"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 14
+                        color: entry.modelData.trusted
+                            ? (trustMouse.containsMouse ? Theme.accentHover : Theme.accent)
+                            : (trustMouse.containsMouse ? Theme.text : Theme.textMuted)
+
+                        Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                    }
+
+                    MouseArea {
+                        id: trustMouse
+                        anchors.fill: parent
+                        anchors.margins: -3
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: BluetoothService.trustDevice(entry.modelData)
+                    }
+                }
+
+                Item {
+                    visible: entry.showActions
+                    implicitWidth: 24
+                    implicitHeight: 24
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰆴"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 14
+                        color: forgetMouse.containsMouse ? Theme.red : Theme.textMuted
+
+                        Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                    }
+
+                    MouseArea {
+                        id: forgetMouse
+                        anchors.fill: parent
+                        anchors.margins: -3
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: BluetoothService.forgetDevice(entry.modelData)
+                    }
+                }
+
                 Text {
                     visible: entry.modelData.connected
                     text: "󰄬"
                     font.family: Theme.fontMono
                     font.pixelSize: 13
                     color: Theme.accent
-                }
-            }
-
-            // A device paired from here connects once the pairing is done.
-            property bool wasPairing: false
-
-            Connections {
-                target: entry.modelData
-
-                function onPairedChanged(): void {
-                    if (entry.wasPairing && entry.modelData.paired) {
-                        entry.wasPairing = false
-                        entry.modelData.connected = true
-                    }
-                }
-            }
-
-            MouseArea {
-                id: entryMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                // The right button forgets a paired device, as the bin does.
-                onClicked: mouse => {
-                    if (mouse.button === Qt.RightButton) {
-                        if (entry.modelData.paired)
-                            BluetoothService.forgetDevice(entry.modelData)
-                        return
-                    }
-                    if (!entry.modelData.paired)
-                        entry.wasPairing = true
-                    BluetoothService.connectDevice(entry.modelData)
-                }
-            }
-
-            // Forget, on a paired device under the pointer. Declared after
-            // the row's area so a click here goes here.
-            Text {
-                anchors.right: parent.right
-                anchors.rightMargin: entry.modelData.connected ? 34 : 12
-                anchors.verticalCenter: parent.verticalCenter
-                visible: entry.modelData.paired && (entryMouse.containsMouse || forgetMouse.containsMouse)
-                text: "󰆴"
-                font.family: Theme.fontMono
-                font.pixelSize: 14
-                color: forgetMouse.containsMouse ? Theme.red : Theme.textMuted
-
-                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
-
-                MouseArea {
-                    id: forgetMouse
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: BluetoothService.forgetDevice(entry.modelData)
                 }
             }
         }

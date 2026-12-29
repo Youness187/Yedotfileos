@@ -224,10 +224,10 @@ Singleton {
             key: "bluetooth"; icon: BluetoothService.icon; label: Tr.t("Bluetooth")
             detail: BluetoothService.summary
             active: BluetoothService.enabled
-            available: BluetoothService.available
-            expandable: BluetoothService.available; panel: "bluetooth"
+            available: BluetoothService.available || BluetoothService.softBlocked
+            expandable: true; panel: "bluetooth"
             // Toggling the radio swaps the audio sink; don't show a volume OSD.
-            action: () => { OsdService.suppressAudio(); BluetoothService.toggle() }
+            action: () => { OsdService.suppressAudio(); if (BluetoothService.softBlocked && !BluetoothService.enabled) BluetoothService.unblockAndEnable(); else BluetoothService.toggle() }
         },
         Toggle {
             key: "power"; icon: SystemService.powerIcon; label: Tr.t("Power")
