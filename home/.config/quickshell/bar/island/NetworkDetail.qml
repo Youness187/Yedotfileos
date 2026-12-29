@@ -53,6 +53,7 @@ ColumnLayout {
 
     Component.onCompleted: {
         NetworkService.scan(false)
+        NetworkService.refreshVpns()
         // Focus on open, or Tab goes to whatever had the keyboard before.
         if (tabs.visible)
             root.forceActiveFocus()
@@ -121,6 +122,38 @@ ColumnLayout {
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.textMuted
+            }
+        }
+
+        Rectangle {
+            visible: StatsService.networkAddress !== ""
+            implicitWidth: ipText.implicitWidth + 14
+            implicitHeight: 22
+            radius: Theme.radiusPill
+            color: ipMouse.containsMouse
+                ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
+            border.color: ipMouse.containsMouse
+                ? Theme.accent : Theme.borderIn(QsWindow.window)
+            border.width: 1
+
+            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+            Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+            Text {
+                id: ipText
+                anchors.centerIn: parent
+                text: StatsService.networkAddress
+                font.family: Theme.fontMono
+                font.pixelSize: Theme.fontSizeLabel
+                color: ipMouse.containsMouse ? Theme.accent : Theme.textMuted
+            }
+
+            MouseArea {
+                id: ipMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: NetworkService.copyIp()
             }
         }
 
@@ -232,6 +265,93 @@ ColumnLayout {
                         else
                             NetworkService.connectWired(wiredEntry.modelData.name)
                     }
+                }
+            }
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        visible: NetworkService.vpns.length > 0
+        spacing: 4
+
+        Text {
+            text: Tr.t("VPN")
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSizeLabel
+            font.weight: Font.DemiBold
+            font.capitalization: Font.AllUppercase
+            color: Theme.textMuted
+        }
+
+        Repeater {
+            model: NetworkService.vpns
+
+            delegate: Rectangle {
+                id: vpnEntry
+
+                required property var modelData
+                readonly property bool busy: NetworkService.busyVpn === vpnEntry.modelData.name
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: 40
+                radius: Theme.radiusMedium
+                color: vpnEntry.modelData.active || vpnMouse.containsMouse
+                    ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
+                border.color: vpnEntry.modelData.active
+                    ? Theme.accent : Theme.borderIn(QsWindow.window)
+                border.width: 1
+
+                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 10
+
+                    Text {
+                        text: vpnEntry.modelData.active ? "󰦝" : "󰦞"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 15
+                        color: vpnEntry.modelData.active ? Theme.accent : Theme.textMuted
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: vpnEntry.modelData.name
+                        elide: Text.ElideRight
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.weight: vpnEntry.modelData.active ? Font.DemiBold : Font.Normal
+                        color: vpnEntry.modelData.active ? Theme.accent : Theme.text
+                    }
+
+                    Text {
+                        text: vpnEntry.busy
+                            ? Tr.t("Working…")
+                            : (vpnEntry.modelData.type === "wireguard" ? "WireGuard" : "VPN")
+                        font.family: Theme.fontMono
+                        font.pixelSize: 9
+                        color: Theme.textMuted
+                    }
+
+                    Text {
+                        visible: vpnEntry.modelData.active && !vpnEntry.busy
+                        text: "󰄬"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 13
+                        color: Theme.accent
+                    }
+                }
+
+                MouseArea {
+                    id: vpnMouse
+                    anchors.fill: parent
+                    enabled: !vpnEntry.busy && NetworkService.busyVpn === ""
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: NetworkService.toggleVpn(vpnEntry.modelData)
                 }
             }
         }

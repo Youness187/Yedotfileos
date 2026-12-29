@@ -90,8 +90,10 @@ ColumnLayout {
         switch (kind) {
         case "calculation": return Theme.green
         case "action": return Theme.yellow
+        case "session": return Theme.yellow
         case "timer": return Theme.blue
         case "window": return Theme.blue
+        case "file": return Theme.blue
         default: return Theme.accent
         }
     }
@@ -119,15 +121,36 @@ ColumnLayout {
     }
 
     // Shift or Ctrl with Enter opens a copied image in imv instead of copying
-    // it; on any other row it is a plain Enter.
+    // it; Alt+Enter copies a text clipboard entry as plain text; Shift+Enter
+    // on a file row opens its parent directory.
     function confirm(entry: var, modifiers: int): void {
+        if (entry && entry.kind === "clip" && entry.kindClip === "text"
+                && (modifiers & Qt.AltModifier)) {
+            ClipboardService.copyPlain(entry.id)
+            OsdService.requested("󰅍", Tr.t("Copied as plain text"), -1)
+            root.closed()
+            return
+        }
         if (entry && entry.kind === "clip" && entry.file
                 && (modifiers & (Qt.ShiftModifier | Qt.ControlModifier))) {
             Quickshell.execDetached(["imv", entry.file])
             root.closed()
             return
         }
+        if (entry && entry.kind === "file" && (modifiers & Qt.ShiftModifier)) {
+            Quickshell.execDetached(["xdg-open", entry.dir])
+            root.closed()
+            return
+        }
         root.run(entry)
+    }
+
+    function pinSelected(): void {
+        if (root.mode.id !== "clipboard")
+            return
+        const entry = root.results[root.view.currentIndex]
+        if (entry && entry.kind === "clip")
+            ClipboardService.pin(entry.id)
     }
 
     // Only clipboard entries can be forgotten: they are recorded without being
@@ -209,6 +232,16 @@ ColumnLayout {
                     event.accepted = false
                 }
             }
+            Keys.onPressed: event => {
+                if (root.mode.id === "clipboard"
+                        && (event.modifiers & Qt.ControlModifier)
+                        && event.key === Qt.Key_P) {
+                    root.pinSelected()
+                    event.accepted = true
+                } else {
+                    event.accepted = false
+                }
+            }
             // Escape is handled by the island for every panel.
 
             // The query can be set from outside (a key that opens the launcher
@@ -230,6 +263,42 @@ ColumnLayout {
                 visible: searchField.text === ""
                 color: Theme.textMuted
                 font: searchField.font
+            }
+        }
+
+        // Click clears unpinned clipboard entries; Shift+click wipes all.
+        Rectangle {
+            visible: root.mode.id === "clipboard" && ClipboardService.count > 0
+            implicitWidth: clearLabel.implicitWidth + 16
+            implicitHeight: 24
+            radius: Theme.radiusPill
+            color: clearClipMouse.containsMouse
+                ? Theme.surfaceHoverIn(QsWindow.window) : "transparent"
+            border.color: clearClipMouse.containsMouse
+                ? Theme.accent : Theme.borderIn(QsWindow.window)
+            border.width: 1
+
+            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+            Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+            Text {
+                id: clearLabel
+                anchors.centerIn: parent
+                text: Tr.t("Clear")
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeLabel
+                color: clearClipMouse.containsMouse ? Theme.text : Theme.textMuted
+            }
+
+            MouseArea {
+                id: clearClipMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: mouse => {
+                    ClipboardService.wipe((mouse.modifiers & Qt.ShiftModifier) !== 0)
+                    searchField.forceActiveFocus()
+                }
             }
         }
 
@@ -536,6 +605,36 @@ ColumnLayout {
                         font.family: Theme.fontMono
                         font.pixelSize: 12
                         color: Theme.textMuted
+                    }
+
+                    // Pin and delete actions on clipboard rows.
+                    RowLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        visible: row.modelData.kind === "clip"
+                        z: 2
+                        spacing: 2
+
+                        IconButton {
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            visible: row.modelData.pinned === true
+                                || row.selected || rowMouse.containsMouse
+                            icon: "󰐃"
+                            iconSize: 12
+                            iconColor: row.modelData.pinned === true
+                                ? Theme.accent : Theme.textMuted
+                            onClicked: ClipboardService.pin(row.modelData.id)
+                        }
+
+                        IconButton {
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            visible: row.selected || rowMouse.containsMouse
+                            icon: "󰅖"
+                            iconSize: 11
+                            iconColor: Theme.textMuted
+                            onClicked: ClipboardService.forget(row.modelData.id)
+                        }
                     }
 
                     // A mode row shows its sigil as a keycap, so it also teaches

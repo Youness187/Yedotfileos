@@ -362,6 +362,9 @@ QtObject {
 
     property var clients: []
 
+    readonly property bool hasFullscreen: root.clients.some(client =>
+        Number(client.fullscreen ?? 0) > 0 || Number(client.fullscreenClient ?? 0) > 0)
+
     // Windows minimized from the dock wait here, off every strip and
     // overview, and the dock brings them back.
     readonly property string minimizedWorkspace: "special:minimized"
@@ -403,6 +406,7 @@ QtObject {
 
     readonly property Process clientsProcess: Process {
         command: ["hyprctl", "clients", "-j"]
+        running: true
         stdout: StdioCollector {
             onStreamFinished: {
                 const list = root.parseJson(text)

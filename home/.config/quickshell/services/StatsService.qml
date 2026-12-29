@@ -50,7 +50,11 @@ Singleton {
     property string networkInterface: ""
     property string networkAddress: ""
     property var temperature: null
+    property var failedUnits: []
     property int uptime: 0
+
+    readonly property bool lowDisk: root.disks.some(
+        disk => disk.total > 0 && (disk.used / disk.total) >= 0.9)
 
     property var cpuHistory: []
     property var memoryHistory: []
@@ -136,6 +140,7 @@ Singleton {
         root.networkInterface = data.network.interface ?? ""
         root.networkAddress = data.network.address ?? ""
         root.temperature = data.temperature
+        root.failedUnits = Array.isArray(data.failedUnits) ? data.failedUnits : []
         root.uptime = data.uptime
 
         root.cpuHistory = root.push(root.cpuHistory, root.cpu / 100)

@@ -39,6 +39,7 @@ Singleton {
 
     readonly property var views: [
         { id: "installed", label: "Installed" },
+        { id: "updates",   label: "Updates" },
         { id: "find",      label: "Find" }
     ]
 
@@ -88,6 +89,50 @@ Singleton {
         }
     }
 
+    // ── UPDATES ─────────────────────────────────────────────────────────────
+
+    property var updates: []
+    property bool updatesLoaded: false
+    property bool checkingUpdates: false
+
+    function checkUpdates(): void {
+        if (root.checkingUpdates)
+            return
+        root.checkingUpdates = true
+        root.updatesProcess.running = true
+    }
+
+    readonly property Process updatesProcess: Process {
+        command: [Quickshell.shellPath("scripts/packages.py"), "updates"]
+        onExited: root.checkingUpdates = false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let report = null
+                try {
+                    report = JSON.parse(text)
+                } catch (error) {
+                    console.warn("Cannot parse package updates:", error)
+                    return
+                }
+                if (report.manager)
+                    root.manager = report.manager
+                if (report.helper !== undefined)
+                    root.helper = report.helper
+                root.updates = report.updates ?? []
+                root.updatesLoaded = true
+            }
+        }
+    }
+
+    function updateAll(): void {
+        if (root.isDnf)
+            root.open(["sudo", "dnf", "upgrade"])
+        else if (root.helper !== "")
+            root.open([root.helper, "-Syu"])
+        else
+            root.open(["sudo", "pacman", "-Syu"])
+    }
+
     // ── SEARCH ──────────────────────────────────────────────────────────────
     //
     // Debounced 250 ms: each search is a pacman query plus an AUR request.
@@ -111,6 +156,8 @@ Singleton {
     onViewChanged: {
         if (root.view === "find" && root.term !== root.foundTerm)
             root.debounce.restart()
+        else if (root.view === "updates" && !root.updatesLoaded)
+            root.checkUpdates()
     }
 
     readonly property Timer debounce: Timer {
@@ -176,6 +223,8 @@ Singleton {
             return pool.filter(row => root.matches(row)).map(row => Object.assign(
                 { source: row.aur ? "aur" : "", installed: true }, row))
         }
+        if (root.view === "updates")
+            return root.updates.filter(row => root.matches(row))
         return root.term === root.foundTerm ? root.found : []
     }
 
@@ -230,6 +279,8 @@ Singleton {
     readonly property Process terminal: Process {
         onExited: {
             root.load()
+            if (root.updatesLoaded)
+                root.checkUpdates()
             if (root.foundTerm !== "")
                 root.search()
         }

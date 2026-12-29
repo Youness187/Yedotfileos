@@ -56,6 +56,28 @@ Card {
                 }
             }
 
+            Rectangle {
+                visible: NotificationService.silenced
+                implicitWidth: focusBadge.implicitWidth + 12
+                implicitHeight: 17
+                radius: height / 2
+                color: Qt.alpha(Theme.accent, 0.2)
+
+                Text {
+                    id: focusBadge
+                    anchors.centerIn: parent
+                    text: NotificationService.doNotDisturb
+                        ? (NotificationService.dndRemainingMinutes > 0
+                            ? `${Tr.t("Focus")} · ${NotificationService.dndRemainingMinutes}m`
+                            : Tr.t("Focus"))
+                        : Tr.t("Auto-focus")
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeLabel
+                    font.weight: Font.DemiBold
+                    color: Theme.accent
+                }
+            }
+
             Item { Layout.fillWidth: true }
 
             Text {
@@ -108,6 +130,8 @@ Card {
                 readonly property bool critical:
                     entry.modelData.urgency === NotificationUrgency.Critical
                 readonly property bool opens: NotificationService.opens(entry.modelData)
+                readonly property int sameAppCount: NotificationService.history.filter(
+                    other => (other.appName ?? "") === (entry.modelData.appName ?? "")).length
 
                 width: ListView.view.width
                 height: 54
@@ -207,23 +231,60 @@ Card {
                             color: Theme.textMuted
                         }
 
-                        Text {
+                        RowLayout {
                             Layout.fillWidth: true
-                            text: entry.modelData.appName
-                            elide: Text.ElideRight
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 9
-                            color: Theme.textMuted
-                            opacity: 0.7
+                            spacing: 6
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: entry.modelData.appName
+                                elide: Text.ElideRight
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 9
+                                color: Theme.textMuted
+                                opacity: 0.7
+                            }
+
+                            Text {
+                                visible: text !== ""
+                                text: NotificationService.relativeTime(entry.modelData.time ?? 0)
+                                font.family: Theme.fontMono
+                                font.pixelSize: 9
+                                color: Theme.textMuted
+                                opacity: 0.65
+                            }
                         }
                     }
 
-                    IconButton {
+                    RowLayout {
                         Layout.alignment: Qt.AlignVCenter
                         visible: entryMouse.containsMouse
-                        icon: "󰅖"
-                        iconSize: 11
-                        onClicked: NotificationService.remove(entry.modelData)
+                        spacing: 2
+
+                        IconButton {
+                            implicitWidth: 24
+                            implicitHeight: 24
+                            icon: "󰆏"
+                            iconSize: 11
+                            onClicked: NotificationService.copyEntry(entry.modelData)
+                        }
+
+                        IconButton {
+                            implicitWidth: 24
+                            implicitHeight: 24
+                            visible: entry.sameAppCount > 1
+                            icon: "󰎟"
+                            iconSize: 11
+                            onClicked: NotificationService.clearApp(entry.modelData.appName ?? "")
+                        }
+
+                        IconButton {
+                            implicitWidth: 24
+                            implicitHeight: 24
+                            icon: "󰅖"
+                            iconSize: 11
+                            onClicked: NotificationService.remove(entry.modelData)
+                        }
                     }
                 }
 

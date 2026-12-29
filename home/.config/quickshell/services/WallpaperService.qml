@@ -249,6 +249,30 @@ QtObject {
         root.animatedProcess.running = true
     }
 
+    // ── AUTO-ROTATE ─────────────────────────────────────────────────────────
+
+    readonly property int rotateMinutes: Math.max(0, SettingsService.wallpaperRotateMinutes || 0)
+
+    readonly property Timer rotateTimer: Timer {
+        interval: Math.max(1, root.rotateMinutes) * 60000
+        repeat: true
+        running: root.rotateMinutes > 0
+        onTriggered: root.rotateNow()
+    }
+
+    function rotateNow(): void {
+        const favouritePictures = root.favourites.filter(
+            entry => entry && entry.path && !root.isMotion(entry.path))
+        const pool = (SettingsService.wallpaperRotateFavourites && favouritePictures.length > 1)
+            ? favouritePictures : root.wallpapers
+        const candidates = pool.filter(
+            entry => entry && entry.path && entry.path !== root.currentWallpaper)
+        if (candidates.length === 0)
+            return
+        const pick = candidates[Math.floor(Math.random() * candidates.length)]
+        root.apply(pick.path)
+    }
+
     // ── TRANSITIONS ─────────────────────────────────────────────────────────
     //
     // awww transition types under the shell's labels. `random` picks from

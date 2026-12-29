@@ -280,4 +280,74 @@ ColumnLayout {
             }
         }
     }
+
+    // ── SYSTEM HEALTH ───────────────────────────────────────────────────────
+
+    Card {
+        Layout.fillWidth: true
+        Layout.preferredHeight: 36
+        padding: 0
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
+            spacing: 10
+
+            Text {
+                text: StatsService.failedUnits.length > 0 ? "󰀪"
+                    : (StatsService.lowDisk ? "󰋊" : "󰄬")
+                font.family: Theme.fontMono
+                font.pixelSize: 14
+                color: StatsService.failedUnits.length > 0 ? Theme.red
+                    : (StatsService.lowDisk ? Theme.yellow : Theme.green)
+            }
+
+            Text {
+                text: Tr.t("Health")
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeSmall
+                font.weight: Font.DemiBold
+                color: Theme.text
+            }
+
+            Text {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                text: {
+                    const parts = []
+                    if (StatsService.failedUnits.length > 0)
+                        parts.push(Tr.t("%1 failed unit(s): %2")
+                            .arg(StatsService.failedUnits.length)
+                            .arg(StatsService.failedUnits.slice(0, 2).join(", ")))
+                    if (StatsService.lowDisk)
+                        parts.push(Tr.t("Low disk space (≥ 90%)"))
+                    return parts.length > 0 ? parts.join("  ·  ") : Tr.t("All services healthy")
+                }
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeLabel
+                color: StatsService.failedUnits.length > 0 ? Theme.red
+                    : (StatsService.lowDisk ? Theme.yellow : Theme.textMuted)
+            }
+
+            Text {
+                visible: StatsService.failedUnits.length > 0
+                text: Tr.t("Inspect →")
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeLabel
+                font.weight: Font.DemiBold
+                color: Theme.accent
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            visible: StatsService.failedUnits.length > 0
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                Quickshell.execDetached(["kitty", "--hold", "systemctl", "--failed"])
+                root.closed()
+            }
+        }
+    }
 }

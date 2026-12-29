@@ -33,6 +33,22 @@ Singleton {
     readonly property string tool: root.tools.tool ?? ""
     readonly property bool available: root.tool !== ""
     readonly property bool canAudio: root.tools.audio === true
+    readonly property bool canMic: root.tools.mic === true
+    readonly property bool canGif: root.tools.ffmpeg === true
+    readonly property bool showsAudioSection: root.canAudio || root.canMic
+    readonly property string audioMode: {
+        const mode = SettingsService.recorderAudioMode
+        if (mode === "system" || mode === "mic" || mode === "off")
+            return mode
+        return SettingsService.recorderAudio ? "system" : "off"
+    }
+    property bool exportingGif: false
+
+    function setAudioMode(mode: string): void {
+        const next = (mode === "system" || mode === "mic") ? mode : "off"
+        SettingsService.set("recorderAudioMode", next)
+        SettingsService.set("recorderAudio", next !== "off")
+    }
 
     property bool recording: false
     property real startedAt: 0
@@ -91,13 +107,60 @@ Singleton {
 
     readonly property int recentShown: Math.min(4, root.takes.count)
 
-    // The recent takes, at least one row for the empty one, and the folder.
+    // Optional audio section, the recent takes (at least one empty row), and the folder.
     readonly property int panelWidth: 440
     readonly property int panelHeight: 2 * Theme.panelPadding + Theme.detailHeader
+        + (root.showsAudioSection ? Theme.detailSection(1) : 0)
         + Theme.detailSection(Math.max(1, root.recentShown) + 1)
 
     function openTake(index: int): void {
         Qt.openUrlExternally(root.takes.get(index, "fileUrl"))
+    }
+
+    function filePathAt(index: int): string {
+        return String(root.takes.get(index, "filePath") ?? "")
+    }
+
+    readonly property Process takeAction: Process {
+        property string kind: ""
+        onExited: root.exportingGif = false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let report = null
+                try {
+                    report = JSON.parse(text)
+                } catch (error) {
+                    return
+                }
+                if (report.error) {
+                    OsdService.requested("󰀦", report.error, -1)
+                    return
+                }
+                if (report.ok && root.takeAction.kind === "gif")
+                    OsdService.requested("󰕧", Tr.t("GIF exported"), -1)
+                else if (report.ok && root.takeAction.kind === "delete")
+                    OsdService.requested("󰆴", Tr.t("Recording deleted"), -1)
+            }
+        }
+    }
+
+    function exportGif(index: int): void {
+        const path = root.filePathAt(index)
+        if (!root.canGif || path === "" || root.takeAction.running)
+            return
+        root.exportingGif = true
+        root.takeAction.kind = "gif"
+        root.takeAction.command = [root.script, "gif", path]
+        root.takeAction.running = true
+    }
+
+    function deleteTake(index: int): void {
+        const path = root.filePathAt(index)
+        if (path === "" || root.takeAction.running)
+            return
+        root.takeAction.kind = "delete"
+        root.takeAction.command = [root.script, "delete", path]
+        root.takeAction.running = true
     }
 
     // Made first: before the first take it does not exist yet.
@@ -163,8 +226,13 @@ Singleton {
             command.push("--geometry", geometry)
         else if (HyprlandService.focusedMonitor !== "")
             command.push("--output", HyprlandService.focusedMonitor)
-        if (SettingsService.recorderAudio && root.canAudio)
-            command.push("--audio")
+        const mode = root.audioMode
+        if (mode === "system" && root.canAudio)
+            command.push("--audio-mode", "system")
+        else if (mode === "mic" && root.canMic)
+            command.push("--audio-mode", "mic")
+        else
+            command.push("--audio-mode", "off")
         root.action.command = command
         root.action.running = true
     }

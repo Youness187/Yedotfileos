@@ -427,4 +427,105 @@ Singleton {
 
     onSolidGroundChanged: root.applyGround()
     onDockSeeThroughChanged: root.applyGround()
+
+    // ── WINDOW RULES ────────────────────────────────────────────────────────
+    //
+    // Saved rules are compiled into `$XDG_STATE_HOME/quickshell/windowrules.lua`
+    // atomically by `compositor.py window-rules`.
+
+    readonly property var windowRules: SettingsService.windowRules
+    property bool windowRulesPrimed: false
+    property bool rulesFileExists: false
+    property bool rulesFileKnown: false
+
+    readonly property FileView windowRulesFile: FileView {
+        path: `${SettingsService.stateDirectory}/windowrules.lua`
+        printErrors: false
+        onLoaded: {
+            root.rulesFileExists = true
+            root.rulesFileKnown = true
+            if (SettingsService.arrived)
+                root.windowRulesSoon.restart()
+        }
+        onLoadFailed: {
+            root.rulesFileExists = false
+            root.rulesFileKnown = true
+            if (SettingsService.arrived)
+                root.windowRulesSoon.restart()
+        }
+    }
+
+    readonly property Connections settingsReadyForRules: Connections {
+        target: SettingsService
+        function onArrivedChanged(): void {
+            if (SettingsService.arrived)
+                root.windowRulesSoon.restart()
+        }
+    }
+
+    onWindowRulesChanged: {
+        if (SettingsService.arrived)
+            root.windowRulesSoon.restart()
+    }
+
+    readonly property Timer windowRulesSoon: Timer {
+        interval: 200
+        onTriggered: root.pushWindowRules()
+    }
+
+    readonly property Process windowRulesWriter: Process {}
+
+    function pushWindowRules(): void {
+        if (!SettingsService.arrived || !root.rulesFileKnown)
+            return
+        const rules = Array.from(SettingsService.windowRules ?? [])
+        if (!root.windowRulesPrimed) {
+            root.windowRulesPrimed = true
+            if (rules.length === 0 && !root.rulesFileExists)
+                return
+        }
+        root.windowRulesWriter.running = false
+        root.windowRulesWriter.command = [root.script, "window-rules", JSON.stringify(rules)]
+        root.windowRulesWriter.running = true
+        if (rules.length > 0)
+            root.rulesFileExists = true
+    }
+
+    function addWindowRule(rule: var): void {
+        const classMatch = String(rule?.classMatch ?? "").trim()
+        if (classMatch === "")
+            return
+        const next = Array.from(SettingsService.windowRules ?? [])
+        next.push({
+            id: `r-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            classMatch: classMatch,
+            titleMatch: String(rule?.titleMatch ?? "").trim(),
+            floating: rule?.floating === true,
+            center: rule?.center === true,
+            pin: rule?.pin === true,
+            workspace: rule?.workspace > 0 ? Math.min(20, Math.round(rule.workspace)) : 0,
+            opacity: (rule?.opacity !== undefined && rule.opacity !== null && rule.opacity > 0)
+                ? Math.max(0.3, Math.min(1.0, Number(rule.opacity))) : null
+        })
+        SettingsService.set("windowRules", next)
+    }
+
+    function removeWindowRule(id: string): void {
+        const next = Array.from(SettingsService.windowRules ?? [])
+            .filter(entry => entry && entry.id !== id)
+        SettingsService.set("windowRules", next)
+    }
+
+    function toggleWindowRuleField(id: string, field: string): void {
+        if (field !== "floating" && field !== "center" && field !== "pin")
+            return
+        const next = Array.from(SettingsService.windowRules ?? []).map(entry => {
+            if (!entry || entry.id !== id)
+                return entry
+            const copy = Object.assign({}, entry)
+            copy[field] = !(copy[field] === true)
+            return copy
+        })
+        SettingsService.set("windowRules", next)
+    }
 }

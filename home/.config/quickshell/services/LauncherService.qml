@@ -50,6 +50,13 @@ QtObject {
         { id: "emoji",     prefix: SettingsService.launcherPrefix("emoji"),
           label: Tr.t("Emoji"), icon: "󰇲",
           hint: Tr.t("Copy an emoji"), empty: Tr.t("No emoji by that name") },
+        { id: "files",     prefix: SettingsService.launcherPrefix("files"),
+          label: Tr.t("Files"), icon: "󰈞",
+          hint: Tr.t("Search files in your home folder"),
+          empty: root.fileSearching ? Tr.t("Searching…")
+              : (root.termFor(root.query).length < 2
+                  ? Tr.t("Type at least two letters")
+                  : Tr.t("No files match that name")) },
         { id: "apps",      prefix: "",  label: Tr.t("Apps"), icon: "󰀻",
           hint: Tr.t("Search applications"),
           empty: Tr.t("No application matches. Type %1 for what the shell itself can do.").arg(SettingsService.launcherPrefix("desk")) }
@@ -74,6 +81,89 @@ QtObject {
     // panel height depends on the results and the island must know its size
     // before the panel exists. Cleared when the panel closes.
     property string query: ""
+
+    property var fileResults: []
+    property string fileTerm: ""
+    property bool fileSearching: false
+
+    onQueryChanged: {
+        if (root.modeFor(root.query).id !== "files") {
+            root.fileDebounce.stop()
+            root.fileSearching = false
+            if (root.fileResults.length > 0)
+                root.fileResults = []
+            return
+        }
+        const term = root.termFor(root.query)
+        if (term.length < 2) {
+            root.fileDebounce.stop()
+            root.fileSearching = false
+            root.fileTerm = term
+            root.fileResults = []
+            return
+        }
+        root.fileDebounce.restart()
+    }
+
+    readonly property Timer fileDebounce: Timer {
+        interval: 180
+        onTriggered: root.searchFiles()
+    }
+
+    function searchFiles(): void {
+        const term = root.termFor(root.query)
+        if (root.modeFor(root.query).id !== "files" || term.length < 2)
+            return
+        root.fileTerm = term
+        root.fileSearching = true
+        root.fileSearchProcess.running = false
+        root.fileSearchProcess.command = [
+            "sh", "-c",
+            'term="$1"\n'
+            + 'if command -v fd >/dev/null 2>&1; then\n'
+            + '    fd --max-results 40 --exclude .git --exclude node_modules --exclude .cache --fixed-strings -- "$term" "$HOME"\n'
+            + 'elif command -v fdfind >/dev/null 2>&1; then\n'
+            + '    fdfind --max-results 40 --exclude .git --exclude node_modules --exclude .cache --fixed-strings -- "$term" "$HOME"\n'
+            + 'else\n'
+            + '    find "$HOME" \\( -name .git -o -name node_modules -o -name .cache \\) -prune -o -iname "*$term*" -print 2>/dev/null | head -n 40\n'
+            + 'fi',
+            "sh", term
+        ]
+        root.fileSearchProcess.running = true
+    }
+
+    readonly property Process fileSearchProcess: Process {
+        onExited: root.fileSearching = false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (root.modeFor(root.query).id !== "files"
+                        || root.termFor(root.query) !== root.fileTerm)
+                    return
+                const home = Quickshell.env("HOME") || ""
+                const rows = []
+                for (const raw of text.split("\n")) {
+                    const path = raw.trim()
+                    if (path === "")
+                        continue
+                    const cut = path.lastIndexOf("/")
+                    const name = cut >= 0 ? path.slice(cut + 1) : path
+                    const dir = cut > 0 ? path.slice(0, cut) : "/"
+                    const prettyDir = home !== "" && dir.startsWith(home)
+                        ? `~${dir.slice(home.length)}` : dir
+                    rows.push({
+                        kind: "file",
+                        id: path,
+                        icon: "󰈞",
+                        name: name,
+                        subtitle: prettyDir,
+                        path: path,
+                        dir: dir
+                    })
+                }
+                root.fileResults = rows
+            }
+        }
+    }
 
     readonly property var results: root.search(root.query)
 
@@ -259,6 +349,8 @@ QtObject {
             return root.clipboard(term)
         case "emoji":
             return root.emoji(term)
+        case "files":
+            return root.fileResults
         }
 
         // A sum typed without the calculator's prefix, first. It needs a
@@ -416,6 +508,13 @@ QtObject {
             })
         }
 
+        for (const action of SessionService.actions) {
+            offer({
+                kind: "session", id: action.id, icon: action.icon,
+                name: Tr.t(action.label), subtitle: Tr.t("Session")
+            })
+        }
+
         // Not truncated to `maxResults`: the list is short, and cutting it
         // would hide the actions behind the doors. The panel still caps its
         // visible height; the rest scrolls.
@@ -442,6 +541,8 @@ QtObject {
                 kind: "clip", id: entry.key, icon: "󰅍",
                 name: ClipboardService.title(entry),
                 subtitle: ClipboardService.describe(entry),
+                pinned: entry.pinned === true,
+                kindClip: entry.kind,
                 // Images show a thumbnail instead of a glyph, and can be
                 // opened in imv.
                 picture: entry.kind === "image" ? `file://${entry.file}` : "",
@@ -527,6 +628,10 @@ QtObject {
             ClipboardService.copy(entry.id)
         else if (entry.kind === "emoji")
             EmojiService.copy(entry.item)
+        else if (entry.kind === "file")
+            Quickshell.execDetached(["xdg-open", entry.path])
+        else if (entry.kind === "session")
+            SessionService.run(entry.id)
         else if (entry.kind === "command")
             Quickshell.execDetached(entry.argv)
         // `panel` and `mode` entries are handled by the launcher panel: the

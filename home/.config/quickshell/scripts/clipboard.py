@@ -17,9 +17,10 @@ wl-clipboard reports password-manager offers (`x-kde-passwordManagerHint`) as
 
     clipboard.py watch [--keep N] [--images | --no-images]
     clipboard.py store [--keep N] [--images | --no-images]
-    clipboard.py restore <key>
+    clipboard.py restore <key> [--plain]
+    clipboard.py pin <key>
     clipboard.py forget <key>
-    clipboard.py wipe
+    clipboard.py wipe [--all]
 
 `watch` execs wl-paste, which runs `store` on every change with the content on
 stdin and the same arguments. `store` prints nothing, since the watcher's
@@ -180,8 +181,15 @@ def discard(entry, entries):
 
 
 def evict(entries, keep):
-    while len(entries) > max(1, keep):
-        discard(entries.pop(), entries)
+    limit = max(1, keep)
+    unpinned = sum(1 for entry in entries if not entry.get("pinned"))
+    index = len(entries) - 1
+    while unpinned > limit and index >= 0:
+        if not entries[index].get("pinned"):
+            removed = entries.pop(index)
+            discard(removed, entries)
+            unpinned -= 1
+        index -= 1
 
 
 def store(keep, keep_images):
@@ -212,6 +220,7 @@ def store(keep, keep_images):
         for index, entry in enumerate(entries):
             if entry.get("hash") == digest:
                 entry["copied"] = int(time.time() * 1000)
+                entry["pinned"] = bool(entry.get("pinned", False))
                 entries.insert(0, entries.pop(index))
                 save(entries)
                 return
@@ -234,6 +243,7 @@ def store(keep, keep_images):
             "preview": preview_of(body),
             "bytes": len(body),
             "copied": int(time.time() * 1000),
+            "pinned": False,
         })
         evict(entries, keep)
         save(entries)
@@ -246,7 +256,7 @@ def entry_for(entries, key):
     return None
 
 
-def restore(key):
+def restore(key, plain=False):
     with opened():
         entry = entry_for(load(), key)
     if entry is None:
@@ -259,14 +269,42 @@ def restore(key):
         return
     # Output is not captured: wl-copy's forked daemon would hold the pipes.
     try:
-        with path.open("rb") as body:
-            subprocess.run(["wl-copy", "--type", entry.get("mime", "text/plain")],
-                           stdin=body, timeout=10)
+        if plain and entry.get("kind") == "text":
+            text = path.read_bytes().decode("utf-8", errors="replace")
+            cleaned = (
+                text.replace("\r\n", "\n")
+                .replace("\r", "\n")
+                .rstrip()
+                .encode("utf-8")
+            )
+            subprocess.run(["wl-copy", "--type", "text/plain;charset=utf-8"],
+                           input=cleaned, timeout=10)
+        else:
+            with path.open("rb") as body:
+                subprocess.run(["wl-copy", "--type", entry.get("mime", "text/plain")],
+                               stdin=body, timeout=10)
     except (OSError, subprocess.TimeoutExpired) as error:
         print(f"wl-copy failed: {error}", file=sys.stderr)
         print(json.dumps({"restored": False}))
         return
-    print(json.dumps({"restored": True, "key": key}))
+    print(json.dumps({
+        "restored": True,
+        "key": key,
+        "plain": bool(plain and entry.get("kind") == "text"),
+    }))
+
+
+def pin(key):
+    with opened():
+        entries = load()
+        entry = entry_for(entries, key)
+        if entry is None:
+            print(json.dumps({"pinned": False, "key": key, "error": "Not found"}))
+            return
+        entry["pinned"] = not bool(entry.get("pinned", False))
+        state = entry["pinned"]
+        save(entries)
+    print(json.dumps({"pinned": state, "key": key}))
 
 
 def forget(key):
@@ -282,18 +320,26 @@ def forget(key):
     print(json.dumps({"forgotten": True, "key": key}))
 
 
-def wipe():
+def wipe(keep_pinned=True):
     with opened():
         entries = load()
-        for entry in entries:
-            discard(entry, [])
-        save([])
-    # Clear the live selection too, in case it still holds a secret.
-    try:
-        subprocess.run(["wl-copy", "--clear"], timeout=5)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        print(f"wl-copy --clear failed: {error}", file=sys.stderr)
-    print(json.dumps({"wiped": True}))
+        if keep_pinned:
+            kept = [entry for entry in entries if entry.get("pinned")]
+            removed = [entry for entry in entries if not entry.get("pinned")]
+            for entry in removed:
+                discard(entry, kept)
+            save(kept)
+        else:
+            for entry in entries:
+                discard(entry, [])
+            save([])
+    # Always clear the live selection on --all, in case it still holds a secret.
+    if not keep_pinned:
+        try:
+            subprocess.run(["wl-copy", "--clear"], timeout=5)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            print(f"wl-copy --clear failed: {error}", file=sys.stderr)
+    print(json.dumps({"wiped": True, "all": not keep_pinned}))
 
 
 def watcher_pidfile():
@@ -363,14 +409,22 @@ def main():
     elif action == "store":
         store(keep, keep_images)
     elif action == "restore" and rest:
-        restore(rest[0])
+        plain = "--plain" in rest
+        keys = [arg for arg in rest if arg != "--plain"]
+        if keys:
+            restore(keys[0], plain=plain)
+        else:
+            print(json.dumps({"restored": False}))
+    elif action == "pin" and rest:
+        pin(rest[0])
     elif action == "forget" and rest:
         forget(rest[0])
     elif action == "wipe":
-        wipe()
+        wipe(keep_pinned="--all" not in rest)
     else:
         print("usage: clipboard.py [watch | store] [--keep N] "
-              "[--images|--no-images] | restore <key> | forget <key> | wipe",
+              "[--images|--no-images] | restore <key> [--plain] | pin <key> "
+              "| forget <key> | wipe [--all]",
               file=sys.stderr)
         print(json.dumps({"error": f"No such action: {action}"}))
 

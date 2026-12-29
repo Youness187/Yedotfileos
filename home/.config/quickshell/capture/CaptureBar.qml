@@ -87,7 +87,7 @@ Rectangle {
         // audio. One slot for both, so the bar keeps its shape.
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            visible: CaptureService.kind === "photo" || RecorderService.canAudio
+            visible: CaptureService.kind === "photo" || RecorderService.showsAudioSection
             width: 1
             height: 22
             color: Theme.islandBorder
@@ -114,22 +114,24 @@ Rectangle {
             onSelected: id => CaptureService.to = id
         }
 
-        // System audio (the monitor source), not the microphone. Hidden when
-        // there is no monitor source.
+        // Off, system audio (monitor source), or microphone. Hidden when
+        // neither source is available.
         SegmentedControl {
             anchors.verticalCenter: parent.verticalCenter
-            visible: CaptureService.kind === "video" && RecorderService.canAudio
+            visible: CaptureService.kind === "video" && RecorderService.showsAudioSection
             implicitHeight: root.groupHeight
             color: "transparent"
             border.width: 0
             tipGap: root.tipGap
             iconSize: root.glyphSize
             options: [
-                { id: "mute", label: Tr.t("No sound"), icon: "󰖁" },
-                { id: "sound", label: Tr.t("Sound"), icon: "󰕾" }
-            ]
-            current: SettingsService.recorderAudio ? "sound" : "mute"
-            onSelected: id => SettingsService.set("recorderAudio", id === "sound")
+                { id: "off", label: Tr.t("No sound"), icon: "󰖁" }
+            ].concat(RecorderService.canAudio
+                ? [{ id: "system", label: Tr.t("System audio"), icon: "󰕾" }] : [])
+             .concat(RecorderService.canMic
+                ? [{ id: "mic", label: Tr.t("Microphone"), icon: "󰍬" }] : [])
+            current: RecorderService.audioMode
+            onSelected: id => RecorderService.setAudioMode(id)
         }
     }
 }

@@ -35,6 +35,8 @@ ColumnLayout {
     Component.onCompleted: {
         field.forceActiveFocus()
         PackagesService.load()
+        if (PackagesService.view === "updates" && !PackagesService.updatesLoaded)
+            PackagesService.checkUpdates()
     }
 
     Component.onDestruction: {
@@ -64,7 +66,7 @@ ColumnLayout {
             root.act(() => PackagesService.install(row))
     }
 
-    readonly property var viewIcons: ({ installed: "󰏗", find: "󰍉" })
+    readonly property var viewIcons: ({ installed: "󰏗", updates: "󰚰", find: "󰍉" })
 
     // ── FIELD ───────────────────────────────────────────────────────────────
 
@@ -104,7 +106,8 @@ ColumnLayout {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: field.text === ""
-                text: Tr.t(root.view === "find" ? "Find a package…" : "Filter what is installed…")
+                text: Tr.t(root.view === "find" ? "Find a package…"
+                    : (root.view === "updates" ? "Filter available updates…" : "Filter what is installed…"))
                 color: Theme.textMuted
                 font: field.font
             }
@@ -115,7 +118,9 @@ ColumnLayout {
             current: root.view
             options: PackagesService.views.map(entry => ({
                 id: entry.id,
-                label: Tr.t(entry.label)
+                label: entry.id === "updates" && PackagesService.updates.length > 0
+                    ? `${Tr.t(entry.label)} · ${PackagesService.updates.length}`
+                    : Tr.t(entry.label)
             }))
             onSelected: id => {
                 PackagesService.view = id
@@ -147,6 +152,15 @@ ColumnLayout {
                 const term = PackagesService.term
                 if (root.view === "installed")
                     return Tr.t(!PackagesService.loaded ? "Reading the database…" : "Nothing installed is called that.")
+                if (root.view === "updates") {
+                    if (PackagesService.checkingUpdates)
+                        return Tr.t("Checking for updates…")
+                    if (!PackagesService.updatesLoaded)
+                        return Tr.t("Click Check to look for updates.")
+                    return PackagesService.term !== ""
+                        ? Tr.t("No matching updates.")
+                        : Tr.t("Everything is up to date.")
+                }
                 if (term === "")
                     return Tr.t(PackagesService.isDnf
                         ? "Type a name to search the repositories."
@@ -189,7 +203,7 @@ ColumnLayout {
 
                 readonly property bool selected: ListView.view.currentIndex === row.index
                 readonly property bool aur: row.modelData.source === "aur"
-                readonly property bool update: false
+                readonly property bool update: root.view === "updates"
                 readonly property bool isInstalled: row.modelData.installed === true
                 readonly property bool hovered: rowHover.hovered
 
@@ -411,6 +425,15 @@ ColumnLayout {
                 if (root.view === "installed")
                     return PackagesService.term !== ""
                         ? Tr.t("%1 of %2").arg(root.rows.length).arg(PackagesService.installed.length) : ""
+                if (root.view === "updates") {
+                    if (PackagesService.checkingUpdates)
+                        return Tr.t("Checking for updates…")
+                    if (!PackagesService.updatesLoaded)
+                        return Tr.t("Not checked yet")
+                    return PackagesService.updates.length > 0
+                        ? Tr.t("%1 update(s) available").arg(PackagesService.updates.length)
+                        : Tr.t("System is up to date")
+                }
                 if (PackagesService.foundTerm === "" || PackagesService.foundNote === "short")
                     return PackagesService.isDnf
                         ? Tr.t("Installed with dnf, in a terminal")
@@ -432,6 +455,25 @@ ColumnLayout {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.textMuted
+        }
+
+        PillButton {
+            visible: root.view === "updates"
+            text: Tr.t(PackagesService.checkingUpdates ? "Checking…" : "Check")
+            icon: "󰑓"
+            enabled: !PackagesService.checkingUpdates
+            implicitHeight: 26
+            onClicked: PackagesService.checkUpdates()
+        }
+
+        PillButton {
+            visible: root.view === "updates"
+            text: Tr.t("Update all")
+            icon: "󰚰"
+            active: true
+            enabled: PackagesService.updates.length > 0 && !PackagesService.busy
+            implicitHeight: 26
+            onClicked: root.act(() => PackagesService.updateAll())
         }
     }
 }

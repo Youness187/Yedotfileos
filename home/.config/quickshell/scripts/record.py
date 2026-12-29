@@ -130,15 +130,35 @@ def monitor_source():
     return f"{sink}.monitor" if sink else ""
 
 
-def command_for(tool, geometry, path, audio, output=""):
+AUDIO_MODES = ("off", "system", "mic")
+
+
+def default_mic_source():
+    """The default input source, ignoring sink monitor sources."""
+    if not shutil.which("pactl"):
+        return ""
+    result = run(["pactl", "get-default-source"])
+    if result is None or result.returncode != 0:
+        return ""
+    source = result.stdout.strip()
+    if not source or source.endswith(".monitor"):
+        return ""
+    return source
+
+
+def command_for(tool, geometry, path, audio_mode, output=""):
+    if audio_mode is True:
+        audio_mode = "system"
+    elif audio_mode is False:
+        audio_mode = "off"
     command = [tool, "-f", str(path)]
     if geometry:
         command += ["-g", geometry]
     elif output:
         # Without one, both encoders take whichever screen they list first.
         command += ["-o", output]
-    if audio:
-        source = monitor_source()
+    if audio_mode in ("system", "mic"):
+        source = monitor_source() if audio_mode == "system" else default_mic_source()
         if tool == "wl-screenrec":
             command.append("--audio")
             if source:
@@ -154,6 +174,8 @@ def tools():
         "wl-screenrec": bool(shutil.which("wl-screenrec")),
         "wf-recorder": bool(shutil.which("wf-recorder")),
         "audio": bool(monitor_source()),
+        "mic": bool(default_mic_source()),
+        "ffmpeg": bool(shutil.which("ffmpeg")),
         "directory": str(directory()),
     })
 
@@ -165,14 +187,18 @@ def status():
             state_path().unlink(missing_ok=True)
         report(recording=False)
         return
+    audio_mode = kept.get("audioMode")
+    if audio_mode not in AUDIO_MODES:
+        audio_mode = "system" if kept.get("audio", False) else "off"
     report(recording=True, path=kept.get("path"), started=kept.get("started"),
            seconds=int(time.time() - kept.get("started", time.time())),
-           tool=kept.get("tool"), audio=kept.get("audio", False),
+           tool=kept.get("tool"), audio=audio_mode != "off",
+           audioMode=audio_mode,
            shape=kept.get("shape", "screen"),
            size=weight(kept.get("path", "")))
 
 
-def start(geometry, audio, shape, output=""):
+def start(geometry, audio_mode, shape, output=""):
     """Record one screen, or the rectangle from the capture overlay."""
     kept = read_state()
     if kept and alive(kept.get("pid")):
@@ -199,7 +225,7 @@ def start(geometry, audio, shape, output=""):
             # pressed the key: the shell may be restarted mid-take and the
             # take goes on.
             started = subprocess.Popen(
-                command_for(tool, geometry, path, audio, output),
+                command_for(tool, geometry, path, audio_mode, output),
                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL, start_new_session=True)
         except OSError:
@@ -218,12 +244,14 @@ def start(geometry, audio, shape, output=""):
         return
 
     kept = {"pid": process.pid, "path": str(path), "started": time.time(),
-            "tool": tool, "audio": audio, "shape": shape}
+            "tool": tool, "audio": audio_mode != "off",
+            "audioMode": audio_mode, "shape": shape}
     try:
         state_path().write_text(json.dumps(kept))
     except OSError as error:
         print(f"cannot write the state file: {error}", file=sys.stderr)
-    report(recording=True, path=str(path), tool=tool, audio=audio,
+    report(recording=True, path=str(path), tool=tool,
+           audio=audio_mode != "off", audioMode=audio_mode,
            shape=shape, size=0)
 
 
@@ -252,10 +280,63 @@ def stop():
            size=weight(path))
 
 
+def gif(target_path):
+    if not shutil.which("ffmpeg"):
+        report(error="ffmpeg is not installed")
+        return
+    try:
+        base = directory().resolve()
+        source = Path(target_path).resolve()
+    except OSError as error:
+        report(error=f"Invalid path: {error}")
+        return
+    if source.parent != base or not source.is_file():
+        report(error="Recording not found")
+        return
+    target = source.with_suffix(".gif")
+    palette_filter = (
+        "fps=12,scale=960:-1:flags=lanczos,"
+        "split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse"
+    )
+    result = run([
+        "ffmpeg", "-y", "-i", str(source),
+        "-vf", palette_filter,
+        str(target),
+    ])
+    if result is None or result.returncode != 0 or not target.exists():
+        detail = (result.stderr.strip().splitlines()[-1]
+                  if result is not None and result.stderr.strip() else "ffmpeg failed")
+        report(error=detail)
+        return
+    report(ok=True, path=str(target))
+
+
+def delete(target_path):
+    try:
+        base = directory().resolve()
+        target = Path(target_path).resolve()
+    except OSError as error:
+        report(error=f"Invalid path: {error}")
+        return
+    if target.parent != base or not target.is_file():
+        report(error="Refusing to delete outside recordings directory")
+        return
+    try:
+        target.unlink()
+    except OSError as error:
+        report(error=f"Cannot delete recording: {error}")
+        return
+    report(ok=True, path=str(target))
+
+
 def main():
     arguments = sys.argv[1:]
     action = arguments[0] if arguments else "status"
-    audio = "--audio" in arguments
+    audio_mode = "system" if "--audio" in arguments else "off"
+    if "--audio-mode" in arguments:
+        at = arguments.index("--audio-mode")
+        if at + 1 < len(arguments) and arguments[at + 1] in AUDIO_MODES:
+            audio_mode = arguments[at + 1]
     geometry = ""
     if "--geometry" in arguments:
         at = arguments.index("--geometry")
@@ -277,14 +358,18 @@ def main():
     elif action == "status":
         status()
     elif action == "start":
-        start(geometry, audio, shape, output)
+        start(geometry, audio_mode, shape, output)
     elif action == "stop":
         stop()
+    elif action == "gif" and len(arguments) >= 2:
+        gif(arguments[1])
+    elif action == "delete" and len(arguments) >= 2:
+        delete(arguments[1])
     else:
-        print("usage: record.py [tools|status|start|stop] "
+        print("usage: record.py [tools|status|start|stop|gif <path>|delete <path>] "
               "[--geometry 'x,y wxh'] [--output <screen>] "
               "[--shape screen|region|window] "
-              "[--audio]", file=sys.stderr)
+              "[--audio | --audio-mode off|system|mic]", file=sys.stderr)
         report(error=f"No such action: {action}")
 
 

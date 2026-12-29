@@ -9,6 +9,7 @@
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
 import "../theme"
 import "../services"
@@ -29,6 +30,23 @@ SettingsSection {
     Component.onCompleted: {
         CompositorService.load()
         CompositorService.loadGlass()
+        HyprlandService.loadClients()
+    }
+
+    property string newRuleClass: ""
+    property bool newRuleFloat: true
+    property bool newRuleCenter: true
+    property bool newRulePin: false
+    property int newRuleWorkspace: 0
+
+    readonly property var openClasses: {
+        const seen = []
+        for (const client of HyprlandService.clients) {
+            const name = String(client?.class ?? "").trim()
+            if (name !== "" && seen.indexOf(name) < 0)
+                seen.push(name)
+        }
+        return seen.sort((a, b) => a.localeCompare(b))
     }
 
     // The stored value first, the compositor's second: `remember` stores on
@@ -203,6 +221,256 @@ SettingsSection {
                         anchors.centerIn: parent
                         width: parent.width - 22
                         preset: tile.modelData
+                    }
+                }
+            }
+        }
+    }
+
+    SettingGroup {
+        title: Tr.t("Window rules")
+        note: Tr.t("Per-app Hyprland rules saved to state and reloaded automatically.")
+
+        Repeater {
+            model: Array.from(SettingsService.windowRules ?? [])
+
+            SettingBlock {
+                id: ruleBlock
+
+                required property var modelData
+                padding: 12
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: ruleBlock.modelData.classMatch ?? ""
+                            elide: Text.ElideRight
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeSmall
+                            font.weight: Font.DemiBold
+                            color: Theme.text
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            visible: (ruleBlock.modelData.titleMatch ?? "") !== ""
+                            text: ruleBlock.modelData.titleMatch ?? ""
+                            elide: Text.ElideRight
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeLabel
+                            color: Theme.textMuted
+                        }
+                    }
+
+                    Rectangle {
+                        visible: (ruleBlock.modelData.workspace ?? 0) > 0
+                        implicitWidth: wsBadge.implicitWidth + 12
+                        implicitHeight: 22
+                        radius: Theme.radiusPill
+                        color: Theme.surfaceHoverIn(QsWindow.window)
+
+                        Text {
+                            id: wsBadge
+                            anchors.centerIn: parent
+                            text: `WS ${ruleBlock.modelData.workspace}`
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeLabel
+                            color: Theme.textMuted
+                        }
+                    }
+
+                    Rectangle {
+                        visible: ruleBlock.modelData.opacity !== null
+                            && ruleBlock.modelData.opacity !== undefined
+                            && ruleBlock.modelData.opacity > 0
+                        implicitWidth: opBadge.implicitWidth + 12
+                        implicitHeight: 22
+                        radius: Theme.radiusPill
+                        color: Theme.surfaceHoverIn(QsWindow.window)
+
+                        Text {
+                            id: opBadge
+                            anchors.centerIn: parent
+                            text: `${Math.round(Number(ruleBlock.modelData.opacity) * 100)}%`
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeLabel
+                            color: Theme.textMuted
+                        }
+                    }
+
+                    PillButton {
+                        text: Tr.t("Float")
+                        implicitHeight: 24
+                        active: ruleBlock.modelData.floating === true
+                        onClicked: CompositorService.toggleWindowRuleField(
+                            ruleBlock.modelData.id, "floating")
+                    }
+
+                    PillButton {
+                        text: Tr.t("Center")
+                        implicitHeight: 24
+                        active: ruleBlock.modelData.center === true
+                        onClicked: CompositorService.toggleWindowRuleField(
+                            ruleBlock.modelData.id, "center")
+                    }
+
+                    PillButton {
+                        text: Tr.t("Pin")
+                        implicitHeight: 24
+                        active: ruleBlock.modelData.pin === true
+                        onClicked: CompositorService.toggleWindowRuleField(
+                            ruleBlock.modelData.id, "pin")
+                    }
+
+                    IconButton {
+                        implicitWidth: 26
+                        implicitHeight: 26
+                        icon: "󰅖"
+                        iconSize: 12
+                        onClicked: CompositorService.removeWindowRule(ruleBlock.modelData.id)
+                    }
+                }
+            }
+        }
+
+        SettingBlock {
+            padding: 12
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 32
+                        radius: Theme.radiusSmall
+                        color: Theme.surfaceHoverIn(QsWindow.window)
+                        border.color: ruleClassField.activeFocus
+                            ? Theme.accent : Theme.borderIn(QsWindow.window)
+                        border.width: 1
+
+                        TextInput {
+                            id: ruleClassField
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            verticalAlignment: TextInput.AlignVCenter
+                            text: root.newRuleClass
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: Theme.text
+                            selectByMouse: true
+                            selectionColor: Theme.accent
+                            selectedTextColor: Theme.accentText
+                            clip: true
+                            onTextEdited: root.newRuleClass = text
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: ruleClassField.text === ""
+                                text: Tr.t("Window class (e.g. kitty)")
+                                font: ruleClassField.font
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+
+                    PillButton {
+                        text: Tr.t("Float")
+                        implicitHeight: 28
+                        active: root.newRuleFloat
+                        onClicked: root.newRuleFloat = !root.newRuleFloat
+                    }
+
+                    PillButton {
+                        text: Tr.t("Center")
+                        implicitHeight: 28
+                        active: root.newRuleCenter
+                        onClicked: root.newRuleCenter = !root.newRuleCenter
+                    }
+
+                    PillButton {
+                        text: Tr.t("Pin")
+                        implicitHeight: 28
+                        active: root.newRulePin
+                        onClicked: root.newRulePin = !root.newRulePin
+                    }
+
+                    RowLayout {
+                        spacing: 4
+
+                        IconButton {
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            icon: "󰍴"
+                            iconSize: 12
+                            onClicked: root.newRuleWorkspace = Math.max(0, root.newRuleWorkspace - 1)
+                        }
+
+                        Text {
+                            Layout.minimumWidth: 38
+                            horizontalAlignment: Text.AlignHCenter
+                            text: root.newRuleWorkspace > 0 ? `WS ${root.newRuleWorkspace}` : Tr.t("Any")
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeLabel
+                            color: Theme.textMuted
+                        }
+
+                        IconButton {
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            icon: "󰐕"
+                            iconSize: 12
+                            onClicked: root.newRuleWorkspace = Math.min(10, root.newRuleWorkspace + 1)
+                        }
+                    }
+
+                    PillButton {
+                        text: Tr.t("Add")
+                        icon: "󰐕"
+                        active: true
+                        implicitHeight: 28
+                        enabled: root.newRuleClass.trim() !== ""
+                        onClicked: {
+                            CompositorService.addWindowRule({
+                                classMatch: root.newRuleClass.trim(),
+                                titleMatch: "",
+                                floating: root.newRuleFloat,
+                                center: root.newRuleCenter,
+                                pin: root.newRulePin,
+                                workspace: root.newRuleWorkspace
+                            })
+                            root.newRuleClass = ""
+                            root.newRuleWorkspace = 0
+                        }
+                    }
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    visible: root.openClasses.length > 0
+                    spacing: 6
+
+                    Repeater {
+                        model: root.openClasses
+
+                        PillButton {
+                            required property string modelData
+                            text: modelData
+                            implicitHeight: 24
+                            onClicked: root.newRuleClass = modelData
+                        }
                     }
                 }
             }

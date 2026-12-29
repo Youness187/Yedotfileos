@@ -1,7 +1,7 @@
 // ╭──────────────────────────────────────────────────────────────────────────╮
 // │                                                                          │
 // │   S E S S I O N   S E C T I O N                                          │
-// │   session · idle policy (locking delegates to GNOME / logind)            │
+// │   session · lock screen and idle policy                                  │
 // │                                                                          │
 // │   github.com/andreumassanet/impasto                                      │
 // │                                                                          │
@@ -14,7 +14,7 @@ import "../theme"
 import "../services"
 import "../components"
 
-// Idle policy. Screen locking delegates to GNOME / logind (`LockService`).
+// Lock screen appearance and idle policy.
 SettingsSection {
     id: root
 
@@ -22,8 +22,46 @@ SettingsSection {
     property string tab: ""
 
     SettingGroup {
+        title: Tr.t("Lock screen")
+        note: Tr.t("Built-in Wayland lock screen authenticated with PAM.")
+
+        SettingSlider {
+            label: Tr.t("Blur")
+            value: SettingsService.lockBlur
+            from: 0
+            to: 64
+            unit: " px"
+            reading: SettingsService.lockBlur === 0
+                ? Tr.t("Off") : `${SettingsService.lockBlur} px`
+            onMoved: value => SettingsService.set("lockBlur", Math.round(value))
+        }
+
+        SettingRow {
+            label: Tr.t("Clock style")
+
+            SegmentedControl {
+                options: [
+                    { id: "stacked", label: Tr.t("Stacked") },
+                    { id: "inline",  label: Tr.t("Inline") }
+                ]
+                current: SettingsService.lockClock
+                onSelected: id => SettingsService.set("lockClock", id)
+            }
+        }
+
+        SettingRow {
+            label: Tr.t("Show media controls")
+
+            ToggleSwitch {
+                checked: SettingsService.lockMedia
+                onToggled: checked => SettingsService.set("lockMedia", checked)
+            }
+        }
+    }
+
+    SettingGroup {
         title: Tr.t("When you leave it alone")
-        note: Tr.t("All three are off by default. Locking uses your GNOME / system lock screen.")
+        note: Tr.t("All three are off by default. Locking uses the built-in Wayland lock screen.")
         hint: Tr.t("The shell uses the compositor's idle notifications, and media that inhibits idle (mpv, browsers) holds all three off.")
 
         SettingSlider {

@@ -56,15 +56,90 @@ Singleton {
         { label: "Neutral", kelvin: 5500 }
     ]
 
+    // Evening schedule presets.
+    readonly property var schedulePresets: [
+        { id: "19:00-07:00", label: "19:00–07:00", start: "19:00", end: "07:00" },
+        { id: "20:00-07:00", label: "20:00–07:00", start: "20:00", end: "07:00" },
+        { id: "21:00-06:00", label: "21:00–06:00", start: "21:00", end: "06:00" },
+        { id: "22:00-07:00", label: "22:00–07:00", start: "22:00", end: "07:00" }
+    ]
+
+    function parseMinutes(hhmm: string): int {
+        const match = /^(\d{1,2}):(\d{2})$/.exec((hhmm ?? "").trim())
+        if (!match)
+            return -1
+        const hours = Number(match[1])
+        const minutes = Number(match[2])
+        if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59)
+            return -1
+        return hours * 60 + minutes
+    }
+
+    function inScheduleWindow(nowDate: var): bool {
+        const start = root.parseMinutes(SettingsService.nightLightStart)
+        const end = root.parseMinutes(SettingsService.nightLightEnd)
+        if (start < 0 || end < 0 || start === end)
+            return false
+        const current = nowDate.getHours() * 60 + nowDate.getMinutes()
+        if (start < end)
+            return current >= start && current < end
+        return current >= start || current < end
+    }
+
+    property bool schedulePrimed: false
+    property bool lastInWindow: false
+
+    function checkSchedule(force = false): void {
+        if (!SettingsService.nightLightSchedule || !root.available)
+            return
+        const inside = root.inScheduleWindow(new Date())
+        if (force || !root.schedulePrimed || inside !== root.lastInWindow) {
+            root.schedulePrimed = true
+            root.lastInWindow = inside
+            if (SettingsService.nightLight !== inside)
+                SettingsService.set("nightLight", inside)
+        }
+    }
+
+    function setScheduleEnabled(enabled: bool): void {
+        SettingsService.set("nightLightSchedule", enabled)
+        if (enabled) {
+            root.schedulePrimed = false
+            root.checkSchedule(true)
+        } else {
+            root.schedulePrimed = false
+        }
+    }
+
+    function setScheduleWindow(start: string, end: string): void {
+        SettingsService.set("nightLightStart", start)
+        SettingsService.set("nightLightEnd", end)
+        if (SettingsService.nightLightSchedule)
+            root.checkSchedule(true)
+    }
+
+    readonly property Timer scheduleTimer: Timer {
+        interval: 60000
+        repeat: true
+        running: SettingsService.nightLightSchedule && root.available
+        onTriggered: root.checkSchedule(false)
+    }
+
+    onAvailableChanged: {
+        if (root.available && SettingsService.nightLightSchedule)
+            root.checkSchedule(false)
+    }
+
     function setTemperature(kelvin: int): void {
         SettingsService.set("nightTemperature", Math.round(kelvin / 100) * 100)
     }
 
     // The night light's page, declared since the island takes its size
-    // before the panel exists: a heading, the warmth, and the presets.
+    // before the panel exists: heading, warmth, presets, and schedule.
     readonly property int panelWidth: 440
     readonly property int panelHeight: 2 * Theme.panelPadding + Theme.detailHeader
         + Theme.detailSection(1) + Theme.detailSection(root.presets.length)
+        + Theme.detailSection(1 + root.schedulePresets.length)
 
     readonly property Process probe: Process {
         command: ["sh", "-c", "command -v hyprsunset"]
