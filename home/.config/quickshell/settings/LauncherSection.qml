@@ -70,6 +70,18 @@ SettingsSection {
         }
 
         SettingRow {
+            label: Tr.t("Live preview pane")
+            reading: SettingsService.launcherPreview
+                ? Tr.t("Split-pane inspector beside results (Ctrl+P)")
+                : Tr.t("Compact single-pane launcher")
+
+            ToggleSwitch {
+                checked: SettingsService.launcherPreview
+                onToggled: checked => SettingsService.set("launcherPreview", checked)
+            }
+        }
+
+        SettingRow {
             label: Tr.t("Launch feedback")
             reading: SettingsService.launcherFeedback
                 ? Tr.t("Show Starting… on the island when an app opens")
