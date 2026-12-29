@@ -96,17 +96,46 @@ Item {
     width: root.implicitWidth
     height: root.implicitHeight
 
-    // Highlight on hover and while its detail or panel is open. Alone, it
-    // fills the capsule less its outline.
+    readonly property bool urgent: !root.button
+        && ModuleService.shows(root.moduleId, root.ownWhen)
+        && ModuleService.tintOf(root.moduleId) === Theme.indicatorBad
+
+    // Highlight on hover, while open, or when carrying an urgent indicator.
+    // Alone, it fills the capsule less its outline.
     Rectangle {
+        id: chipWash
+
         anchors.centerIn: parent
-        width: parent.width - (root.alone ? 2 : 4)
-        height: root.alone ? parent.height - 2 : Theme.capsuleHeight - 8
+        width: parent.width - (root.alone ? 2 : 3)
+        height: root.alone ? parent.height - 2 : Theme.capsuleHeight - 7
         radius: height / 2
-        color: Theme.surfaceHoverIn(QsWindow.window)
-        opacity: mouse.containsMouse || root.open ? 1 : 0
+        color: root.urgent
+            ? Qt.alpha(Theme.indicatorBad, mouse.containsMouse || root.open ? 0.24 : 0.14)
+            : (root.open ? Theme.accentWash : Theme.surfaceHoverIn(QsWindow.window))
+        border.color: root.urgent
+            ? Qt.alpha(Theme.indicatorBad, 0.48)
+            : (root.open ? Qt.alpha(Theme.accent, 0.50)
+                : (Theme.lively && mouse.containsMouse ? Theme.specularLine : "transparent"))
+        border.width: 1
+        opacity: mouse.containsMouse || root.open || root.urgent ? 1 : 0
+        scale: mouse.pressed ? 0.96 : 1.0
 
         Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+        Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+        Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 1
+            visible: Theme.lively && !root.urgent
+            radius: Math.max(0, parent.radius - 1)
+
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: root.open ? Qt.alpha(Theme.accentHover, 0.18) : Theme.surfaceGradientTop }
+                GradientStop { position: 1.0; color: Theme.surfaceGradientBottom }
+            }
+        }
     }
 
     Text {
@@ -114,8 +143,10 @@ Item {
         visible: root.button
         text: root.door ? root.door.glyph : ""
         font.family: Theme.fontMono
-        font.pixelSize: Math.round(Theme.capsuleHeight * 0.44)
-        color: Theme.text
+        font.pixelSize: Math.round(Theme.capsuleHeight * 0.44 * Theme.iconScale)
+        color: root.open ? Theme.accentHover : (mouse.containsMouse ? Theme.accent : Theme.text)
+
+        Behavior on color { ColorAnimation { duration: Theme.durationFast } }
     }
 
     ChipFace {

@@ -239,6 +239,42 @@ Rectangle {
         edges: !SettingsService.notched
     }
 
+    // Subtle 2-stop vertical spatial gradient sheen inside the island body.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: root.border.width
+        visible: !root.paper && !root.inBand && Theme.lively
+        radius: Math.max(0, root.radius - root.border.width)
+        topLeftRadius: SettingsService.notched ? 0 : Math.max(0, root.topLeftRadius - root.border.width)
+        topRightRadius: SettingsService.notched ? 0 : Math.max(0, root.topRightRadius - root.border.width)
+        opacity: islandState.expanded ? 0.78 : 1.0
+
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Theme.surfaceGradientTop }
+            GradientStop { position: 1.0; color: Theme.surfaceGradientBottom }
+        }
+    }
+
+    // Crisp 1px top specular highlight hairline (suppressed when notched flush
+    // against the top screen edge or hosted inside the one-capsule band).
+    Rectangle {
+        anchors.top: parent.top
+        anchors.topMargin: root.border.width
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: SettingsService.notched ? 0 : Math.max(10, Math.min(root.radius, 24))
+        anchors.rightMargin: SettingsService.notched ? 0 : Math.max(10, Math.min(root.radius, 24))
+        height: 1
+        visible: !root.paper && !root.inBand && !SettingsService.notched && Theme.lively
+
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 0.5; color: Theme.specularLine }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+    }
+
     IslandState {
         id: islandState
 

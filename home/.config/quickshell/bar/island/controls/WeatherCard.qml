@@ -8,8 +8,10 @@
 // ╰──────────────────────────────────────────────────────────────────────────╯
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Widgets
 
 import "../../../theme"
 import "../../../services"
@@ -30,11 +32,69 @@ Card {
     readonly property bool beside: root.cols >= 4 && root.rows <= 2
     readonly property bool showAhead: !root.oneLine && (root.rows >= 3 || root.beside)
 
+    readonly property color conditionTint: {
+        if (!WeatherService.available)
+            return Theme.accent
+        const text = `${WeatherService.icon} ${WeatherService.description}`.toLowerCase()
+        if (/rain|drizzle|shower|storm|thunder/.test(text))
+            return Theme.blue
+        if (/snow|sleet|ice|frost|blizzard/.test(text))
+            return "#9bd5ff"
+        if (/clear|sun|sunny|fair/.test(text))
+            return Theme.yellow
+        return Theme.accent
+    }
+
     // A tap opens the weather: the dashboard's tab, or the weather card.
     signal panelRequested(string panel)
 
     Component.onCompleted: WeatherService.subscribe()
     Component.onDestruction: WeatherService.release()
+
+    // Atmospheric corner radial-like glow wash tinted by condition or accent.
+    ClippingRectangle {
+        anchors.fill: parent
+        anchors.margins: -root.padding + Math.max(1, root.border.width)
+        radius: Math.max(0, root.radius - root.border.width)
+        color: "transparent"
+
+        Item {
+            id: glowSource
+            anchors.fill: parent
+            visible: false
+            layer.enabled: Theme.lively
+
+            Rectangle {
+                width: Math.max(120, parent.width * 0.56)
+                height: width
+                x: -width * 0.28
+                y: -height * 0.36
+                radius: width / 2
+                color: root.conditionTint
+                opacity: 0.26
+            }
+
+            Rectangle {
+                width: Math.max(88, parent.width * 0.36)
+                height: width
+                x: parent.width - width * 0.65
+                y: parent.height - height * 0.55
+                radius: width / 2
+                color: root.conditionTint
+                opacity: 0.14
+            }
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            source: glowSource
+            visible: Theme.lively
+            autoPaddingEnabled: false
+            blurEnabled: true
+            blurMax: 48
+            blur: 1.0
+        }
+    }
 
     HoverHandler { cursorShape: Qt.PointingHandCursor }
 
@@ -56,7 +116,7 @@ Card {
             text: WeatherService.available ? WeatherService.glyph : "󰅤"
             font.family: Theme.fontMono
             font.pixelSize: 22
-            color: weatherArt1.shown ? "transparent" : Theme.accent
+            color: weatherArt1.shown ? "transparent" : root.conditionTint
 
             WeatherArt {
                 id: weatherArt1
@@ -68,8 +128,9 @@ Card {
         Text {
             text: WeatherService.available ? `${WeatherService.temperature}°` : "—"
             font.family: Theme.fontFamily
-            font.pixelSize: 20
-            font.weight: Font.DemiBold
+            font.pixelSize: 21
+            font.weight: Font.Bold
+            font.features: { "tnum": 1 }
             color: Theme.text
         }
 
@@ -84,12 +145,25 @@ Card {
             color: Theme.textMuted
         }
 
-        Text {
+        Rectangle {
             visible: WeatherService.available
-            text: `${WeatherService.high}° / ${WeatherService.low}°`
-            font.family: Theme.fontMono
-            font.pixelSize: Theme.fontSizeLabel
-            color: Theme.textMuted
+            implicitWidth: hiLoLine.implicitWidth + 14
+            implicitHeight: 20
+            radius: height / 2
+            color: Qt.alpha(root.conditionTint, 0.14)
+            border.color: Qt.alpha(root.conditionTint, 0.28)
+            border.width: 1
+
+            Text {
+                id: hiLoLine
+                anchors.centerIn: parent
+                text: `${WeatherService.high}° / ${WeatherService.low}°`
+                font.family: Theme.fontMono
+                font.pixelSize: Theme.fontSizeLabel
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
+                color: Theme.text
+            }
         }
     }
 
@@ -116,7 +190,7 @@ Card {
                 text: WeatherService.available ? WeatherService.glyph : "󰅤"
                 font.family: Theme.fontMono
                 font.pixelSize: 40
-                color: weatherArt2.shown ? "transparent" : Theme.accent
+                color: weatherArt2.shown ? "transparent" : root.conditionTint
 
                 WeatherArt {
                     id: weatherArt2
@@ -127,7 +201,7 @@ Card {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 1
+                spacing: 2
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -138,22 +212,35 @@ Card {
                             ? `${WeatherService.temperature}°`
                             : "—"
                         font.family: Theme.fontFamily
-                        font.pixelSize: 28
-                        font.weight: Font.DemiBold
+                        font.pixelSize: 31
+                        font.weight: Font.Bold
+                        font.features: { "tnum": 1 }
                         color: Theme.text
                     }
 
                     // Pushed to the far edge.
                     Item { Layout.fillWidth: true }
 
-                    Text {
-                        Layout.alignment: Qt.AlignBottom
-                        Layout.bottomMargin: 5
+                    Rectangle {
+                        Layout.alignment: Qt.AlignVCenter
                         visible: WeatherService.available
-                        text: `${WeatherService.high}° / ${WeatherService.low}°`
-                        font.family: Theme.fontMono
-                        font.pixelSize: Theme.fontSizeLabel
-                        color: Theme.textMuted
+                        implicitWidth: hiLoCard.implicitWidth + 14
+                        implicitHeight: 20
+                        radius: height / 2
+                        color: Qt.alpha(root.conditionTint, 0.14)
+                        border.color: Qt.alpha(root.conditionTint, 0.28)
+                        border.width: 1
+
+                        Text {
+                            id: hiLoCard
+                            anchors.centerIn: parent
+                            text: `${WeatherService.high}° / ${WeatherService.low}°`
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeLabel
+                            font.weight: Font.DemiBold
+                            font.features: { "tnum": 1 }
+                            color: Theme.text
+                        }
                     }
                 }
 
@@ -165,6 +252,7 @@ Card {
                     elide: Text.ElideRight
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall
+                    font.weight: Font.Medium
                     color: Theme.textMuted
                 }
 
@@ -179,7 +267,7 @@ Card {
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeLabel
                     color: Theme.textMuted
-                    opacity: 0.75
+                    opacity: 0.78
                 }
             }
         }
@@ -192,80 +280,94 @@ Card {
 
         // ── REST OF THE DAY ─────────────────────────────────────────────────
 
-        RowLayout {
+        Rectangle {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.alignment: root.beside ? Qt.AlignVCenter : Qt.AlignBottom
-            spacing: 6
+            implicitHeight: aheadRow.implicitHeight + 12
+            radius: Theme.radiusSmall
+            color: Qt.rgba(1, 1, 1, 0.04)
+            border.color: Theme.hairline
+            border.width: 1
             visible: root.showAhead && WeatherService.ahead.length > 0
 
-            Repeater {
-                model: ScriptModel {
-                    values: WeatherService.ahead
-                }
+            RowLayout {
+                id: aheadRow
+                anchors.fill: parent
+                anchors.margins: 6
+                spacing: 4
 
-                // A filling Item holding a centred Column: `Layout.fillWidth`
-                // and `Layout.alignment` on the same item conflict, since an
-                // alignment stops the layout from resizing it.
-                Item {
-                    id: block
+                Repeater {
+                    model: ScriptModel {
+                        values: WeatherService.ahead
+                    }
 
-                    required property var modelData
+                    // A filling Item holding a centred Column: `Layout.fillWidth`
+                    // and `Layout.alignment` on the same item conflict, since an
+                    // alignment stops the layout from resizing it.
+                    Item {
+                        id: block
 
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: stack.implicitHeight
+                        required property var modelData
 
-                    Column {
-                        id: stack
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: stack.implicitHeight
 
-                        anchors.top: parent.top
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 3
+                        Column {
+                            id: stack
 
-                        Text {
+                            anchors.top: parent.top
                             anchors.horizontalCenter: parent.horizontalCenter
-                            // Marks hours past midnight, so 21, 0, 3, 6 doesn't
-                            // read as a broken sort.
-                            text: {
-                                const hour = `${block.modelData.hour}`.padStart(2, "0")
-                                return block.modelData.tomorrow ? `${hour}:00⁺` : `${hour}:00`
+                            spacing: 3
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                // Marks hours past midnight, so 21, 0, 3, 6 doesn't
+                                // read as a broken sort.
+                                text: {
+                                    const hour = `${block.modelData.hour}`.padStart(2, "0")
+                                    return block.modelData.tomorrow ? `${hour}:00⁺` : `${hour}:00`
+                                }
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSizeLabel
+                                font.features: { "tnum": 1 }
+                                color: Theme.textMuted
                             }
-                            font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeLabel
-                            color: Theme.textMuted
-                        }
 
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: block.modelData.glyph
-                            font.family: Theme.fontMono
-                            font.pixelSize: 16
-                            color: weatherArt3.shown ? "transparent" : Theme.text
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: block.modelData.glyph
+                                font.family: Theme.fontMono
+                                font.pixelSize: 16
+                                color: weatherArt3.shown ? "transparent" : Theme.text
 
-                            WeatherArt {
-                                id: weatherArt3
+                                WeatherArt {
+                                    id: weatherArt3
 
-                                name: block.modelData.icon ?? ""
+                                    name: block.modelData.icon ?? ""
+                                }
                             }
-                        }
 
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: `${block.modelData.temperature}°`
-                            font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeSmall
-                            font.weight: Font.DemiBold
-                            color: Theme.text
-                        }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: `${block.modelData.temperature}°`
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSizeSmall
+                                font.weight: Font.Bold
+                                font.features: { "tnum": 1 }
+                                color: Theme.text
+                            }
 
-                        // Only when there is some chance of rain.
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            visible: block.modelData.rain >= 20
-                            text: `${block.modelData.rain}%`
-                            font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeLabel
-                            color: Theme.blue
+                            // Only when there is some chance of rain.
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                visible: block.modelData.rain >= 20
+                                text: `${block.modelData.rain}%`
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSizeLabel
+                                font.features: { "tnum": 1 }
+                                color: Theme.blue
+                            }
                         }
                     }
                 }
