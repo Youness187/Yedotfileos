@@ -249,12 +249,6 @@ QtObject {
     readonly property real stickerEdge: 0.028
     readonly property real stickerLean: 5
 
-    // Contribution graph, empty to busiest. GitHub's dark ramp, fixed across
-    // palettes; the empty step is lifted off black so it reads as a cell.
-    readonly property var githubLevels: [
-        "#26292e", "#0e4429", "#006d32", "#26a641", "#39d353"
-    ]
-
     // Ranked groups in a chart, as steps of the accent: one hue, so no two
     // groups collide whatever the palette. Everything past them is `text` at
     // `rankRest`.
@@ -532,11 +526,14 @@ QtObject {
     readonly property string fontHand: SettingsService.notesHandwriting
         ? root.fontSignature : root.fontFamily
 
-    readonly property int fontSizeLabel: 10
-    readonly property int fontSizeSmall: 11
-    readonly property int fontSizeRegular: 13
-    readonly property int fontSizeMedium: 14
-    readonly property int fontSizeLarge: 16
+    readonly property real uiScale:
+        Math.max(0.85, Math.min(1.30, (SettingsService.uiScale || 100) / 100))
+
+    readonly property int fontSizeLabel: Math.round(10 * root.uiScale)
+    readonly property int fontSizeSmall: Math.round(11 * root.uiScale)
+    readonly property int fontSizeRegular: Math.round(13 * root.uiScale)
+    readonly property int fontSizeMedium: Math.round(14 * root.uiScale)
+    readonly property int fontSizeLarge: Math.round(16 * root.uiScale)
 
     // Desktop widgets are read from further away. `fontSizeDisplay` is for
     // faces that are a single number (the large clocks).

@@ -12,6 +12,7 @@
 
     installed        every installed package, with its description, install
                      reason and whether it is foreign, plus the AUR helper
+    updates          available updates from dnf or pacman/checkupdates (+ AUR)
     search TERM      packages whose name contains TERM, from the sync
                      databases (and the AUR on Arch), ranked exact, prefix,
                      substring
@@ -83,6 +84,139 @@ def rpm_installed_names():
     if result is None or result.returncode != 0:
         return set()
     return set(result.stdout.split())
+
+
+def rpm_installed_versions():
+    result = run(["rpm", "-qa", "--qf", "%{NAME}\t%{VERSION}-%{RELEASE}\n"])
+    if result is None or result.returncode != 0:
+        return {}
+    versions = {}
+    for line in result.stdout.splitlines():
+        name, sep, version = line.partition("\t")
+        if sep and name and name not in versions:
+            versions[name] = version.strip()
+    return versions
+
+
+def updates_dnf():
+    # dnf check-upgrade exits 100 when updates exist, 0 when up to date,
+    # and anything else on error.
+    result = run(["dnf", "check-upgrade", "-q"])
+    if result is None or result.returncode not in (0, 100):
+        print(json.dumps({"available": False, "manager": "dnf", "updates": []}))
+        return
+
+    if result.returncode == 0:
+        print(json.dumps({
+            "available": True,
+            "manager": "dnf",
+            "helper": "",
+            "updates": [],
+        }))
+        return
+
+    current = rpm_installed_versions()
+    updates = []
+    seen = set()
+    for raw in result.stdout.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        lower = line.lower()
+        if lower.startswith("obsoleting packages") or lower.startswith("security:"):
+            break
+        parts = line.split()
+        if len(parts) < 3:
+            continue
+        pkg_arch, new_version, repo = parts[0], parts[1], parts[2]
+        name = pkg_arch.rsplit(".", 1)[0] if "." in pkg_arch else pkg_arch
+        if name in seen:
+            continue
+        seen.add(name)
+        updates.append({
+            "name": name,
+            "from": current.get(name, ""),
+            "to": new_version,
+            "source": repo,
+            "description": "",
+            "installed": True,
+        })
+
+    updates.sort(key=lambda row: row["name"].lower())
+    print(json.dumps({
+        "available": True,
+        "manager": "dnf",
+        "helper": "",
+        "updates": updates,
+    }))
+
+
+def parse_arrow_updates(stdout, source):
+    rows = []
+    for raw in stdout.splitlines():
+        line = raw.strip()
+        if not line or "->" not in line:
+            continue
+        parts = line.split()
+        # Expected: <name> <old> -> <new>
+        if len(parts) >= 4 and parts[2] == "->":
+            rows.append({
+                "name": parts[0],
+                "from": parts[1],
+                "to": parts[3],
+                "source": source,
+                "description": "",
+                "installed": True,
+            })
+    return rows
+
+
+def updates_pacman():
+    hlp = helper()
+    has_check = bool(shutil.which("checkupdates"))
+    if not has_check and not hlp:
+        print(json.dumps({
+            "available": False,
+            "manager": "pacman",
+            "helper": "",
+            "updates": [],
+        }))
+        return
+
+    updates = []
+    seen = set()
+    repo_ok = False
+
+    if has_check:
+        # checkupdates exits 2 when there are no updates, 0 when updates exist.
+        result = run(["checkupdates"])
+        if result is not None and result.returncode in (0, 2):
+            repo_ok = True
+            if result.returncode == 0:
+                for row in parse_arrow_updates(result.stdout, "repo"):
+                    if row["name"] not in seen:
+                        seen.add(row["name"])
+                        updates.append(row)
+
+    aur_ok = False
+    if hlp:
+        result = run([hlp, "-Qua"])
+        # yay/paru exit 1 when there are no AUR updates, 0 when updates exist.
+        if result is not None and result.returncode in (0, 1):
+            aur_ok = True
+            if result.returncode == 0:
+                for row in parse_arrow_updates(result.stdout, "aur"):
+                    if row["name"] not in seen:
+                        seen.add(row["name"])
+                        updates.append(row)
+
+    updates.sort(key=lambda row: row["name"].lower())
+    print(json.dumps({
+        "available": repo_ok or aur_ok,
+        "manager": "pacman",
+        "helper": hlp,
+        "updates": updates,
+    }))
 
 
 def dnf_userinstalled():
@@ -353,6 +487,13 @@ def main():
             installed()
         else:
             print(json.dumps({"available": False}))
+    elif verb == "updates":
+        if mgr == "dnf":
+            updates_dnf()
+        elif mgr == "pacman":
+            updates_pacman()
+        else:
+            print(json.dumps({"available": False, "updates": []}))
     elif verb == "search" and len(sys.argv) > 2:
         term = " ".join(sys.argv[2:])
         if mgr == "dnf":
@@ -362,7 +503,7 @@ def main():
         else:
             print(json.dumps({"term": term.strip().lower(), "results": [], "aur": "none"}))
     else:
-        print("usage: packages.py installed | search TERM", file=sys.stderr)
+        print("usage: packages.py installed | updates | search TERM", file=sys.stderr)
         sys.exit(2)
 
 

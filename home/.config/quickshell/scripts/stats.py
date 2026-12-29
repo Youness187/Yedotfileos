@@ -164,15 +164,43 @@ def temperature():
     return best
 
 
+def failed_units():
+    """Sorted unique failed systemd units (system and user), capped at 10."""
+    if not shutil.which("systemctl"):
+        return []
+    found = set()
+    for command in (
+        ["systemctl", "--failed", "--no-legend", "--plain"],
+        ["systemctl", "--user", "--failed", "--no-legend", "--plain"],
+    ):
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, timeout=3)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        for line in result.stdout.splitlines():
+            stripped = line.lstrip("●* ").strip()
+            if not stripped:
+                continue
+            unit = stripped.split()[0]
+            if unit:
+                found.add(unit)
+    return sorted(found)[:10]
+
+
 def counters():
     """The raw totals a rate is the difference of, and when they were read."""
     return (time.monotonic(), cpu_times(), network_bytes())
 
 
 def slow_readings():
-    """The parts worth re-reading rarely: what is mounted, how hot it is, and
-    the route out."""
-    return {"disks": disks(), "temperature": temperature(), "route": route()}
+    """The parts worth re-reading rarely: what is mounted, how hot it is, the
+    route out, and any failed systemd units."""
+    return {
+        "disks": disks(),
+        "temperature": temperature(),
+        "route": route(),
+        "failedUnits": failed_units(),
+    }
 
 
 def report(before, after, slow=None):
@@ -213,6 +241,7 @@ def report(before, after, slow=None):
             **slow["route"],
         },
         "temperature": slow["temperature"],
+        "failedUnits": slow["failedUnits"],
         "uptime": int(float(uptime[0])) if uptime else 0,
     }
 

@@ -226,12 +226,65 @@ SettingsSection {
         SettingRow {
             label: Tr.t("Do not disturb")
             reading: NotificationService.doNotDisturb
-                ? Tr.t("Nothing takes the screen")
-                : Tr.t("Everything is shown")
+                ? (NotificationService.dndRemainingMinutes > 0
+                    ? Tr.t("Silenced for %1 min").arg(NotificationService.dndRemainingMinutes)
+                    : Tr.t("Nothing takes the screen"))
+                : (NotificationService.autoSilenced
+                    ? Tr.t("Auto-silenced right now")
+                    : Tr.t("Everything is shown"))
 
             ToggleSwitch {
                 checked: NotificationService.doNotDisturb
                 onToggled: NotificationService.toggleDoNotDisturb()
+            }
+        }
+
+        SettingRow {
+            label: Tr.t("Silence for")
+            reading: NotificationService.dndRemainingMinutes > 0
+                ? Tr.t("%1 min left").arg(NotificationService.dndRemainingMinutes)
+                : Tr.t("Timed focus mode")
+
+            RowLayout {
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        { label: "30m", minutes: 30 },
+                        { label: "1h",  minutes: 60 },
+                        { label: "2h",  minutes: 120 },
+                        { label: "Off", minutes: -1 }
+                    ]
+
+                    PillButton {
+                        required property var modelData
+                        text: Tr.t(modelData.label)
+                        implicitHeight: 28
+                        active: modelData.minutes < 0
+                            ? !NotificationService.doNotDisturb
+                            : (NotificationService.dndRemainingMinutes > 0
+                                && Math.abs(NotificationService.dndRemainingMinutes - modelData.minutes) <= 1)
+                        onClicked: NotificationService.silenceFor(modelData.minutes)
+                    }
+                }
+            }
+        }
+
+        SettingRow {
+            label: Tr.t("Auto-silence in fullscreen")
+
+            ToggleSwitch {
+                checked: SettingsService.dndOnFullscreen
+                onToggled: checked => SettingsService.set("dndOnFullscreen", checked)
+            }
+        }
+
+        SettingRow {
+            label: Tr.t("Auto-silence while screen sharing")
+
+            ToggleSwitch {
+                checked: SettingsService.dndOnScreenShare
+                onToggled: checked => SettingsService.set("dndOnScreenShare", checked)
             }
         }
 

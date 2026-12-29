@@ -41,6 +41,7 @@ Singleton {
     property var entries: []
 
     readonly property int count: root.entries.length
+    readonly property int pinnedCount: root.entries.filter(entry => entry.pinned).length
 
     function normalise(list: var): var {
         const rows = []
@@ -56,7 +57,8 @@ Singleton {
                 file: kept.file,
                 preview: kept.preview ?? "",
                 bytes: kept.bytes ?? 0,
-                copied: kept.copied ?? 0
+                copied: kept.copied ?? 0,
+                pinned: kept.pinned === true
             })
         }
         return rows
@@ -177,30 +179,42 @@ Singleton {
         root.run(["restore", key])
     }
 
+    function copyPlain(key: string): void {
+        root.run(["restore", key, "--plain"])
+    }
+
+    function pin(key: string): void {
+        root.run(["pin", key])
+    }
+
     function forget(key: string): void {
         root.run(["forget", key])
     }
 
-    // Clears both the history and the current selection.
-    function wipe(): void {
-        root.run(["wipe"])
+    // Clears unpinned entries by default, or all entries and the live
+    // selection when `all` is true.
+    function wipe(all = false): void {
+        root.run(all ? ["wipe", "--all"] : ["wipe"])
     }
 
     // ── SEARCH ──────────────────────────────────────────────────────────────
     //
-    // Newest first, no ranking. Only the preview is matched; reading every
-    // payload file per keystroke isn't worth it.
+    // Pinned matches first, then unpinned matches, newest first within each
+    // group. Only the preview is matched; reading every payload file per
+    // keystroke isn't worth it.
     function search(term: string, limit: int): var {
-        const found = []
+        const pinned = []
+        const rest = []
         const wanted = (term ?? "").toLowerCase()
         for (const entry of root.entries) {
-            if (found.length >= limit)
-                break
             if (wanted !== "" && !entry.preview.toLowerCase().includes(wanted))
                 continue
-            found.push(entry)
+            if (entry.pinned)
+                pinned.push(entry)
+            else
+                rest.push(entry)
         }
-        return found
+        return pinned.concat(rest).slice(0, limit)
     }
 
     // ── FORMATTING ──────────────────────────────────────────────────────────

@@ -125,6 +125,18 @@ QtObject {
                 accent: "#e63946", accentHover: "#ff4d6d", accentText: "#ffffff",
                 red: "#e63946", green: "#52b788", yellow: "#ee9b00", blue: "#a2d2ff"
             }
+        },
+        {
+            id: "high_contrast",
+            name: "High Contrast",
+            badge: "Accessible",
+            swatches: ["#ffd60a", "#40c8ff", "#30d158", "#ffffff"],
+            colors: {
+                background: "#000000", surface: "#0a0a0a", surfaceHover: "#1a1a1a",
+                border: "#ffffff", text: "#ffffff", textMuted: "#d4d4dc",
+                accent: "#ffd60a", accentHover: "#ffe047", accentText: "#000000",
+                red: "#ff453a", green: "#30d158", yellow: "#ffd60a", blue: "#40c8ff"
+            }
         }
     ]
 

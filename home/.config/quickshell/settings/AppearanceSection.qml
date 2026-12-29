@@ -76,6 +76,52 @@ SettingsSection {
             }
         }
 
+        SettingGroup {
+            title: Tr.t("Auto-rotate")
+            note: Tr.t("Cycles through your wallpapers on a schedule.")
+
+            SettingRow {
+                label: Tr.t("Interval")
+
+                SegmentedControl {
+                    options: [
+                        { id: "0",    label: Tr.t("Off") },
+                        { id: "15",   label: "15m" },
+                        { id: "30",   label: "30m" },
+                        { id: "60",   label: "1h" },
+                        { id: "180",  label: "3h" },
+                        { id: "1440", label: Tr.t("Daily") }
+                    ]
+                    current: String(SettingsService.wallpaperRotateMinutes || 0)
+                    onSelected: id => SettingsService.set("wallpaperRotateMinutes", Number(id))
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Favourites only")
+                locked: SettingsService.wallpaperRotateMinutes === 0
+                reason: Tr.t("Turn on auto-rotate first")
+
+                ToggleSwitch {
+                    checked: SettingsService.wallpaperRotateFavourites
+                    onToggled: checked => SettingsService.set("wallpaperRotateFavourites", checked)
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Advance now")
+                reading: Tr.t("Pick another wallpaper immediately")
+
+                PillButton {
+                    text: Tr.t("Next now")
+                    icon: "󰒝"
+                    enabled: WallpaperService.wallpapers.length > 1
+                    implicitHeight: 30
+                    onClicked: WallpaperService.rotateNow()
+                }
+            }
+        }
+
         // Each tile loops its awww transition in miniature.
         SettingGroup {
             title: Tr.t("Transition")
@@ -192,6 +238,23 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: root.spacing
         visible: root.tab === "type"
+
+        SettingGroup {
+            title: Tr.t("Scale")
+            note: Tr.t("Adjusts interface text size across the shell.")
+
+            SettingSlider {
+                label: Tr.t("Text size")
+                value: SettingsService.uiScale
+                from: 85
+                to: 130
+                stepSize: 5
+                unit: "%"
+                reading: `${SettingsService.uiScale}%`
+                onMoved: value => SettingsService.set(
+                    "uiScale", Math.round(value / 5) * 5)
+            }
+        }
 
         SettingGroup {
             title: Tr.t("Interface")

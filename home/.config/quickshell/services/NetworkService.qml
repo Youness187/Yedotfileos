@@ -133,9 +133,11 @@ Singleton {
     // ── SCANNING AND CONNECTING ─────────────────────────────────────────────
 
     property var networks: []
+    property var vpns: []
     property bool scanning: false
     property string busySsid: ""
     property string busyWired: ""
+    property string busyVpn: ""
 
     readonly property string script: Quickshell.shellPath("scripts/network.py")
 
@@ -260,5 +262,53 @@ Singleton {
     function setWifi(on: bool): void {
         root.radioToggle.command = ["nmcli", "radio", "wifi", on ? "on" : "off"]
         root.radioToggle.running = true
+    }
+
+    // ── VPN AND IP ──────────────────────────────────────────────────────────
+
+    readonly property Process vpnListProcess: Process {
+        command: [root.script, "vpns"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text || text.trim() === "")
+                    return
+                try {
+                    const list = JSON.parse(text)
+                    if (Array.isArray(list))
+                        root.vpns = list
+                } catch (error) {
+                    console.warn("Cannot parse VPN list:", error)
+                }
+            }
+        }
+    }
+
+    readonly property Process vpnActionProcess: Process {
+        onExited: {
+            root.busyVpn = ""
+            root.refreshVpns()
+            root.refresh()
+        }
+    }
+
+    function refreshVpns(): void {
+        if (!root.vpnListProcess.running)
+            root.vpnListProcess.running = true
+    }
+
+    function toggleVpn(vpn: var): void {
+        if (!vpn || !vpn.name || root.busyVpn !== "")
+            return
+        root.busyVpn = vpn.name
+        root.vpnActionProcess.command = [root.script, vpn.active ? "vpn-down" : "vpn-up", vpn.name]
+        root.vpnActionProcess.running = true
+    }
+
+    function copyIp(): void {
+        const address = StatsService.networkAddress
+        if (!address)
+            return
+        Quickshell.execDetached(["wl-copy", "--", address])
+        OsdService.requested("󰆏", Tr.t("Copied %1").arg(address), -1)
     }
 }

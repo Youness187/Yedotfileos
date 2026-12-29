@@ -414,9 +414,9 @@ Singleton {
         }
         root.expireLater(notification)
 
-        // Critical notifications ignore do-not-disturb.
+        // Critical notifications ignore do-not-disturb and auto-focus.
         const isCritical = notification.urgency === NotificationUrgency.Critical
-        if (rule === "silent" || (root.doNotDisturb && !isCritical))
+        if (rule === "silent" || (root.silenced && !isCritical))
             return
 
         // Newest wins, except over a critical one. The newcomer is still
@@ -442,6 +442,43 @@ Singleton {
 
     function clearHistory(): void {
         root.keep([], true)
+    }
+
+    function clearApp(appName: string): void {
+        const target = appName ?? ""
+        root.keep(root.history.filter(other => (other.appName ?? "") !== target), true)
+        if (root.current && (root.current.appName ?? "") === target)
+            root.dismiss()
+    }
+
+    function copyEntry(entry: var): void {
+        if (!entry)
+            return
+        const parts = []
+        if ((entry.summary ?? "") !== "")
+            parts.push(String(entry.summary))
+        if ((entry.body ?? "") !== "")
+            parts.push(String(entry.body))
+        const text = parts.join("\n")
+        if (text === "")
+            return
+        Quickshell.execDetached(["wl-copy", "--", text])
+        OsdService.requested("󰆏", Tr.t("Copied notification"), -1)
+    }
+
+    function relativeTime(ms: real): string {
+        if (!ms || ms <= 0)
+            return ""
+        const seconds = Math.max(0, Math.floor((Date.now() - ms) / 1000))
+        if (seconds < 60)
+            return Tr.t("now")
+        const minutes = Math.floor(seconds / 60)
+        if (minutes < 60)
+            return `${minutes}m`
+        const hours = Math.floor(minutes / 60)
+        if (hours < 24)
+            return `${hours}h`
+        return `${Math.floor(hours / 24)}d`
     }
 
     function remove(entry: var): void {
@@ -499,8 +536,64 @@ Singleton {
     // recorded while it is on; they just do not take the island.
     readonly property bool doNotDisturb: SettingsService.doNotDisturb
 
+    property real dndUntil: 0
+    property int dndRemainingMinutes: 0
+
+    readonly property bool autoSilenced:
+        (SettingsService.dndOnFullscreen && HyprlandService.hasFullscreen)
+        || (SettingsService.dndOnScreenShare && PrivacyService.sharing)
+        || SettingsService.gameMode
+
+    readonly property bool silenced: root.doNotDisturb || root.autoSilenced
+
+    readonly property Timer dndClock: Timer {
+        interval: 30000
+        repeat: true
+        running: root.dndUntil > 0
+        onTriggered: root.syncDndClock()
+    }
+
+    function syncDndClock(): void {
+        if (root.dndUntil <= 0) {
+            root.dndRemainingMinutes = 0
+            return
+        }
+        const remaining = Math.ceil((root.dndUntil - Date.now()) / 60000)
+        if (remaining <= 0) {
+            root.dndUntil = 0
+            root.dndRemainingMinutes = 0
+            SettingsService.set("doNotDisturb", false)
+            return
+        }
+        root.dndRemainingMinutes = remaining
+    }
+
+    // `< 0` disables and clears the timer, `0` silences indefinitely, `> 0`
+    // silences for that many minutes.
+    function silenceFor(minutes: int): void {
+        if (minutes < 0) {
+            root.dndUntil = 0
+            root.dndRemainingMinutes = 0
+            SettingsService.set("doNotDisturb", false)
+            return
+        }
+        if (minutes === 0) {
+            root.dndUntil = 0
+            root.dndRemainingMinutes = 0
+        } else {
+            root.dndUntil = Date.now() + minutes * 60000
+            root.dndRemainingMinutes = minutes
+        }
+        SettingsService.set("doNotDisturb", true)
+        root.dismiss()
+    }
+
     function toggleDoNotDisturb(): void {
         const silence = !root.doNotDisturb
+        if (!silence) {
+            root.dndUntil = 0
+            root.dndRemainingMinutes = 0
+        }
         SettingsService.set("doNotDisturb", silence)
         if (silence)
             root.dismiss()

@@ -13,6 +13,7 @@ import QtQuick.Layouts
 import Quickshell
 import "../../theme"
 import "../../services"
+import "../../components"
 
 // Opened from the record tile, whose press starts or stops a take: here the
 // four newest takes, a click playing one, and the folder they are kept in.
@@ -36,6 +37,33 @@ ColumnLayout {
     }
 
     DetailSection {
+        visible: RecorderService.showsAudioSection
+        title: Tr.t("Audio")
+
+        Item {
+            width: parent.width
+            height: Theme.detailRow
+
+            SegmentedControl {
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                anchors.topMargin: 4
+                anchors.bottomMargin: 4
+                stretch: true
+                options: [
+                    { id: "off", label: Tr.t("Off") }
+                ].concat(RecorderService.canAudio
+                    ? [{ id: "system", label: Tr.t("System") }] : [])
+                 .concat(RecorderService.canMic
+                    ? [{ id: "mic", label: Tr.t("Mic") }] : [])
+                current: RecorderService.audioMode
+                onSelected: id => RecorderService.setAudioMode(id)
+            }
+        }
+    }
+
+    DetailSection {
         title: Tr.t("Recent")
 
         Text {
@@ -56,6 +84,7 @@ ColumnLayout {
             TakeRow {
                 required property int index
 
+                isTake: true
                 glyph: "󰕧"
                 // `get` notifies nothing; the count does, when a take lands.
                 readonly property int landed: RecorderService.takes.count
@@ -65,6 +94,8 @@ ColumnLayout {
                     RecorderService.openTake(index)
                     root.done()
                 }
+                onExportGif: RecorderService.exportGif(index)
+                onDeleteTake: RecorderService.deleteTake(index)
             }
         }
 
@@ -88,8 +119,11 @@ ColumnLayout {
         property string glyph: ""
         property string text: ""
         property string aside: ""
+        property bool isTake: false
 
         signal picked()
+        signal exportGif()
+        signal deleteTake()
 
         width: parent ? parent.width : 0
         height: Theme.detailRow
@@ -122,6 +156,7 @@ ColumnLayout {
             anchors.right: parent.right
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
+            visible: !row.isTake || !pick.containsMouse
             text: row.aside
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSizeLabel
@@ -135,6 +170,53 @@ ColumnLayout {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: row.picked()
+        }
+
+        RowLayout {
+            anchors.right: parent.right
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            visible: row.isTake && pick.containsMouse
+            z: 2
+            spacing: 4
+
+            Rectangle {
+                visible: RecorderService.canGif
+                implicitWidth: gifText.implicitWidth + 12
+                implicitHeight: 22
+                radius: Theme.radiusSmall
+                color: gifMouse.containsMouse ? Theme.accent : Theme.surfaceIn(QsWindow.window)
+                border.color: Theme.borderIn(QsWindow.window)
+                border.width: 1
+                opacity: RecorderService.exportingGif ? 0.5 : 1
+
+                Text {
+                    id: gifText
+                    anchors.centerIn: parent
+                    text: "GIF"
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontSizeLabel
+                    font.weight: Font.DemiBold
+                    color: gifMouse.containsMouse ? Theme.accentText : Theme.text
+                }
+
+                MouseArea {
+                    id: gifMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    enabled: !RecorderService.exportingGif
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: row.exportGif()
+                }
+            }
+
+            IconButton {
+                implicitWidth: 24
+                implicitHeight: 24
+                icon: "󰆴"
+                iconSize: 12
+                onClicked: row.deleteTake()
+            }
         }
     }
 }
