@@ -60,7 +60,7 @@ Item {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: SettingsService.clockShowsDate
-                    text: Tr.date(clock.date, "ddd d MMM")
+                    text: Tr.date(clock.date, SettingsService.clockDateFormat || "ddd d MMM")
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSmall
                     color: Theme.textMuted

@@ -9,6 +9,7 @@
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
 import "../theme"
 import "../services"
@@ -25,6 +26,53 @@ SettingsSection {
     signal panelRequested(string panel)
 
     Component.onCompleted: FontService.load()
+
+    readonly property var accentChips: [
+        { hex: "",        label: Tr.t("Follow palette") },
+        { hex: "#0a84ff", label: "#0a84ff" },
+        { hex: "#6366f1", label: "#6366f1" },
+        { hex: "#a855f7", label: "#a855f7" },
+        { hex: "#ec4899", label: "#ec4899" },
+        { hex: "#f43f5e", label: "#f43f5e" },
+        { hex: "#f97316", label: "#f97316" },
+        { hex: "#eab308", label: "#eab308" },
+        { hex: "#22c55e", label: "#22c55e" },
+        { hex: "#14b8a6", label: "#14b8a6" },
+        { hex: "#38bdf8", label: "#38bdf8" },
+        { hex: "#ffffff", label: "#ffffff" }
+    ]
+
+    readonly property string accentInputText: accentInput.text.trim()
+    readonly property var accentInputParsed: {
+        const raw = root.accentInputText
+        return Theme.accentHexFor(raw.startsWith("#") ? raw : (raw.length === 6 ? `#${raw}` : raw))
+    }
+    readonly property bool accentInputInvalid: root.accentInputText !== "" && root.accentInputParsed === null
+    readonly property color accentPreviewColor: root.accentInputParsed
+        ? root.accentInputParsed.accent : Theme.paletteAccent
+
+    function applyAccentDraft(): void {
+        const raw = accentInput.text.trim()
+        if (raw === "") {
+            SettingsService.set("customAccent", "")
+            return
+        }
+        const normalized = raw.startsWith("#") ? raw : (raw.length === 6 ? `#${raw}` : raw)
+        const parsed = Theme.accentHexFor(normalized)
+        if (parsed) {
+            accentInput.text = parsed.accent
+            SettingsService.set("customAccent", parsed.accent)
+        }
+    }
+
+    Connections {
+        target: SettingsService
+        function onCustomAccentChanged(): void {
+            if (!accentInput.activeFocus
+                    || accentInput.text.trim().toLowerCase() !== SettingsService.customAccent.toLowerCase())
+                accentInput.text = SettingsService.customAccent
+        }
+    }
 
     // The names `theme_manager.py` takes in `themeTargets`.
     readonly property var themeApplications: [
@@ -54,12 +102,10 @@ SettingsSection {
         spacing: root.spacing
         visible: root.tab === "wallpaper"
 
-        // Theme and wallpaper are chosen in the island's appearance panel;
-        // this row only opens it.
         SettingGroup {
             title: Tr.t("Theme")
-            note: Tr.t("The palette follows the wallpaper, and both are chosen in the island.")
-            hint: Tr.t("This opens the island's appearance panel, where wallpapers and palettes are chosen together.")
+            note: Tr.t("The palette follows the wallpaper, or pick a curated palette below.")
+            hint: Tr.t("Open launches the island's appearance panel, where wallpapers and palettes are chosen together.")
 
             SettingRow {
                 label: Tr.t("Theme and wallpaper")
@@ -72,6 +118,258 @@ SettingsSection {
                     implicitWidth: 92
                     implicitHeight: 30
                     onClicked: root.panelRequested("appearance")
+                }
+            }
+
+            SettingBlock {
+                Flow {
+                    id: paletteFlow
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Repeater {
+                        model: ThemeService.availableThemes
+
+                        Rectangle {
+                            id: paletteTile
+
+                            required property var modelData
+                            readonly property bool active:
+                                ThemeService.activeId === paletteTile.modelData.id
+
+                            width: Math.max(150, Math.floor((paletteFlow.width - 24) / 4))
+                            height: 46
+                            radius: Theme.radiusSmall
+                            color: paletteTile.active
+                                ? Theme.surfaceHoverIn(QsWindow.window)
+                                : (paletteMouse.containsMouse
+                                    ? Theme.surfaceHoverIn(QsWindow.window)
+                                    : Theme.island)
+                            border.color: paletteTile.active ? Theme.accent
+                                : (paletteMouse.containsMouse
+                                    ? Theme.accent : Theme.borderIn(QsWindow.window))
+                            border.width: paletteTile.active ? 2 : 1
+
+                            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 8
+
+                                ColorSwatch {
+                                    swatchSize: 10
+                                    swatchRadius: 2
+                                    colors: paletteTile.modelData.adaptive
+                                        ? ThemeService.adaptiveSwatches
+                                        : (paletteTile.modelData.swatches ?? [])
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: Tr.t(paletteTile.modelData.name)
+                                    elide: Text.ElideRight
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.weight: paletteTile.active ? Font.DemiBold : Font.Normal
+                                    color: paletteTile.active ? Theme.accent : Theme.text
+                                }
+                            }
+
+                            MouseArea {
+                                id: paletteMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ThemeService.setTheme(paletteTile.modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingGroup {
+            title: Tr.t("Custom accent colour")
+            note: Tr.t("Override the active palette's accent across the shell and terminal.")
+            hint: Tr.t("Pick a swatch or enter a 6-digit hex colour (#RRGGBB). Reset follows the active palette again.")
+
+            SettingBlock {
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Repeater {
+                        model: root.accentChips
+
+                        Rectangle {
+                            id: accentChip
+
+                            required property var modelData
+                            readonly property bool isFollow: accentChip.modelData.hex === ""
+                            readonly property bool selected:
+                                SettingsService.customAccent.toLowerCase() === accentChip.modelData.hex
+
+                            width: accentChip.isFollow ? followLabel.implicitWidth + 38 : 28
+                            height: 28
+                            radius: Theme.radiusPill
+                            color: accentChip.isFollow
+                                ? (accentChip.selected
+                                    ? Theme.surfaceHoverIn(QsWindow.window) : Theme.island)
+                                : accentChip.modelData.hex
+                            border.color: accentChip.selected ? Theme.accent
+                                : (accentChipMouse.containsMouse
+                                    ? Theme.text : Theme.borderIn(QsWindow.window))
+                            border.width: accentChip.selected ? 2 : 1
+
+                            Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                            Row {
+                                visible: accentChip.isFollow
+                                anchors.centerIn: parent
+                                spacing: 6
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 12
+                                    height: 12
+                                    radius: 6
+                                    color: Theme.paletteAccent
+                                    border.color: Theme.hairline
+                                    border.width: 1
+                                }
+
+                                Text {
+                                    id: followLabel
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: accentChip.modelData.label
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.weight: accentChip.selected ? Font.DemiBold : Font.Normal
+                                    color: accentChip.selected ? Theme.accent : Theme.text
+                                }
+                            }
+
+                            MouseArea {
+                                id: accentChipMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    SettingsService.set("customAccent", accentChip.modelData.hex)
+                                    accentInput.text = accentChip.modelData.hex
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Hex override")
+                alarm: root.accentInputInvalid
+                reading: root.accentInputInvalid
+                    ? Tr.t("Use #RRGGBB format")
+                    : (SettingsService.customAccent !== ""
+                        ? SettingsService.customAccent.toUpperCase()
+                        : Tr.t("Following palette"))
+
+                RowLayout {
+                    spacing: 8
+
+                    Rectangle {
+                        Layout.preferredWidth: 22
+                        Layout.preferredHeight: 22
+                        radius: 11
+                        color: root.accentPreviewColor
+                        border.color: Theme.borderIn(QsWindow.window)
+                        border.width: 1
+
+                        Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                    }
+
+                    Rectangle {
+                        implicitWidth: 96
+                        implicitHeight: 28
+                        radius: Theme.radiusSmall
+                        color: Theme.island
+                        border.color: root.accentInputInvalid ? Theme.indicatorBad
+                            : (accentInput.activeFocus ? Theme.accent : Theme.borderIn(QsWindow.window))
+                        border.width: 1
+
+                        Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                        TextInput {
+                            id: accentInput
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            verticalAlignment: TextInput.AlignVCenter
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: Theme.text
+                            selectByMouse: true
+                            selectionColor: Theme.accent
+                            selectedTextColor: Theme.accentText
+                            clip: true
+                            text: SettingsService.customAccent
+
+                            onTextEdited: {
+                                const parsed = Theme.accentHexFor(accentInput.text.trim())
+                                if (parsed)
+                                    SettingsService.set("customAccent", parsed.accent)
+                            }
+
+                            onAccepted: root.applyAccentDraft()
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: accentInput.text === ""
+                                text: "#0a84ff"
+                                font: accentInput.font
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+
+                    PillButton {
+                        text: Tr.t("Apply")
+                        implicitHeight: 28
+                        enabled: root.accentInputParsed !== null
+                            && root.accentInputParsed.accent !== SettingsService.customAccent.toLowerCase()
+                        onClicked: root.applyAccentDraft()
+                    }
+
+                    PillButton {
+                        text: Tr.t("Reset")
+                        icon: "󰜉"
+                        implicitHeight: 28
+                        enabled: SettingsService.customAccent !== ""
+                        onClicked: {
+                            accentInput.text = ""
+                            SettingsService.set("customAccent", "")
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingGroup {
+            title: Tr.t("Corners")
+            note: Tr.t("Corner roundness for capsules, cards, widgets and the dock.")
+
+            SettingRow {
+                label: Tr.t("Shell roundness")
+
+                SegmentedControl {
+                    options: SettingsService.uiRadii.map(entry => ({
+                        id: entry.id,
+                        label: Tr.t(entry.label)
+                    }))
+                    current: SettingsService.uiRadius
+                    onSelected: id => SettingsService.set("uiRadius", id)
                 }
             }
         }
@@ -105,6 +403,21 @@ SettingsSection {
                 ToggleSwitch {
                     checked: SettingsService.wallpaperRotateFavourites
                     onToggled: checked => SettingsService.set("wallpaperRotateFavourites", checked)
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Collection")
+                reading: Tr.t("%1 wallpapers · %2 favourites")
+                    .arg(WallpaperService.wallpapers.length)
+                    .arg(WallpaperService.favourites.length)
+
+                PillButton {
+                    text: WallpaperService.scanning ? Tr.t("Scanning…") : Tr.t("Rescan")
+                    icon: "󰑐"
+                    enabled: !WallpaperService.scanning
+                    implicitHeight: 30
+                    onClicked: WallpaperService.scan()
                 }
             }
 
@@ -355,6 +668,36 @@ SettingsSection {
                             preset: shellTile.modelData
                         }
                     }
+                }
+            }
+
+            SettingSlider {
+                label: Tr.t("Animation speed")
+                value: SettingsService.motionScale
+                from: 0
+                to: 200
+                stepSize: 10
+                unit: "%"
+                reading: SettingsService.motionScale === 0
+                    ? Tr.t("Off") : `${SettingsService.motionScale}%`
+                locked: SettingsService.gameMode
+                reason: Tr.t("Turn off game mode first")
+                onMoved: value => SettingsService.set(
+                    "motionScale", Math.round(value / 10) * 10)
+            }
+
+            SettingRow {
+                label: Tr.t("Easing curve")
+                locked: SettingsService.gameMode
+                reason: Tr.t("Turn off game mode first")
+
+                SegmentedControl {
+                    options: Theme.easingCurves.map(entry => ({
+                        id: entry.id,
+                        label: Tr.t(entry.label)
+                    }))
+                    current: SettingsService.motionCurve
+                    onSelected: id => SettingsService.set("motionCurve", id)
                 }
             }
         }

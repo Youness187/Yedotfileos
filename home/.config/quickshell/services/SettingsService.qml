@@ -27,8 +27,13 @@ Singleton {
     readonly property alias clockFormat: config.clockFormat
     readonly property alias clockShowsDate: config.clockShowsDate
     readonly property alias clockShowsSeconds: config.clockShowsSeconds
+    readonly property alias clockDateFormat: config.clockDateFormat
+    readonly property alias customAccent: config.customAccent
+    readonly property alias uiRadius: config.uiRadius
     readonly property alias barHeight: config.barHeight
     readonly property alias barMargin: config.barMargin
+    readonly property alias barOpacity: config.barOpacity
+    readonly property alias barAccentBorder: config.barAccentBorder
     readonly property alias islandAttached: config.islandAttached
     readonly property alias barSideMargin: config.barSideMargin
     readonly property alias barStyle: config.barStyle
@@ -63,6 +68,8 @@ Singleton {
     readonly property alias dockAlignment: config.dockAlignment
     readonly property alias dockIconSize: config.dockIconSize
     readonly property alias dockMagnify: config.dockMagnify
+    readonly property alias dockMagnifyScale: config.dockMagnifyScale
+    readonly property alias dockMargin: config.dockMargin
     readonly property alias dockOpacity: config.dockOpacity
     readonly property alias dockGround: config.dockGround
     readonly property alias terminalGround: config.terminalGround
@@ -188,6 +195,19 @@ Singleton {
     readonly property var clockFormats: [
         { id: "HH:mm", label: "24-hour", sample: "17:04" },
         { id: "hh:mm AP", label: "12-hour", sample: "05:04 PM" }
+    ]
+
+    readonly property var clockDateFormats: [
+        { id: "ddd d MMM", label: "Short" },
+        { id: "ddd, MMM d", label: "US" },
+        { id: "dd/MM", label: "Numeric" },
+        { id: "yyyy-MM-dd", label: "ISO" }
+    ]
+
+    readonly property var uiRadii: [
+        { id: "sharp", label: "Sharp" },
+        { id: "default", label: "Default" },
+        { id: "soft", label: "Soft" }
     ]
 
     // ── BAR LAYOUT ──────────────────────────────────────────────────────────
@@ -551,11 +571,24 @@ Singleton {
         property string clockFormat: "HH:mm"
         property bool clockShowsDate: false
         property bool clockShowsSeconds: false
+        property string clockDateFormat: "ddd d MMM"
+
+        // Empty follows the active palette; #rrggbb overrides its accent.
+        property string customAccent: ""
+
+        // Corner roundness preset: "sharp", "default" or "soft".
+        property string uiRadius: "default"
 
         // Capsule height and distance from the top edge. Every other bar
         // metric derives from `barHeight`.
         property int barHeight: 32
         property int barMargin: 16
+
+        // Bar and island background opacity in percent (35..100).
+        property int barOpacity: 100
+
+        // Tint the bar and island rim with the active accent colour.
+        property bool barAccentBorder: false
 
         // A notch flush with the top edge instead of a floating capsule.
         property bool islandAttached: false
@@ -891,6 +924,10 @@ Singleton {
 
         // The icons swell under the pointer and the neighbours make room.
         property bool dockMagnify: true
+        property int dockMagnifyScale: 170
+
+        // Gap between the dock and the screen edge in pixels (0..36).
+        property int dockMargin: 18
 
         // Percent; the compositor blurs behind the layer.
         property int dockOpacity: 100
