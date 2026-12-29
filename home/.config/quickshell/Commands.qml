@@ -99,6 +99,8 @@ Scope {
                 silenced: NotificationService.silenced,
                 autoSilenced: NotificationService.autoSilenced,
                 nightLight: SunsetService.on,
+                bluetooth: BluetoothService.enabled,
+                customAccent: SettingsService.customAccent,
                 volume: AudioService.volume,
                 muted: AudioService.muted,
                 brightness: BrightnessService.percent
@@ -534,6 +536,93 @@ Scope {
                 return root.fail(`not a palette: "${id}" (yedotfileos theme list)`)
             ThemeService.setTheme(id)
             return root.ok({ palette: id })
+        }
+
+        function accent(hex: string): string {
+            const raw = (hex || "").trim()
+            const lower = raw.toLowerCase()
+            if (lower === "" || lower === "palette" || lower === "auto" || lower === "reset") {
+                SettingsService.set("customAccent", "")
+                return root.ok({ customAccent: "" })
+            }
+            if (!/^#[0-9a-fA-F]{6}$/.test(raw))
+                return root.fail(`not a hex colour: "${hex}" (try #rrggbb, palette, or auto)`)
+            const normalized = lower
+            SettingsService.set("customAccent", normalized)
+            return root.ok({ customAccent: normalized })
+        }
+    }
+
+    // ── BLUETOOTH ───────────────────────────────────────────────────────────
+
+    IpcHandler {
+        target: "bluetooth"
+
+        function status(): string {
+            return root.ok({
+                available: BluetoothService.available,
+                adapterName: BluetoothService.adapterName,
+                enabled: BluetoothService.enabled,
+                discoverable: BluetoothService.discoverable,
+                discovering: BluetoothService.discovering,
+                softBlocked: BluetoothService.softBlocked,
+                hardBlocked: BluetoothService.hardBlocked,
+                usingFallback: BluetoothService.usingFallback,
+                connected: BluetoothService.connectedDevices.map(device => ({
+                    name: device.name,
+                    address: device.address,
+                    batteryAvailable: device.batteryAvailable === true,
+                    battery: device.batteryAvailable === true ? device.battery : null
+                })),
+                error: BluetoothService.lastError
+            })
+        }
+
+        function power(word: string): string {
+            const on = root.switched(word, BluetoothService.enabled)
+            if (on === null)
+                return root.fail("on, off or toggle")
+            if (!BluetoothService.available && !BluetoothService.softBlocked)
+                return root.fail("no Bluetooth adapter detected")
+            if (on && BluetoothService.hardBlocked)
+                return root.fail("Bluetooth is disabled by a hardware switch")
+            BluetoothService.setPower(on)
+            return root.ok({ enabled: on, asked: on ? "on" : "off" })
+        }
+
+        function discoverable(word: string): string {
+            const on = root.switched(word, BluetoothService.discoverable)
+            if (on === null)
+                return root.fail("on, off or toggle")
+            if (!BluetoothService.enabled)
+                return root.fail("turn Bluetooth on first")
+            BluetoothService.setDiscoverable(on)
+            return root.ok({ discoverable: on, asked: on ? "on" : "off" })
+        }
+
+        function scan(): string {
+            if (!BluetoothService.enabled)
+                return root.fail("turn Bluetooth on first")
+            BluetoothService.scan()
+            return root.ok({ scanning: true })
+        }
+
+        function connect(address: string): string {
+            const device = BluetoothService.findDevice((address || "").trim())
+            if (!device)
+                return root.fail(`no device "${address}"`)
+            if (device.connected)
+                return root.ok({ address: device.address, connected: true })
+            BluetoothService.connectDevice(device)
+            return root.ok({ address: device.address, asked: device.paired ? "connect" : "pair" })
+        }
+
+        function disconnect(address: string): string {
+            const device = BluetoothService.findDevice((address || "").trim())
+            if (!device)
+                return root.fail(`no device "${address}"`)
+            BluetoothService.disconnectDevice(device)
+            return root.ok({ address: device.address, asked: "disconnect" })
         }
     }
 

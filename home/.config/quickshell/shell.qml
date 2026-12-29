@@ -69,6 +69,8 @@ ShellRoot {
         // Probes the monitor source, so the first take is not silent, and
         // picks up a take left running by a previous shell.
         void RecorderService.available
+        // Probes Bluetooth hardware/BlueZ immediately so the bar chip appears at boot.
+        void BluetoothService.available
         // Restores the night light.
         void SunsetService.available
         // Arms the idle monitors.
