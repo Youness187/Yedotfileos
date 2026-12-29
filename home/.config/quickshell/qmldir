@@ -23,7 +23,6 @@ singleton NotificationService 1.0 services/NotificationService.qml
 singleton LockService        1.0 services/LockService.qml
 singleton OskService         1.0 services/OskService.qml
 singleton WeatherService     1.0 services/WeatherService.qml
-singleton MarketsService     1.0 services/MarketsService.qml
 singleton SessionService     1.0 services/SessionService.qml
 singleton NetworkService     1.0 services/NetworkService.qml
 singleton FontService        1.0 services/FontService.qml
@@ -34,8 +33,6 @@ singleton CavaService        1.0 services/CavaService.qml
 singleton CompositorService  1.0 services/CompositorService.qml
 singleton BluetoothService   1.0 services/BluetoothService.qml
 singleton DeviceService      1.0 services/DeviceService.qml
-singleton ClaudeService      1.0 services/ClaudeService.qml
-singleton CodexService       1.0 services/CodexService.qml
 singleton ModuleService      1.0 services/ModuleService.qml
 singleton ShortcutService    1.0 services/ShortcutService.qml
 singleton AccountService     1.0 services/AccountService.qml
@@ -60,7 +57,6 @@ singleton TrayService        1.0 services/TrayService.qml
 singleton PrivacyService     1.0 services/PrivacyService.qml
 singleton SunsetService      1.0 services/SunsetService.qml
 singleton IdleService        1.0 services/IdleService.qml
-singleton GithubService      1.0 services/GithubService.qml
 singleton PackagesService    1.0 services/PackagesService.qml
 singleton ProfileService     1.0 services/ProfileService.qml
 
@@ -73,7 +69,6 @@ SegmentedControl 1.0 components/SegmentedControl.qml
 SettingRow       1.0 components/SettingRow.qml
 RingIndicator    1.0 components/RingIndicator.qml
 WeatherArt       1.0 components/WeatherArt.qml
-ContributionGrid 1.0 components/ContributionGrid.qml
 Sparkline        1.0 components/Sparkline.qml
 UsageBars        1.0 components/UsageBars.qml
 UsageRing        1.0 components/UsageRing.qml
@@ -83,8 +78,6 @@ Spectrum         1.0 components/Spectrum.qml
 CoverArt         1.0 components/CoverArt.qml
 NotchFillet      1.0 components/NotchFillet.qml
 NotchOutline     1.0 components/NotchOutline.qml
-ClaudeMark       1.0 components/ClaudeMark.qml
-CodexMark        1.0 components/CodexMark.qml
 PaletteBoard     1.0 components/PaletteBoard.qml
 UsageBar         1.0 components/UsageBar.qml
 Figure           1.0 components/Figure.qml
@@ -152,8 +145,6 @@ Module           1.0 bar/modules/Module.qml
 ClockModule      1.0 bar/modules/ClockModule.qml
 MediaModule      1.0 bar/modules/MediaModule.qml
 TimerModule      1.0 bar/modules/TimerModule.qml
-ClaudeModule     1.0 bar/modules/ClaudeModule.qml
-CodexModule      1.0 bar/modules/CodexModule.qml
 BatteryModule    1.0 bar/modules/BatteryModule.qml
 VolumeModule     1.0 bar/modules/VolumeModule.qml
 BrightnessModule 1.0 bar/modules/BrightnessModule.qml
@@ -163,7 +154,6 @@ KeyboardModule   1.0 bar/modules/KeyboardModule.qml
 BluetoothModule  1.0 bar/modules/BluetoothModule.qml
 DevicesModule    1.0 bar/modules/DevicesModule.qml
 WeatherModule    1.0 bar/modules/WeatherModule.qml
-MarketsModule    1.0 bar/modules/MarketsModule.qml
 ScreenTimeModule 1.0 bar/modules/ScreenTimeModule.qml
 StatsModule      1.0 bar/modules/StatsModule.qml
 NotesModule      1.0 bar/modules/NotesModule.qml

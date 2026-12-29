@@ -96,6 +96,8 @@ Scope {
                 layout: CompositorService.windowLayout,
                 game: SettingsService.gameMode,
                 focus: SettingsService.doNotDisturb,
+                silenced: NotificationService.silenced,
+                autoSilenced: NotificationService.autoSilenced,
                 nightLight: SunsetService.on,
                 volume: AudioService.volume,
                 muted: AudioService.muted,
@@ -404,12 +406,27 @@ Scope {
         target: "focus"
 
         function set(word: string): string {
-            const on = root.switched(word, SettingsService.doNotDisturb)
-            if (on === null)
-                return root.fail("on, off or toggle")
-            if (on !== SettingsService.doNotDisturb)
+            const raw = (word || "toggle").trim()
+            const lower = raw.toLowerCase()
+            if (lower === "on" || lower === "true" || lower === "yes" || lower === "1") {
+                NotificationService.silenceFor(0)
+                return root.ok({ focus: true, minutes: 0 })
+            }
+            if (lower === "off" || lower === "false" || lower === "no" || lower === "0") {
+                NotificationService.silenceFor(-1)
+                return root.ok({ focus: false, minutes: 0 })
+            }
+            if (lower === "toggle") {
                 NotificationService.toggleDoNotDisturb()
-            return root.ok({ focus: on })
+                return root.ok({ focus: SettingsService.doNotDisturb, minutes: NotificationService.dndRemainingMinutes })
+            }
+            const milliseconds = TimerService.parse(raw)
+            if (milliseconds > 0) {
+                const minutes = Math.max(1, Math.round(milliseconds / 60000))
+                NotificationService.silenceFor(minutes)
+                return root.ok({ focus: true, minutes: minutes })
+            }
+            return root.fail("on, off, toggle, or a duration like 30m, 1h, 2h")
         }
     }
 
@@ -425,6 +442,15 @@ Scope {
             if (on !== SunsetService.on)
                 SunsetService.toggle()
             return root.ok({ nightLight: on })
+        }
+
+        function schedule(word: string): string {
+            const on = root.switched(word, SettingsService.nightLightSchedule)
+            if (on === null)
+                return root.fail("on, off or toggle")
+            SettingsService.set("nightLightSchedule", on)
+            return root.ok({ schedule: on, start: SettingsService.nightLightStart,
+                             end: SettingsService.nightLightEnd })
         }
     }
 
@@ -534,6 +560,67 @@ Scope {
             const path = all[Math.floor(Math.random() * all.length)]
             WallpaperService.apply(path)
             return root.ok({ wallpaper: path })
+        }
+
+        function rotate(minutes: string): string {
+            const raw = (minutes || "").trim().toLowerCase()
+            if (raw === "") {
+                const favs = WallpaperService.favourites.filter(
+                    entry => entry && entry.path && !WallpaperService.isMotion(entry.path))
+                const pool = (SettingsService.wallpaperRotateFavourites && favs.length > 1)
+                    ? favs : WallpaperService.wallpapers
+                const hasOther = pool.some(
+                    entry => entry && entry.path && entry.path !== WallpaperService.currentWallpaper)
+                if (!hasOther)
+                    return root.fail("no other wallpaper to rotate to")
+                WallpaperService.rotateNow()
+                return root.ok({ rotated: true, wallpaper: WallpaperService.chosen })
+            }
+            if (raw === "off" || raw === "0") {
+                SettingsService.set("wallpaperRotateMinutes", 0)
+                return root.ok({ minutes: 0 })
+            }
+            const parsedMs = /^\d+$/.test(raw) ? parseInt(raw, 10) * 60000 : TimerService.parse(raw)
+            if (!(parsedMs > 0))
+                return root.fail(`not an interval: "${minutes}" (try 15m, 1h, 60 or off)`)
+            const mins = Math.max(1, Math.round(parsedMs / 60000))
+            SettingsService.set("wallpaperRotateMinutes", mins)
+            return root.ok({ minutes: mins })
+        }
+    }
+
+    // ── CLIPBOARD ───────────────────────────────────────────────────────────
+
+    IpcHandler {
+        target: "clipboard"
+
+        function list(): string {
+            return root.ok({
+                entries: ClipboardService.entries.map(entry => ({
+                    key: entry.key,
+                    kind: entry.kind,
+                    preview: entry.preview,
+                    pinned: entry.pinned === true,
+                    bytes: entry.bytes,
+                    copied: entry.copied
+                }))
+            })
+        }
+
+        function pin(key: string): string {
+            if (!key)
+                return root.fail("clipboard pin needs <key>")
+            if (!ClipboardService.entries.some(entry => entry.key === key))
+                return root.fail(`no clipboard entry ${key}`)
+            ClipboardService.pin(key)
+            return root.ok({ key: key })
+        }
+
+        function wipe(all: string): string {
+            const flag = (all || "").toLowerCase()
+            const wipeAll = flag === "all" || flag === "true" || flag === "1"
+            ClipboardService.wipe(wipeAll)
+            return root.ok({ all: wipeAll })
         }
     }
 

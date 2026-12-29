@@ -46,6 +46,10 @@ ShellRoot {
         // Re-applies the animation preset and every other overridden
         // Hyprland option.
         void CompositorService.animationPreset
+        // Applies GUI-managed window rules if configured.
+        void CompositorService.windowRules
+        // Starts scheduled wallpaper rotation if enabled.
+        void WallpaperService.rotateMinutes
         // Re-applies the monitor arrangement kept for this set of screens.
         void MonitorService.loaded
         // Writes the profile's keys to keys.tsv for keybinds.lua.
@@ -228,6 +232,14 @@ ShellRoot {
     }
 
     Osk {}
+
+    LockScreen {}
+
+    Binding {
+        target: LockService
+        property: "shellQuiet"
+        value: !(root.island?.expanded ?? false)
+    }
 
     // A normal window rather than an island panel, so the island stays
     // visible while its settings change.

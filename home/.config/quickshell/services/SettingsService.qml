@@ -83,8 +83,8 @@ Singleton {
     readonly property alias dockLauncher: config.dockLauncher
     readonly property alias weatherPlace: config.weatherPlace
     readonly property alias wallpaperFavourites: config.wallpaperFavourites
-    readonly property alias githubUser: config.githubUser
-    readonly property alias markets: config.markets
+    readonly property alias wallpaperRotateMinutes: config.wallpaperRotateMinutes
+    readonly property alias wallpaperRotateFavourites: config.wallpaperRotateFavourites
     readonly property alias launcherResults: config.launcherResults
     readonly property alias launcherOrder: config.launcherOrder
     readonly property alias launcherSearchUrl: config.launcherSearchUrl
@@ -96,13 +96,15 @@ Singleton {
     readonly property alias clipboardWipeOnLock: config.clipboardWipeOnLock
     readonly property alias lockBlur: config.lockBlur
     readonly property alias lockClock: config.lockClock
-    readonly property alias lockMusic: config.lockMusic
-    readonly property alias lockMusicGround: config.lockMusicGround
+    readonly property alias lockMedia: config.lockMedia
     readonly property alias userName: config.userName
     readonly property alias userAvatar: config.userAvatar
     readonly property alias doNotDisturb: config.doNotDisturb
+    readonly property alias dndOnFullscreen: config.dndOnFullscreen
+    readonly property alias dndOnScreenShare: config.dndOnScreenShare
     readonly property alias osdStyle: config.osdStyle
     readonly property alias recorderAudio: config.recorderAudio
+    readonly property alias recorderAudioMode: config.recorderAudioMode
     readonly property alias captureNames: config.captureNames
     // What a saved capture's name has after its time.
     readonly property string captureSuffix: root.captureNames === "time" ? "" : "_yedotfileos"
@@ -144,12 +146,17 @@ Singleton {
     readonly property alias shakeToFind: config.shakeToFind
     readonly property alias nightLight: config.nightLight
     readonly property alias nightTemperature: config.nightTemperature
+    readonly property alias nightLightSchedule: config.nightLightSchedule
+    readonly property alias nightLightStart: config.nightLightStart
+    readonly property alias nightLightEnd: config.nightLightEnd
     readonly property alias powerTileProfile: config.powerTileProfile
     readonly property alias brightnessBelowFloor: config.brightnessBelowFloor
     readonly property alias lidPolicy: config.lidPolicy
     readonly property alias idleLock: config.idleLock
     readonly property alias idleScreen: config.idleScreen
     readonly property alias idleSuspend: config.idleSuspend
+    readonly property alias uiScale: config.uiScale
+    readonly property alias windowRules: config.windowRules
     readonly property alias language: config.language
 
     // ── LAUNCHER PREFIXES ───────────────────────────────────────────────────
@@ -158,7 +165,7 @@ Singleton {
     // overrides keyed by mode id, so a new mode needs no new key.
     readonly property var launcherPrefixDefaults: ({
         calculate: "=", desk: ">", windows: "@", timer: "!", clipboard: "'",
-        emoji: ":"
+        emoji: ":", files: "~"
     })
 
     function launcherPrefix(id: string): string {
@@ -369,12 +376,14 @@ Singleton {
     // Reset. The recorder and capture entries are last-used state.
     readonly property var machineKeys: [
         "displays", "lidPolicy", "workspaceMode", "workspaceNumbers",
-        "userName", "userAvatar", "language", "keyboard", "weatherPlace", "githubUser", "markets",
+        "userName", "userAvatar", "language", "keyboard", "weatherPlace",
         "emojiTone",
-        "doNotDisturb", "nightLight", "nightTemperature", "barHidden", "desktopHidden",
+        "doNotDisturb", "dndOnFullscreen", "dndOnScreenShare",
+        "nightLight", "nightTemperature", "nightLightSchedule", "nightLightStart", "nightLightEnd",
+        "barHidden", "desktopHidden",
         "gameMode", "powerTileProfile", "brightnessBelowFloor", "themeTargets", "calendarLinks",
-        "wallpaperFavourites",
-        "recorderAudio", "captureShape", "captureKind"
+        "wallpaperFavourites", "wallpaperRotateMinutes", "wallpaperRotateFavourites",
+        "recorderAudio", "recorderAudioMode", "captureShape", "captureKind"
     ]
 
     // A Store never read from disk: its initialisers are the defaults.
@@ -510,6 +519,9 @@ Singleton {
             // One island spanning the screen is the bezel now.
             if (/"barFullWidth":\s*true/.test(file.text()) && config.barStyle === "island")
                 config.barStyle = "bezel"
+            // Audio mode replaced the boolean recorder toggle.
+            if (!/"recorderAudioMode"/.test(file.text()) && config.recorderAudio)
+                config.recorderAudioMode = "system"
         }
         // First run: write the defaults, which then count as read.
         onLoadFailed: error => {
@@ -667,12 +679,8 @@ Singleton {
         // "inline".
         property string lockClock: "stacked"
 
-        // What is playing on the lock: "lyrics" (the player and its lyrics),
-        // "player" or "off". Behind the lock: the "cover" blurred while music
-        // plays and the desktop otherwise, the "desktop" (a screenshot,
-        // blurred), or the "wallpaper", so nothing that was open shows.
-        property string lockMusic: "lyrics"
-        property string lockMusicGround: "cover"
+        // Show compact media controls on the lock screen when something plays.
+        property bool lockMedia: true
 
         // Empty means read from the system: the passwd full name and
         // `~/.face` (`AccountService`).
@@ -681,6 +689,9 @@ Singleton {
 
         // Persisted so silent mode survives a restart.
         property bool doNotDisturb: false
+        // Automatic silence while fullscreen or screen sharing.
+        property bool dndOnFullscreen: true
+        property bool dndOnScreenShare: true
 
         // Where a change of state is announced: "island" (the island's
         // readout), "notification" (a notification, with levels such as the
@@ -688,6 +699,8 @@ Singleton {
         property string osdStyle: "island"
 
         property bool recorderAudio: false
+        // "off", "system" or "mic".
+        property string recorderAudioMode: "off"
         // Saved screenshots, recordings and photos: "yedotfileos" names them
         // by their time and `_yedotfileos`, "time" by their time alone.
         property string captureNames: "yedotfileos"
@@ -943,13 +956,9 @@ Singleton {
         property string weatherPlace: ""
         // The wallpapers kept on the picker's favourites page, by path.
         property var wallpaperFavourites: []
-
-        // GitHub user for the contributions widget; empty draws nothing.
-        property string githubUser: ""
-
-        // The markets widget's pairs, BASE/QUOTE or a coin alone (in US
-        // dollars), separated by commas.
-        property string markets: "BTC, ETH, EUR/USD"
+        // Automatic wallpaper rotation interval in minutes (0 = off).
+        property int wallpaperRotateMinutes: 0
+        property bool wallpaperRotateFavourites: false
 
         // Idle timeouts in minutes, 0 = never; all off by default.
         // `IdleService` runs one monitor per value.
@@ -961,6 +970,9 @@ Singleton {
         // warm. `SunsetService` drives hyprsunset.
         property bool nightLight: false
         property int nightTemperature: 4000
+        property bool nightLightSchedule: false
+        property string nightLightStart: "20:00"
+        property string nightLightEnd: "07:00"
 
         // The profile the power tile's press goes to from balanced: the last
         // one picked that is not balanced. Saver first, the one a laptop
@@ -984,6 +996,12 @@ Singleton {
 
         // hypr-dynamic-cursors' shake magnification (`shake.enabled`).
         property bool shakeToFind: true
+
+        // Interface text scale percentage (85–130).
+        property int uiScale: 100
+
+        // GUI-managed Hyprland window rules written by compositor.py.
+        property var windowRules: []
 
         // Translations live in `theme/Tr.qml`; missing strings fall back to
         // English.

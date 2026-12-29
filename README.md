@@ -79,13 +79,31 @@ the wallpaper at their edges too.
 
 **Every tool is a panel of the island**, not a window: notes, tasks,
 screen time, virtual machines, the servers you have running, and your
-packages, and
+packages (with a live Updates tab for Fedora and Arch), and
 <kbd>SUPER</kbd> <kbd>H</kbd> lists the key for each.
 
-## Login
+## Desktop essentials
 
-The login screen is themed before there is a session. Screen locking delegates
-to GNOME / logind.
+- **Smart Focus & notifications**: automatic do-not-disturb during fullscreen
+  apps and screen sharing, timed silence (`yedotfileos focus 30m`), timestamps,
+  copy/clear-by-app actions in notification history.
+- **Launcher & clipboard**: home-folder file search (`~`), session actions
+  (`>`), clipboard pinning (`Ctrl+P`), plain-text paste (`Alt+Enter`), and
+  selective wipe preserving pinned entries.
+- **Networking & capture**: VPN quick-toggle and click-to-copy IP in the
+  network panel; recorder audio modes (`Off` / `System` / `Mic`) with one-click
+  GIF export and delete.
+- **Automation & rules**: scheduled wallpaper rotation and night light windows,
+  GUI per-app Hyprland window rules (float, center, pin, workspace, opacity),
+  system health checks for failed systemd units and low disk space.
+- **Accessibility**: UI text scaling (85–130%) and a High Contrast palette.
+
+## Lock and login
+
+The login screen is themed before there is a session, and locking uses a
+built-in Wayland PAM lock screen (`WlSessionLock`) with your blurred wallpaper,
+clock, Caps Lock and keyboard-layout indicators, compact media controls,
+battery/network status, and session actions.
 
 ## Installation
 
@@ -121,6 +139,9 @@ up the login screen, the plugins and the programs around the shell. Run
 
 ```bash
 ./setup update       # git pull, then install again — the same flags
+./setup doctor       # check OS, Hyprland/Quickshell versions, deps and install state
+./setup export       # back up shell settings, data and ~/.config/hypr/custom
+./setup import FILE  # restore an exported backup archive
 ./setup uninstall    # remove what it installed, and put back what it moved aside
 ./setup help         # every verb and flag
 ```
