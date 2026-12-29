@@ -37,72 +37,195 @@ Item {
     signal iconClicked()
     signal expandClicked()
 
-    implicitHeight: 40
+    implicitHeight: 42
 
     Rectangle {
+        id: track
+
         anchors.fill: parent
         radius: height / 2
         color: Theme.surfaceIn(QsWindow.window)
-        border.color: slider.hovered ? Theme.borderIn(QsWindow.window) : Qt.alpha(Theme.borderIn(QsWindow.window), 0)
+        border.color: slider.hovered || slider.pressed || iconArea.containsMouse
+            ? (Theme.lively ? Theme.specularLine : Theme.borderIn(QsWindow.window))
+            : Theme.borderIn(QsWindow.window)
         border.width: 1
         opacity: root.available ? 1 : 0.45
 
         Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
+        // Subtle vertical depth wash across the track shell.
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 1
+            visible: Theme.lively
+            radius: Math.max(0, parent.radius - 1)
+
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.cardWashTop }
+                GradientStop { position: 1.0; color: Theme.cardWashBottom }
+            }
+        }
+
         // Fill behind everything: the whole row is the track.
         Rectangle {
+            id: fill
+
+            readonly property real usable: Math.max(0, parent.width - 2)
+            readonly property real minSpan: Math.max(0, parent.height - 2)
+
             anchors.left: parent.left
+            anchors.leftMargin: 1
             anchors.top: parent.top
+            anchors.topMargin: 1
             anchors.bottom: parent.bottom
-            width: Math.max(parent.height, parent.width * slider.position)
-            radius: parent.radius
+            anchors.bottomMargin: 1
+            width: Math.min(fill.usable, Math.max(fill.minSpan, fill.usable * slider.position))
+            radius: height / 2
             color: root.dimmed ? Theme.surfaceHoverIn(QsWindow.window) : Theme.accent
-            opacity: root.dimmed ? 1 : 0.9
+            opacity: root.dimmed ? 0.95 : 0.96
+
+            gradient: root.dimmed ? null : activeFillGradient
+
+            Gradient {
+                id: activeFillGradient
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Qt.darker(Theme.accent, 1.14) }
+                GradientStop { position: 0.65; color: Theme.accent }
+                GradientStop { position: 1.0; color: Theme.accentHover }
+            }
 
             Behavior on width {
                 NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing }
             }
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+
+            // Soft specular edge along the top of the active fill.
+            Rectangle {
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: Math.max(8, parent.radius * 0.7)
+                anchors.rightMargin: Math.max(8, parent.radius * 0.7)
+                height: 1
+                visible: !root.dimmed && Theme.lively
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.28) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+
+            // Glowing subtle halo knob hugging the leading edge on hover or drag.
+            Item {
+                anchors.right: parent.right
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                width: 24
+                height: 24
+                visible: !root.dimmed && root.available
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: slider.pressed ? 24 : 20
+                    height: width
+                    radius: width / 2
+                    color: Theme.accentGlow
+                    opacity: Theme.lively && (slider.hovered || slider.pressed) ? 0.65 : 0
+
+                    Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+                    Behavior on width { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 4
+                    height: slider.pressed ? 18 : 14
+                    radius: 2
+                    color: Theme.accentText
+                    opacity: slider.hovered || slider.pressed ? 0.92 : 0.42
+
+                    Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+                    Behavior on height { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
+                }
+            }
+        }
+
+        // Crisp 1px top specular highlight on the track rim.
+        Rectangle {
+            anchors.top: parent.top
+            anchors.topMargin: 1
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: Math.max(10, parent.radius * 0.7)
+            anchors.rightMargin: Math.max(10, parent.radius * 0.7)
+            height: 1
+            visible: Theme.lively
+
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: Theme.specularLine }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
         }
 
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 13
-            anchors.rightMargin: 14
-            spacing: 10
+            anchors.rightMargin: 10
+            spacing: 8
 
             Text {
+                Layout.preferredWidth: 18
+                Layout.alignment: Qt.AlignVCenter
+                horizontalAlignment: Text.AlignHCenter
                 text: root.icon
                 font.family: Theme.fontMono
-                font.pixelSize: 15
+                font.pixelSize: Math.round(15 * Theme.iconScale)
                 color: root.dimmed ? Theme.textMuted : Theme.accentText
-
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.iconClicked()
-                }
             }
 
             Item { Layout.fillWidth: true }
 
-            // Theme.text rather than accentText: the fill only reaches the
-            // reading at 100%.
-            Text {
-                text: `${root.value}${root.unit}`
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.DemiBold
-                color: root.dimmed ? Theme.textMuted : Theme.text
+            // Tabular value pill so the readout holds alignment and stays crisp
+            // whether the fill is short or at 100%.
+            Rectangle {
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: Math.max(40, reading.implicitWidth + 14)
+                implicitHeight: 22
+                radius: height / 2
+                color: root.dimmed
+                    ? Qt.rgba(1, 1, 1, 0.05)
+                    : Qt.rgba(0, 0, 0, 0.24)
+                border.color: root.dimmed
+                    ? "transparent"
+                    : Qt.rgba(1, 1, 1, 0.14)
+                border.width: 1
+
+                Text {
+                    id: reading
+                    anchors.centerIn: parent
+                    text: `${root.value}${root.unit}`
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeLabel + 1
+                    font.weight: Font.Bold
+                    font.features: { "tnum": 1 }
+                    color: root.dimmed ? Theme.textMuted : Theme.text
+                }
             }
 
             Text {
+                Layout.preferredWidth: 16
+                Layout.alignment: Qt.AlignVCenter
+                horizontalAlignment: Text.AlignHCenter
                 visible: root.expandable
                 text: "󰅂"
                 font.family: Theme.fontMono
                 font.pixelSize: 13
-                color: more.containsMouse ? Theme.text : Theme.textMuted
+                color: more.containsMouse ? Theme.accentHover : Theme.textMuted
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
             }
@@ -112,7 +235,7 @@ Item {
         Slider {
             id: slider
             anchors.fill: parent
-            anchors.rightMargin: root.expandable ? 32 : 0
+            anchors.rightMargin: root.expandable ? 30 : 0
             from: root.from
             to: root.to
             value: root.value
@@ -121,11 +244,24 @@ Item {
             onMoved: root.moved(Math.round(slider.value))
         }
 
+        // Icon click target placed above the Slider so muting works reliably.
+        MouseArea {
+            id: iconArea
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 36
+            hoverEnabled: true
+            enabled: root.available
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.iconClicked()
+        }
+
         MouseArea {
             id: more
 
             anchors.right: parent.right
-            width: 32
+            width: 30
             height: parent.height
             visible: root.expandable
             hoverEnabled: true

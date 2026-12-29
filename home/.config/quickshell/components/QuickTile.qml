@@ -12,11 +12,10 @@ import Quickshell
 import QtQuick.Layouts
 
 import "../theme"
-import "../services"
 
 // A toggle that states what it is doing ("Bluetooth · WH-1000XM4", not
-// "On"). The on state shows on the icon badge; filling the whole tile would
-// turn a panel of toggles into blocks of accent.
+// "On"). Layered accent washes and a glowing icon badge distinguish active
+// tiles without turning the grid into flat solid blocks.
 Rectangle {
     id: root
 
@@ -33,19 +32,75 @@ Rectangle {
     // which is what toggles.
     readonly property bool labelOpens: root.expandable
 
+    readonly property bool hovered: mouse.containsMouse || chevron.containsMouse || iconMouse.containsMouse
+    readonly property bool pressed: mouse.pressed || chevron.pressed || iconMouse.pressed
+
     signal toggled()
     signal expanded()
 
     radius: Theme.radiusMedium
     opacity: root.available ? 1 : 0.45
+    scale: !root.available ? 1.0
+        : (root.pressed ? 0.97 : (root.hovered ? 1.015 : 1.0))
 
-    color: mouse.containsMouse ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
-    border.color: root.active ? Theme.accent : Theme.borderIn(QsWindow.window)
+    color: root.hovered ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
+    border.color: root.active
+        ? Qt.alpha(Theme.accentHover, root.hovered ? 0.85 : 0.62)
+        : (root.hovered ? Qt.tint(Theme.borderIn(QsWindow.window), Qt.rgba(1, 1, 1, 0.10)) : Theme.borderIn(QsWindow.window))
     border.width: root.active ? Math.max(1, Theme.borderWidth) : Theme.borderWidth
 
     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
     Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+    Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
+
+    // Layered gradient surface fill: subtle neutral sheen at rest, soft
+    // luminous accent wash when active.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: root.border.width
+        visible: Theme.lively
+        radius: Math.max(0, root.radius - root.border.width)
+
+        gradient: Gradient {
+            GradientStop {
+                position: 0.0
+                color: root.active
+                    ? Qt.alpha(Theme.accentHover, root.hovered ? 0.30 : 0.22)
+                    : (root.hovered ? Theme.surfaceGradientTop : Theme.cardWashTop)
+            }
+            GradientStop {
+                position: 1.0
+                color: root.active
+                    ? Qt.alpha(Theme.accent, 0.08)
+                    : Theme.cardWashBottom
+            }
+        }
+    }
+
+    // Crisp 1px top specular highlight.
+    Rectangle {
+        anchors.top: parent.top
+        anchors.topMargin: Math.max(1, root.border.width)
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: Math.max(8, Math.min(root.radius, 16))
+        anchors.rightMargin: Math.max(8, Math.min(root.radius, 16))
+        height: 1
+        visible: Theme.lively
+
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop {
+                position: 0.5
+                color: root.active
+                    ? Qt.tint(Theme.specularLine, Qt.alpha(Theme.accentHover, 0.42))
+                    : Theme.specularLine
+            }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+    }
 
     // Above the tile-wide click area, so the icon's own area under it takes
     // the icon's clicks; the texts take none, and a click on them falls through.
@@ -55,42 +110,77 @@ Rectangle {
         anchors.margins: Math.max(10, Theme.padMedium - 1)
         spacing: 11
 
-        Rectangle {
-            Layout.preferredWidth: 34
-            Layout.preferredHeight: 34
+        Item {
+            Layout.preferredWidth: 36
+            Layout.preferredHeight: 36
             Layout.alignment: Qt.AlignVCenter
-            radius: width / 2
-            color: root.active ? Theme.accent : Theme.surfaceHoverIn(QsWindow.window)
-            border.color: root.active ? Theme.accent : Theme.borderIn(QsWindow.window)
-            border.width: Theme.borderWidth
 
-            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+            // Soft accent halo behind the active badge.
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width + 6
+                height: parent.height + 6
+                radius: width / 2
+                color: Theme.accentGlow
+                opacity: root.active && Theme.lively ? (iconMouse.containsMouse ? 0.52 : 0.34) : 0
 
-            MouseArea {
-                anchors.fill: parent
-                enabled: root.available && root.labelOpens
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.toggled()
+                Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
             }
 
-            Text {
-                anchors.centerIn: parent
-                text: root.icon
-                font.family: Theme.fontMono
-                font.pixelSize: Math.round(16 * Theme.iconScale)
-                color: root.active ? Theme.accentText : Theme.textMuted
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: root.active ? Theme.accent : Theme.surfaceHoverIn(QsWindow.window)
+                border.color: root.active
+                    ? Qt.alpha(Theme.accentHover, 0.9)
+                    : (iconMouse.containsMouse ? Theme.specularLine : Theme.borderIn(QsWindow.window))
+                border.width: Theme.borderWidth
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                gradient: root.active ? activeBadgeGradient : inactiveBadgeGradient
+
+                Gradient {
+                    id: activeBadgeGradient
+                    GradientStop { position: 0.0; color: Theme.accentHover }
+                    GradientStop { position: 1.0; color: Theme.accent }
+                }
+
+                Gradient {
+                    id: inactiveBadgeGradient
+                    GradientStop { position: 0.0; color: Theme.surfaceGradientTop }
+                    GradientStop { position: 1.0; color: Theme.surfaceGradientBottom }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: root.icon
+                    font.family: Theme.fontMono
+                    font.pixelSize: Math.round(16 * Theme.iconScale)
+                    color: root.active ? Theme.accentText : (root.hovered ? Theme.text : Theme.textMuted)
+
+                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                }
+
+                MouseArea {
+                    id: iconMouse
+                    anchors.fill: parent
+                    hoverEnabled: root.available && root.labelOpens
+                    enabled: root.available && root.labelOpens
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.toggled()
+                }
             }
         }
 
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: Theme.textGap
+            spacing: Math.max(1, Theme.textGap)
             // Room for the chevron, which sits above this row rather than in
             // the layout so it can have its own hit area.
-            Layout.rightMargin: root.expandable ? 16 : 0
+            Layout.rightMargin: root.expandable ? 18 : 0
 
             Text {
                 Layout.fillWidth: true
@@ -98,7 +188,7 @@ Rectangle {
                 elide: Text.ElideRight
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.DemiBold
+                font.weight: Font.Bold
                 font.letterSpacing: Theme.letterTracking
                 color: Theme.text
             }
@@ -109,8 +199,9 @@ Rectangle {
                 elide: Text.ElideRight
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeLabel
+                font.weight: root.active ? Font.Medium : Font.Normal
                 font.letterSpacing: Theme.letterTracking * 0.5
-                color: root.active ? Theme.accent : Theme.textMuted
+                color: root.active ? Theme.accentHover : Theme.textMuted
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
             }
@@ -126,20 +217,33 @@ Rectangle {
         onClicked: root.labelOpens ? root.expanded() : root.toggled()
     }
 
-    // Declared last so it sits above the tile's own mouse area.
+    // Declared with z: 2 so it sits cleanly above the row's layout.
     Item {
+        z: 2
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: 28
         visible: root.expandable
 
+        Rectangle {
+            anchors.centerIn: parent
+            width: 20
+            height: 20
+            radius: 10
+            color: chevron.containsMouse
+                ? (root.active ? Qt.alpha(Theme.accent, 0.25) : Theme.surfaceHoverIn(QsWindow.window))
+                : "transparent"
+
+            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+        }
+
         Text {
             anchors.centerIn: parent
             text: "󰅂"
             font.family: Theme.fontMono
             font.pixelSize: 13
-            color: chevron.containsMouse ? Theme.accent : Theme.textMuted
+            color: chevron.containsMouse ? Theme.accentHover : Theme.textMuted
 
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
         }

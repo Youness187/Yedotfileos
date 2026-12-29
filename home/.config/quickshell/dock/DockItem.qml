@@ -8,7 +8,6 @@
 // ╰──────────────────────────────────────────────────────────────────────────╯
 
 import QtQuick
-import Quickshell
 
 import "../theme"
 import "../services"
@@ -101,13 +100,32 @@ Item {
             NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing }
         }
 
-        // Hover highlight, kept inside the gap between icons.
+        // Subtle ambient radial-like accent glow under active/focused item.
+        Rectangle {
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: root.vertical ? 0 : Theme.dockIcon * 0.16
+            anchors.horizontalCenterOffset: root.edge === "right" ? Theme.dockIcon * 0.16
+                : (root.edge === "left" ? -Theme.dockIcon * 0.16 : 0)
+            width: Theme.dockIcon * 0.92
+            height: width
+            radius: width / 2
+            color: Theme.accentGlow
+            opacity: Theme.lively
+                ? (root.active ? 0.34 : (root.hovered && root.running ? 0.20 : 0)) : 0
+            visible: opacity > 0
+
+            Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+        }
+
+        // Hover / active highlight plate, kept inside the gap between icons.
         Rectangle {
             anchors.fill: parent
             anchors.margins: -3
             radius: Theme.radiusMedium
-            color: Theme.veilHoverOf(Theme.dockStyle)
-            opacity: (root.hovered || root.held) && !SettingsService.dockMagnify ? 1 : 0
+            color: root.active ? Theme.accentWash : Theme.veilHoverOf(Theme.dockStyle)
+            border.color: root.active ? Qt.alpha(Theme.accent, 0.30) : Theme.specularLine
+            border.width: 1
+            opacity: (root.hovered || root.held || root.active) && !SettingsService.dockMagnify ? 1 : 0
             visible: opacity > 0
 
             Behavior on opacity {
@@ -115,10 +133,10 @@ Item {
             }
         }
 
-        // The desktop entry's icon from the icon theme, falling back to the
-        // launcher mark when it is missing.
-        readonly property string iconSource: root.modelData.icon
-            ? Theme.appIcon(root.modelData.icon) : ""
+        // Resolve via IconService with both icon name and desktop appId so
+        // per-app overrides work cleanly.
+        readonly property string iconSource: (root.modelData.icon || root.modelData.id)
+            ? Theme.appIconFor(root.modelData.icon ?? "", root.modelData.id ?? "") : ""
 
         Image {
             id: picture
@@ -145,17 +163,20 @@ Item {
 
     // ── RUNNING INDICATOR ───────────────────────────────────────────────────
     //
-    // A dot per window, up to three, so the count reads at a glance. The
-    // accent for the focused application, muted when it is running but not
-    // focused.
+    // Crisp rounded-pill indicator(s), up to three windows: elongated accent
+    // pill for the focused app, compact rounded pills for running background
+    // windows, hollow when minimized. Positioned cleanly for bottom/left/right.
     Grid {
         id: dots
 
         readonly property int shown: Math.min(3, root.modelData.windows.length)
+        readonly property int pillLength: root.active
+            ? Math.max(12, Math.round(Theme.dockIcon * 0.28)) : 6
+        readonly property int pillThickness: 3
 
         rows: root.vertical ? dots.shown : 1
         columns: root.vertical ? 1 : dots.shown
-        spacing: Theme.dockDot - 1
+        spacing: 3
 
         // Centred between the drawn icon and the rim on the screen-edge side.
         readonly property real room: Theme.dockPadding + Theme.dockInset
@@ -179,20 +200,38 @@ Item {
         Repeater {
             model: dots.shown
 
-            Rectangle {
+            Item {
+                id: pillSlot
+
                 required property int index
 
                 // Hollow for a minimized window.
                 readonly property bool away: root.modelData.windows[index]?.minimized ?? false
+                readonly property bool primary: root.active && pillSlot.index === 0
+                readonly property int segLen: pillSlot.primary ? dots.pillLength : 5
 
-                width: Theme.dockDot
-                height: Theme.dockDot
-                radius: Theme.radiusPill
-                color: away ? "transparent" : root.active ? Theme.accent : Theme.textMuted
-                border.width: away ? 1 : 0
-                border.color: Theme.textMuted
+                width: root.vertical ? dots.pillThickness : pillSlot.segLen
+                height: root.vertical ? pillSlot.segLen : dots.pillThickness
 
-                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: parent.width + 4
+                    height: parent.height + 4
+                    radius: Math.min(width, height) / 2
+                    color: Theme.accentGlow
+                    opacity: Theme.lively && pillSlot.primary && !pillSlot.away ? 0.55 : 0
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.radiusPill
+                    color: pillSlot.away ? "transparent"
+                        : (root.active ? Theme.accent : Theme.textMuted)
+                    border.width: pillSlot.away ? 1 : 0
+                    border.color: Theme.textMuted
+
+                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                }
             }
         }
     }

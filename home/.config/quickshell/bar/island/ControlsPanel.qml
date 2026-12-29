@@ -86,12 +86,21 @@ ColumnLayout {
             // chooses the row instead of pressing a button.
             enabled: !root.editing
 
-            // The time stays in view while the island is open.
+            // Identity, time and status on the left while the island is open.
             Row {
-                Layout.leftMargin: 4
+                Layout.leftMargin: 2
                 Layout.alignment: Qt.AlignVCenter
-                spacing: Theme.radiusMedium
+                spacing: 10
                 visible: (ControlsService.topClock || ControlsService.topBattery) && !root.editing
+
+                Avatar {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 26
+                    height: 26
+                    source: AccountService.avatar
+                    initials: AccountService.initials
+                    ring: Theme.accentWashStrong
+                }
 
                 Text {
                     visible: ControlsService.topClock
@@ -101,32 +110,65 @@ ColumnLayout {
                         : SettingsService.clockFormat)
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeLarge
-                    font.weight: Font.DemiBold
+                    font.weight: Font.Bold
                     font.features: { "tnum": 1 }
                     color: Theme.text
                 }
 
-                Row {
+                Rectangle {
+                    visible: AccountService.name !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: 12
+                    color: Theme.specularLine
+                }
+
+                Text {
+                    visible: AccountService.name !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: AccountService.name
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeSmall + 1
+                    font.weight: Font.Medium
+                    color: Theme.textMuted
+                }
+
+                Rectangle {
                     visible: ControlsService.topBattery
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
+                    width: batteryRow.implicitWidth + 14
+                    height: 22
+                    radius: height / 2
+                    color: BatteryService.low
+                        ? Qt.alpha(Theme.indicatorBad, 0.16)
+                        : (BatteryService.charging ? Qt.alpha(Theme.indicatorGood, 0.14) : Theme.accentWash)
+                    border.color: BatteryService.low
+                        ? Qt.alpha(Theme.indicatorBad, 0.42)
+                        : (BatteryService.charging ? Qt.alpha(Theme.indicatorGood, 0.35) : Qt.alpha(Theme.accent, 0.24))
+                    border.width: 1
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: BatteryService.icon
-                        font.family: Theme.fontMono
-                        font.pixelSize: Theme.fontSizeLarge
-                        color: Theme.text
-                    }
+                    Row {
+                        id: batteryRow
+                        anchors.centerIn: parent
+                        spacing: 4
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: `${BatteryService.percent}%`
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeMedium
-                        font.weight: Font.DemiBold
-                        font.features: { "tnum": 1 }
-                        color: Theme.text
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: BatteryService.icon
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeSmall + 1
+                            color: BatteryService.tint
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: `${BatteryService.percent}%`
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeLabel + 1
+                            font.weight: Font.Bold
+                            font.features: { "tnum": 1 }
+                            color: Theme.text
+                        }
                     }
                 }
             }

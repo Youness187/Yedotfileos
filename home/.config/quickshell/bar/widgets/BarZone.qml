@@ -203,6 +203,8 @@ Row {
         }
 
         Rectangle {
+            id: capsule
+
             anchors.fill: parent
             visible: !group.own
             radius: height / 2
@@ -210,8 +212,40 @@ Row {
             border.color: Theme.islandRim
             border.width: group.chromeless || group.bare ? 0 : 1
 
+            // Subtle 2-stop vertical spatial gradient wash inside drawn capsules.
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: capsule.border.width
+                visible: !group.chromeless && !group.bare && Theme.lively
+                radius: Math.max(0, capsule.radius - capsule.border.width)
+
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.surfaceGradientTop }
+                    GradientStop { position: 1.0; color: Theme.surfaceGradientBottom }
+                }
+            }
+
+            // Crisp 1px top specular highlight line.
+            Rectangle {
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: Math.max(8, Math.min(capsule.radius, 18))
+                anchors.rightMargin: Math.max(8, Math.min(capsule.radius, 18))
+                height: 1
+                visible: !group.chromeless && !group.bare && Theme.lively
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Theme.specularLine }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+
             GlassSheen {
-                shape: parent
+                shape: capsule
                 visible: Theme.glass && !group.chromeless && !group.bare
             }
 

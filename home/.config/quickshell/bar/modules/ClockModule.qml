@@ -44,26 +44,46 @@ Item {
         id: detail
 
         Item {
+            implicitWidth: row.implicitWidth
+            implicitHeight: Theme.capsuleHeight
+
             Row {
+                id: row
                 anchors.centerIn: parent
-                spacing: 8
+                spacing: 7
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Tr.date(clock.date, root.format)
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeRegular
-                    font.weight: Font.DemiBold
+                    font.weight: Font.Bold
+                    font.letterSpacing: 0.2
+                    font.features: { "tnum": 1 }
                     color: Theme.text
                 }
 
-                Text {
+                Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: SettingsService.clockShowsDate
-                    text: Tr.date(clock.date, SettingsService.clockDateFormat || "ddd d MMM")
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.textMuted
+                    implicitWidth: dateText.implicitWidth + 12
+                    implicitHeight: Math.min(20, Theme.capsuleHeight - 10)
+                    radius: height / 2
+                    color: Theme.accentWash
+                    border.color: Theme.lively ? Qt.alpha(Theme.accent, 0.24) : "transparent"
+                    border.width: Theme.lively ? 1 : 0
+
+                    Text {
+                        id: dateText
+                        anchors.centerIn: parent
+                        text: Tr.date(clock.date, SettingsService.clockDateFormat || "ddd d MMM")
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeLabel
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.25
+                        font.features: { "tnum": 1 }
+                        color: Theme.textMuted
+                    }
                 }
             }
         }

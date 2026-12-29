@@ -361,6 +361,38 @@ PanelWindow {
             border.color: Theme.rimOf(Theme.dockStyle)
             border.width: 1
 
+            // Subtle 2-stop vertical spatial gradient wash on the floating shelf.
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                visible: Theme.lively
+                radius: Math.max(0, ground.radius - 1)
+
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.surfaceGradientTop }
+                    GradientStop { position: 1.0; color: Theme.surfaceGradientBottom }
+                }
+            }
+
+            // Crisp 1px top specular edge (faded along corners).
+            Rectangle {
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: Math.max(10, Math.min(ground.radius, 22))
+                anchors.rightMargin: Math.max(10, Math.min(ground.radius, 22))
+                height: 1
+                visible: Theme.lively
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Theme.specularLine }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+
             GlassSheen {
                 shape: ground
                 style: Theme.dockStyle
@@ -411,7 +443,9 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.margins: -3
                 radius: Theme.radiusMedium
-                color: Theme.veilHoverOf(Theme.dockStyle)
+                color: Theme.accentWash
+                border.color: Theme.specularLine
+                border.width: 1
                 opacity: launcher.hovered && !SettingsService.dockMagnify ? 1 : 0
                 visible: opacity > 0
 
@@ -471,7 +505,8 @@ PanelWindow {
         // The separator after the launcher button.
         Rectangle {
             visible: DockService.hasLauncher && DockService.count > 0
-            color: Theme.hairline
+            color: Theme.specularLine
+            opacity: 0.78
 
             readonly property real along: DockService.launcherOffset
                 + Theme.dockLauncher + Theme.dockGap + (root.before[1] ?? 0)
@@ -492,7 +527,8 @@ PanelWindow {
                     + (root.before[root.slotOf(DockService.pinnedCount)] ?? 0)
 
             visible: DockService.divides
-            color: Theme.hairline
+            color: Theme.specularLine
+            opacity: 0.78
 
             width: root.vertical ? Math.round(Theme.dockIcon * 0.5) : 1
             height: root.vertical ? 1 : Math.round(Theme.dockIcon * 0.5)
@@ -605,12 +641,42 @@ PanelWindow {
         Rectangle {
             id: plate
 
-            width: name.implicitWidth + 20
+            width: name.implicitWidth + 22
             height: name.implicitHeight + 12
             radius: Theme.radiusMedium
             color: Theme.groundOf(Theme.dockStyle)
             border.color: Theme.rimOf(Theme.dockStyle)
             border.width: 1
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                visible: Theme.lively
+                radius: Math.max(0, plate.radius - 1)
+
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.cardWashTop }
+                    GradientStop { position: 1.0; color: Theme.cardWashBottom }
+                }
+            }
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                height: 1
+                visible: Theme.lively
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Theme.specularLine }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
 
             GlassSheen {
                 shape: plate
@@ -625,7 +691,7 @@ PanelWindow {
                 text: label.text
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.DemiBold
+                font.weight: Font.Bold
                 color: Theme.text
             }
         }

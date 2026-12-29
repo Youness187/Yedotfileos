@@ -138,14 +138,48 @@ Rectangle {
     border.color: Theme.islandRim
     border.width: root.chromeless ? 0 : 1
 
+    // Subtle 2-stop vertical gradient wash on the capsule.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: root.border.width
+        visible: !root.chromeless && Theme.lively
+        radius: Math.max(0, root.radius - root.border.width)
+
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Theme.surfaceGradientTop }
+            GradientStop { position: 1.0; color: Theme.surfaceGradientBottom }
+        }
+    }
+
+    // Crisp 1px top specular hairline.
+    Rectangle {
+        anchors.top: parent.top
+        anchors.topMargin: 1
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: Math.max(8, Math.min(root.radius, 18))
+        anchors.rightMargin: Math.max(8, Math.min(root.radius, 18))
+        height: 1
+        visible: !root.chromeless && Theme.lively
+
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 0.5; color: Theme.specularLine }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+    }
+
     GlassSheen {
         shape: root
         visible: Theme.glass && !root.chromeless
     }
 
-    // The written styles' focus: one pill that slides to the focused number
-    // and takes its width.
-    Rectangle {
+    // The written styles' focus: one luminous pill that slides to the focused
+    // number and takes its width.
+    Item {
+        id: activePill
+
         readonly property Item slot: {
             repeater.count
             return repeater.itemAt(root.activeId - 1)
@@ -156,8 +190,6 @@ Rectangle {
         width: slot ? Math.max(0, slot.width - root.slotSpacing) : 0
         height: root.pillHeight
         anchors.verticalCenter: parent.verticalCenter
-        radius: height / 2
-        color: Theme.accent
 
         Behavior on x {
             enabled: !root.preview
@@ -165,6 +197,46 @@ Rectangle {
         }
         Behavior on width {
             NumberAnimation { duration: Theme.durationMedium; easing.type: Theme.easing }
+        }
+
+        // Subtle ambient glow halo under the active pill.
+        Rectangle {
+            anchors.centerIn: parent
+            width: parent.width + 4
+            height: parent.height + 4
+            radius: height / 2
+            color: Theme.accentGlow
+            opacity: Theme.lively ? 0.45 : 0
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: Theme.accent
+
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Theme.accent }
+                GradientStop { position: 1.0; color: Theme.accentHover }
+            }
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: Math.max(5, parent.radius * 0.65)
+                anchors.rightMargin: Math.max(5, parent.radius * 0.65)
+                height: 1
+                visible: Theme.lively
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.36) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
         }
     }
 
@@ -222,6 +294,18 @@ Rectangle {
                     NumberAnimation { duration: Theme.durationFast }
                 }
 
+                // Ambient halo for focused dot or bar.
+                Rectangle {
+                    visible: (root.style === "dots" || root.style === "bars") && slot.focused && Theme.lively
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: -slot.iconsWidth / 2
+                    width: (root.style === "bars" ? root.barWidth : Math.max(0, slot.shape)) + 6
+                    height: (root.style === "dots" ? root.dotSize : 14) + 6
+                    radius: Math.min(width, height) / 2
+                    color: Theme.accentGlow
+                    opacity: 0.45
+                }
+
                 // Dots and bars: the accent when focused or hovered, dimmed
                 // when occupied, grey when empty.
                 Rectangle {
@@ -236,6 +320,15 @@ Rectangle {
 
                     color: slot.focused || slot.hovered || slot.occupied
                         ? Theme.accent : root.dim
+                    gradient: slot.focused ? dotFocusGradient : null
+
+                    Gradient {
+                        id: dotFocusGradient
+                        orientation: root.style === "bars" ? Gradient.Vertical : Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Theme.accentHover }
+                        GradientStop { position: 1.0; color: Theme.accent }
+                    }
+
                     // Dimming separates occupied from focused without a third
                     // shape.
                     opacity: slot.focused || slot.hovered ? 1 : (slot.occupied ? 0.55 : 1)
@@ -245,8 +338,19 @@ Rectangle {
                     Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
                 }
 
-                // Rings: filled and larger when focused, filled and dim when
-                // occupied, hollow when empty.
+                // Rings: subtle halo when focused, filled and larger when
+                // focused, filled and dim when occupied, hollow when empty.
+                Rectangle {
+                    visible: root.style === "rings" && slot.focused && Theme.lively
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: -slot.iconsWidth / 2
+                    width: root.ringSize + 8
+                    height: width
+                    radius: width / 2
+                    color: Theme.accentGlow
+                    opacity: 0.42
+                }
+
                 Rectangle {
                     visible: root.style === "rings"
                     anchors.centerIn: parent
@@ -257,22 +361,25 @@ Rectangle {
 
                     color: slot.focused || slot.hovered ? Theme.accent
                         : slot.occupied ? Qt.alpha(Theme.accent, 0.55) : "transparent"
-                    border.color: root.dim
-                    border.width: slot.focused || slot.hovered || slot.occupied ? 0 : 1.5
+                    border.color: slot.focused ? Theme.accentHover : root.dim
+                    border.width: slot.hovered || slot.occupied ? 0 : (slot.focused ? 1 : 1.5)
 
                     Behavior on width { NumberAnimation { duration: Theme.durationMedium; easing.type: Theme.easing } }
                     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                 }
 
-                // Over the wallpaper, a hovered number takes the chips' own
-                // hover pill: the accent alone vanishes into a light picture.
+                // Crisp hover ring/wash on inactive written workspaces; over
+                // the wallpaper it uses an opaque-enough surface so it holds
+                // against light imagery.
                 Rectangle {
-                    visible: root.written && root.overWallpaper
+                    visible: root.written
                     anchors.centerIn: parent
                     width: Math.max(0, parent.width - root.slotSpacing)
-                    height: Theme.capsuleHeight - 8
+                    height: root.overWallpaper ? Theme.capsuleHeight - 8 : root.pillHeight
                     radius: height / 2
-                    color: Theme.surfaceHoverIn(QsWindow.window)
+                    color: root.overWallpaper ? Theme.surfaceHoverIn(QsWindow.window) : Theme.accentWash
+                    border.color: root.overWallpaper ? Theme.specularLine : Qt.alpha(Theme.accent, 0.30)
+                    border.width: 1
                     opacity: slot.hovered && !slot.focused ? 1 : 0
 
                     Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
@@ -369,8 +476,31 @@ Rectangle {
             implicitHeight: root.pillHeight
             radius: height / 2
             color: Qt.alpha(Theme.accent, 0.22)
-            border.color: Theme.accent
+            border.color: Qt.alpha(Theme.accentHover, 0.72)
             border.width: 1
+
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.alpha(Theme.accentHover, 0.28) }
+                GradientStop { position: 1.0; color: Qt.alpha(Theme.accent, 0.14) }
+            }
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 6
+                anchors.rightMargin: 6
+                height: 1
+                visible: Theme.lively
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.30) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
 
             Row {
                 id: specialRow
