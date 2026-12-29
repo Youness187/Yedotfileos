@@ -10,10 +10,11 @@
 -- Single place declaring which program does what. To use it:
 --     local apps = require("modules.programs")
 
+local launch = 'python3 "$HOME/.config/quickshell/scripts/defaults.py" launch'
+
 return {
     terminal     = "kitty",
-    file_manager = "nautilus --new-window",
-
-    -- The system default browser.
-    browser      = [[gtk-launch "$(xdg-settings get default-web-browser)"]],
+    terminal_cmd = launch .. " terminal",
+    file_manager = launch .. " files",
+    browser      = launch .. " browser",
 }

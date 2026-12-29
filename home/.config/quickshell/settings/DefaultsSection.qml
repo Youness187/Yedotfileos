@@ -1,0 +1,489 @@
+// ╭──────────────────────────────────────────────────────────────────────────╮
+// │                                                                          │
+// │   D E F A U L T S   S E C T I O N                                        │
+// │   settings · default browser, file manager, terminal and media apps      │
+// │                                                                          │
+// │   github.com/andreumassanet/impasto                                      │
+// │                                                                          │
+// ╰──────────────────────────────────────────────────────────────────────────╯
+
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+
+import "../theme"
+import "../services"
+import "../components"
+
+// Manage XDG MIME default handlers and role launchers (SUPER + B / E / Return).
+SettingsSection {
+    id: root
+
+    // Bound by `SettingsPanel`'s page Loader.
+    property string tab: ""
+
+    property string expandedRole: ""
+    property string searchText: ""
+    property bool showAllApps: false
+
+    readonly property var coreRoles:
+        DefaultsService.roles.filter(role => role.group === "core")
+    readonly property var mediaRoles:
+        DefaultsService.roles.filter(role => role.group === "media")
+
+    function toggleRole(roleId: string): void {
+        if (root.expandedRole === roleId) {
+            root.expandedRole = ""
+            root.searchText = ""
+            root.showAllApps = false
+            return
+        }
+        root.expandedRole = roleId
+        root.searchText = ""
+        root.showAllApps = false
+    }
+
+    function appsFor(role: var): var {
+        if (!role)
+            return []
+        const base = root.showAllApps
+            ? (DefaultsService.allApps ?? [])
+            : (role.candidates ?? [])
+        const q = root.searchText.trim().toLowerCase()
+        if (q === "")
+            return base
+        return base.filter(app =>
+            (app.name ?? "").toLowerCase().includes(q)
+            || (app.id ?? "").toLowerCase().includes(q)
+            || (app.subtitle ?? "").toLowerCase().includes(q))
+    }
+
+    Component.onCompleted: DefaultsService.refresh()
+
+    // ── CORE APPS ───────────────────────────────────────────────────────────
+
+    SettingGroup {
+        title: Tr.t("Core apps")
+        note: Tr.t("Primary browser, file manager, terminal and editor used by shortcuts and XDG links.")
+
+        Repeater {
+            model: root.coreRoles
+
+            delegate: RoleRow {
+                required property var modelData
+                roleData: modelData
+            }
+        }
+    }
+
+    // ── MEDIA & DOCUMENTS ───────────────────────────────────────────────────
+
+    SettingGroup {
+        title: Tr.t("Media & documents")
+        note: Tr.t("Default handlers written to mimeapps.list for images, video, audio, PDFs and email.")
+
+        Repeater {
+            model: root.mediaRoles
+
+            delegate: RoleRow {
+                required property var modelData
+                roleData: modelData
+            }
+        }
+    }
+
+    // ── ASSOCIATIONS ────────────────────────────────────────────────────────
+
+    SettingGroup {
+        title: Tr.t("Associations")
+        note: Tr.t("Changes apply immediately to XDG openers and Hyprland SUPER + B / E / Return.")
+
+        SettingRow {
+            label: Tr.t("MIME config file")
+            reading: DefaultsService.mimeappsPath
+
+            PillButton {
+                text: DefaultsService.loading ? Tr.t("Refreshing…") : Tr.t("Refresh")
+                icon: "󰑐"
+                enabled: !DefaultsService.loading
+                implicitHeight: 30
+                onClicked: DefaultsService.refresh()
+            }
+        }
+
+        SettingRow {
+            visible: DefaultsService.lastError !== ""
+            label: Tr.t("Last error")
+            alarm: true
+            reading: DefaultsService.lastError
+        }
+    }
+
+    // ── ROLE ROW COMPONENT ──────────────────────────────────────────────────
+
+    component RoleRow: Item {
+        id: rowRoot
+
+        property var roleData: ({})
+
+        readonly property bool isOpen: root.expandedRole === (rowRoot.roleData.id ?? "")
+        readonly property var currentApp: rowRoot.roleData.currentApp ?? null
+        readonly property string currentId: rowRoot.roleData.currentId ?? ""
+        readonly property string iconSource: rowRoot.currentApp
+            ? Theme.appIconFor(rowRoot.currentApp.icon ?? "", rowRoot.currentApp.id ?? "")
+            : ""
+        readonly property var filtered: rowRoot.isOpen ? root.appsFor(rowRoot.roleData) : []
+
+        Layout.fillWidth: true
+        implicitHeight: rowCol.implicitHeight
+
+        SettingDivider {}
+
+        ColumnLayout {
+            id: rowCol
+
+            width: parent.width
+            spacing: 0
+
+            // Header row.
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 64
+                Layout.leftMargin: 14
+                Layout.rightMargin: 14
+                spacing: 12
+
+                // Active app icon or fallback role glyph badge.
+                Rectangle {
+                    Layout.preferredWidth: 36
+                    Layout.preferredHeight: 36
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Theme.isT3Code ? 6 : Theme.radiusSmall
+                    color: Theme.isOled ? "#000000"
+                        : (Theme.isMaterial3 ? Theme.m3SecondaryContainer : Theme.island)
+                    border.color: Theme.isOled ? "#26262e" : Theme.borderIn(QsWindow.window)
+                    border.width: Theme.isMaterial3 ? 0 : 1
+
+                    Image {
+                        id: appImg
+                        anchors.fill: parent
+                        anchors.margins: 5
+                        source: rowRoot.iconSource
+                        visible: rowRoot.iconSource !== "" && status === Image.Ready
+                        sourceSize.width: 64
+                        sourceSize.height: 64
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: !appImg.visible
+                        text: rowRoot.roleData.icon ?? "󰣆"
+                        font.family: Theme.fontMono
+                        font.pixelSize: Math.round(16 * Theme.iconScale)
+                        color: Theme.accent
+                    }
+                }
+
+                // Role label + description + active app subtitle.
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 2
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: Tr.t(rowRoot.roleData.label ?? "")
+                        elide: Text.ElideRight
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeRegular
+                        font.weight: Font.DemiBold
+                        color: Theme.text
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: rowRoot.currentApp
+                            ? `${rowRoot.currentApp.name}  ·  ${rowRoot.currentId}`
+                            : (rowRoot.currentId !== ""
+                                ? rowRoot.currentId
+                                : Tr.t(rowRoot.roleData.description ?? ""))
+                        elide: Text.ElideRight
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeLabel
+                        color: Theme.textMuted
+                    }
+                }
+
+                IconButton {
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: 30
+                    implicitHeight: 30
+                    icon: "󰏌"
+                    iconSize: 13
+                    onClicked: DefaultsService.launch(rowRoot.roleData.id ?? "")
+                }
+
+                PillButton {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: rowRoot.isOpen ? Tr.t("Close") : Tr.t("Change")
+                    icon: rowRoot.isOpen ? "󰅖" : "󰏫"
+                    active: rowRoot.isOpen
+                    enabled: !DefaultsService.busy
+                    implicitHeight: 28
+                    onClicked: root.toggleRole(rowRoot.roleData.id ?? "")
+                }
+            }
+
+            // Inline expandable picker panel.
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.leftMargin: 14
+                Layout.rightMargin: 14
+                Layout.bottomMargin: 14
+                visible: rowRoot.isOpen
+                implicitHeight: pickerCol.implicitHeight + 24
+                radius: Theme.radiusMedium
+                color: Theme.isOled ? "#000000"
+                    : (Theme.isMaterial3 ? Theme.m3SurfaceContainerHigh : Theme.island)
+                border.color: Theme.isOled ? "#26262e" : Theme.borderIn(QsWindow.window)
+                border.width: 1
+
+                ColumnLayout {
+                    id: pickerCol
+
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 12
+                    spacing: 10
+
+                    // Search bar + All apps toggle + count pill.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 32
+                            radius: Theme.isMaterial3 ? Theme.radiusPill : Theme.radiusSmall
+                            color: Theme.isOled ? "#000000" : Theme.surfaceIn(QsWindow.window)
+                            border.color: pickerSearch.activeFocus
+                                ? Theme.accent : Theme.borderIn(QsWindow.window)
+                            border.width: 1
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 8
+                                spacing: 8
+
+                                Text {
+                                    text: "󰍉"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 12
+                                    color: Theme.textMuted
+                                }
+
+                                TextInput {
+                                    id: pickerSearch
+                                    Layout.fillWidth: true
+                                    text: root.searchText
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    color: Theme.text
+                                    clip: true
+                                    selectByMouse: true
+                                    selectionColor: Theme.accent
+                                    selectedTextColor: Theme.accentText
+                                    onTextEdited: root.searchText = text
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: pickerSearch.text === ""
+                                        text: Tr.t("Search installed apps…")
+                                        font: pickerSearch.font
+                                        color: Theme.textMuted
+                                    }
+                                }
+                            }
+                        }
+
+                        PillButton {
+                            text: Tr.t("All apps")
+                            active: root.showAllApps
+                            implicitHeight: 28
+                            onClicked: root.showAllApps = !root.showAllApps
+                        }
+
+                        Rectangle {
+                            implicitWidth: countTxt.implicitWidth + 14
+                            implicitHeight: 24
+                            radius: Theme.radiusPill
+                            color: Theme.surfaceHoverIn(QsWindow.window)
+
+                            Text {
+                                id: countTxt
+                                anchors.centerIn: parent
+                                text: `${rowRoot.filtered.length}`
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSizeLabel
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+
+                    // Friendly empty state.
+                    Text {
+                        Layout.fillWidth: true
+                        visible: rowRoot.filtered.length === 0
+                        wrapMode: Text.WordWrap
+                        text: root.showAllApps
+                            ? Tr.t("No installed apps match your search.")
+                            : Tr.t("No matching apps in this category. Click \"All apps\" to browse every installed app.")
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.textMuted
+                    }
+
+                    // Responsive 2-column grid of selectable app tiles.
+                    Flow {
+                        id: appFlow
+
+                        Layout.fillWidth: true
+                        visible: rowRoot.filtered.length > 0
+                        spacing: 8
+
+                        readonly property int columns: appFlow.width >= 480 ? 2 : 1
+                        readonly property int tileWidth: Math.max(
+                            180,
+                            Math.floor((appFlow.width - (appFlow.columns - 1) * appFlow.spacing)
+                                / appFlow.columns))
+
+                        Repeater {
+                            model: rowRoot.filtered
+
+                            delegate: Rectangle {
+                                id: appTile
+
+                                required property var modelData
+                                readonly property bool selected:
+                                    appTile.modelData.id === rowRoot.currentId
+                                readonly property string tileIcon:
+                                    Theme.appIconFor(appTile.modelData.icon ?? "", appTile.modelData.id ?? "")
+
+                                width: appFlow.tileWidth
+                                height: 52
+                                radius: Theme.isT3Code ? 6 : Theme.radiusSmall
+                                color: appTile.selected
+                                    ? (Theme.isOled ? "#000000"
+                                        : (Theme.isMaterial3 ? Theme.m3SecondaryContainer : Theme.accentWash))
+                                    : (tileMouse.containsMouse
+                                        ? Theme.surfaceHoverIn(QsWindow.window)
+                                        : Theme.surfaceIn(QsWindow.window))
+                                border.color: appTile.selected || tileMouse.containsMouse
+                                    ? Theme.accent : Theme.borderIn(QsWindow.window)
+                                border.width: appTile.selected ? 1.5 : 1
+
+                                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                                Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                                // Full-tile click area declared BEFORE child items.
+                                MouseArea {
+                                    id: tileMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        DefaultsService.setDefault(
+                                            rowRoot.roleData.id ?? "",
+                                            appTile.modelData.id ?? "")
+                                        root.expandedRole = ""
+                                        root.searchText = ""
+                                        root.showAllApps = false
+                                    }
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 10
+
+                                    Item {
+                                        Layout.preferredWidth: 28
+                                        Layout.preferredHeight: 28
+                                        Layout.alignment: Qt.AlignVCenter
+
+                                        Image {
+                                            id: tileImg
+                                            anchors.fill: parent
+                                            source: appTile.tileIcon
+                                            visible: appTile.tileIcon !== "" && status === Image.Ready
+                                            sourceSize.width: 56
+                                            sourceSize.height: 56
+                                            fillMode: Image.PreserveAspectFit
+                                            asynchronous: true
+                                        }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            visible: !tileImg.visible
+                                            text: rowRoot.roleData.icon ?? "󰣆"
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: 14
+                                            color: Theme.accent
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignVCenter
+                                        spacing: 1
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: appTile.modelData.name ?? ""
+                                            elide: Text.ElideRight
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: Theme.fontSizeSmall
+                                            font.weight: appTile.selected ? Font.DemiBold : Font.Medium
+                                            color: appTile.selected ? Theme.accent : Theme.text
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: appTile.modelData.id ?? ""
+                                            elide: Text.ElideRight
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: Math.max(8, Theme.fontSizeLabel - 1)
+                                            color: Theme.textMuted
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 20
+                                        Layout.preferredHeight: 20
+                                        Layout.alignment: Qt.AlignVCenter
+                                        visible: appTile.selected
+                                        radius: 10
+                                        color: Theme.accent
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "󰄬"
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: 11
+                                            color: Theme.accentText
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

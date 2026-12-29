@@ -141,6 +141,12 @@ Item {
           keywords: "icons icon pack theme papirus breeze adwaita glyph glyphs style nerd t3 code t3code lucide codicon minimal geometric classic custom override app apps scale size",
           page: iconsPage },
 
+        { id: "defaults", category: "desk", icon: "󰣆", label: Tr.t("Default Apps"),
+          blurb: Tr.t("Default web browser, file manager, terminal, editor and media handlers."),
+          tabs: [],
+          keywords: "default apps applications browser web file manager files nautilus dolphin thunar terminal kitty editor code image photo video audio music pdf document mail email mime xdg associations",
+          page: defaultsPage },
+
         { id: "windows", category: "desk", icon: "󰖯", label: Tr.t("Windows"),
           blurb: Tr.t("How Hyprland lays out, draws and animates windows."),
           tabs: [],
@@ -214,6 +220,7 @@ Item {
         "launcher/clipboard": "shell/launcher/#the-clipboard",
         "appearance": "shell/settings/#the-pages",
         "appearance/wallpaper": "theming/palettes/",
+        "defaults": "shell/settings/#the-pages",
         "windows": "shell/settings/#the-pages",
         "monitors": "shell/displays/",
         "monitors/arrangement": "shell/displays/#arrangement",
@@ -1135,6 +1142,7 @@ Item {
     Component { id: appearancePage; AppearanceSection {
         onPanelRequested: name => root.panelRequested(name) } }
     Component { id: iconsPage;      IconsSection {} }
+    Component { id: defaultsPage;   DefaultsSection {} }
     Component { id: windowsPage;    WindowsSection {} }
     Component { id: inputPage;      InputSection {} }
     Component { id: monitorsPage;   MonitorsSection {} }

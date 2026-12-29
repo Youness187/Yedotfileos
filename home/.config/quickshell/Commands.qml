@@ -844,6 +844,44 @@ Scope {
         }
     }
 
+    // ── DEFAULT APPS ────────────────────────────────────────────────────────
+
+    IpcHandler {
+        target: "defaults"
+
+        function list(): string {
+            return root.ok({
+                roles: DefaultsService.roles.map(role => ({
+                    id: role.id,
+                    label: role.label,
+                    currentId: role.currentId,
+                    currentName: role.currentApp ? role.currentApp.name : ""
+                }))
+            })
+        }
+
+        function set(role: string, desktopId: string): string {
+            const roleKey = (role || "").trim().toLowerCase()
+            const targetId = (desktopId || "").trim()
+            if (!roleKey || !targetId)
+                return root.fail("defaults set needs <role> <desktopId>")
+            if (DefaultsService.roles.length > 0 && !DefaultsService.roleOf(roleKey))
+                return root.fail(`unknown role "${role}"`)
+            DefaultsService.setDefault(roleKey, targetId)
+            return root.ok({ role: roleKey, desktopId: targetId, asked: "set" })
+        }
+
+        function launch(role: string): string {
+            const roleKey = (role || "").trim().toLowerCase()
+            if (!roleKey)
+                return root.fail("defaults launch needs <role>")
+            if (DefaultsService.roles.length > 0 && !DefaultsService.roleOf(roleKey))
+                return root.fail(`unknown role "${role}"`)
+            DefaultsService.launch(roleKey)
+            return root.ok({ role: roleKey, launched: true })
+        }
+    }
+
     // ── THE ISLAND SAYS SOMETHING ───────────────────────────────────────────
 
     IpcHandler {

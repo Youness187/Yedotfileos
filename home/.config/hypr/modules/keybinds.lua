@@ -78,7 +78,7 @@ hl.config({
 
 -- ── APPLICATIONS ────────────────────────────────────────────────────────────
 
-bind(mainMod .. " + Return", hl.dsp.exec_cmd(apps.terminal),     { description = "Applications · Open a terminal" })
+bind(mainMod .. " + Return", hl.dsp.exec_cmd(apps.terminal_cmd), { description = "Applications · Open a terminal" })
 bind(mainMod .. " + E",      hl.dsp.exec_cmd(apps.file_manager), { description = "Applications · Open the file manager" })
 bind(mainMod .. " + B",      hl.dsp.exec_cmd(apps.browser),      { description = "Applications · Open the browser" })
 

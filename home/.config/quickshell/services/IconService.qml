@@ -65,7 +65,7 @@ Singleton {
 
             "nav.home": "󰋜", "nav.bar": "󰧨", "nav.island": "󰌢", "nav.controls": "󰕰",
             "nav.launcher": "󰍉", "nav.dock": "󱂩", "nav.widgets": "󰕮",
-            "nav.modules": "󰆧", "nav.appearance": "󰏘", "nav.icons": "󰀻",
+            "nav.modules": "󰆧", "nav.appearance": "󰏘", "nav.icons": "󰀻", "nav.defaults": "󰣆",
             "nav.windows": "󰖯", "nav.scratchpads": "󰖲", "nav.monitors": "󰍹",
             "nav.input": "󰍽", "nav.keys": "󰌌", "nav.session": "󰌾",
             "nav.system": "󰍛"
@@ -92,7 +92,7 @@ Singleton {
 
             "nav.home": "󰋜", "nav.bar": "󰧪", "nav.island": "󰌢", "nav.controls": "󰨚",
             "nav.launcher": "󰍉", "nav.dock": "󰘔", "nav.widgets": "󰕰",
-            "nav.modules": "󰆦", "nav.appearance": "󰉼", "nav.icons": "󰀻",
+            "nav.modules": "󰆦", "nav.appearance": "󰉼", "nav.icons": "󰀻", "nav.defaults": "󰣆",
             "nav.windows": "󰖲", "nav.scratchpads": "󰕮", "nav.monitors": "󰍺",
             "nav.input": "󰍾", "nav.keys": "󰌓", "nav.session": "󰍁",
             "nav.system": "󰢻"
@@ -119,7 +119,7 @@ Singleton {
 
             "nav.home": "⌂", "nav.bar": "▬", "nav.island": "▭", "nav.controls": "⊞",
             "nav.launcher": "⌕", "nav.dock": "▁", "nav.widgets": "▦",
-            "nav.modules": "⬡", "nav.appearance": "◐", "nav.icons": "◈",
+            "nav.modules": "⬡", "nav.appearance": "◐", "nav.icons": "◈", "nav.defaults": "◰",
             "nav.windows": "◰", "nav.scratchpads": "◫", "nav.monitors": "▭",
             "nav.input": "◇", "nav.keys": "⌨", "nav.session": "⬣",
             "nav.system": "⚙"
@@ -146,7 +146,7 @@ Singleton {
 
             "nav.home": "󰋜", "nav.bar": "󰧨", "nav.island": "󰌢", "nav.controls": "󰕰",
             "nav.launcher": "󰣆", "nav.dock": "󱂩", "nav.widgets": "󰕮",
-            "nav.modules": "󰆧", "nav.appearance": "󰸉", "nav.icons": "󰣆",
+            "nav.modules": "󰆧", "nav.appearance": "󰸉", "nav.icons": "󰣆", "nav.defaults": "󰣆",
             "nav.windows": "󰖯", "nav.scratchpads": "󰖲", "nav.monitors": "󰍹",
             "nav.input": "󰍽", "nav.keys": "󰌌", "nav.session": "󰌾",
             "nav.system": "󰘚"
@@ -173,7 +173,7 @@ Singleton {
 
             "nav.home": "", "nav.bar": "", "nav.island": "", "nav.controls": "",
             "nav.launcher": "", "nav.dock": "", "nav.widgets": "",
-            "nav.modules": "", "nav.appearance": "", "nav.icons": "",
+            "nav.modules": "", "nav.appearance": "", "nav.icons": "", "nav.defaults": "",
             "nav.windows": "", "nav.scratchpads": "", "nav.monitors": "",
             "nav.input": "󰍾", "nav.keys": "", "nav.session": "",
             "nav.system": ""
