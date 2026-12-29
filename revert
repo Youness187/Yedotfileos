@@ -144,8 +144,15 @@ uninstall_home_only() {
 }
 
 revert_dotfiles() {
+    local has_sys_backup=0 d
+    for d in "$STATE"/backups/*/system; do
+        if [[ -d $d ]]; then has_sys_backup=1; break; fi
+    done
     if (( SKIP_SYSTEM )); then
         uninstall_home_only
+    elif [[ ! -f $STATE/system.manifest ]] && (( ! has_sys_backup )); then
+        uninstall_home_only
+        say 'skipped  system (/) — no system.manifest or system backups found'
     else
         step 'dotfiles and system files'
         local -a args=(uninstall)
@@ -178,6 +185,9 @@ revert_generated() {
             fc-cache -f "$DATA/fonts" >/dev/null 2>&1 || true
         fi
     fi
+
+    remove_path "$QS_STATE/windowrules.lua" '~/.local/state/quickshell/windowrules.lua'
+    remove_path "${XDG_RUNTIME_DIR:-/tmp}/yedotfileos-clipboard.pid" "${XDG_RUNTIME_DIR:-/tmp}/yedotfileos-clipboard.pid"
 
     if (( ! KEEP_STATE )); then
         remove_path "$QS_STATE" '~/.local/state/quickshell'

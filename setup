@@ -87,17 +87,19 @@ fi
 # The wordmark, four rows of half blocks, one field per letter. The colour
 # runs left to right across it, the way paint comes off a loaded brush.
 MARK=(
-    '██  |██▄    ▄██  |███████▄  | ▄█████▄   |▄███████  |████████  |▄███████▄'
-    '██  |██▀█▄▄█▀██  |██    ██  |██     ██  |██▄▄▄▄▄   |   ██     |██     ██'
-    '██  |██  ▀▀  ██  |███████▀  |█████████  | ▀▀▀▀▀██  |   ██     |██     ██'
-    '██  |██      ██  |██        |██     ██  |███████▀  |   ██     |▀███████▀'
+    '██  ██ |█████ |████▄ |▄███▄ |██████ |█████ |██ |██   |█████ |▄███▄ |▄████'
+    ' ▀██▀  |██▄▄  |██ ██ |██ ██ |  ██   |██▄▄  |██ |██   |██▄▄  |██ ██ |██▄▄ '
+    '  ██   |██▀▀  |██ ██ |██ ██ |  ██   |██    |██ |██   |██▀▀  |██ ██ | ▀▀██'
+    '  ██   |█████ |████▀ |▀███▀ |  ██   |██    |██ |████ |█████ |▀███▀ |████▀'
 )
 if (( TRUECOLOUR )); then
-    MARK_PAINT=($'\e[38;2;142;102;42m' $'\e[38;2;159;112;45m' $'\e[38;2;181;126;49m'
-                $'\e[38;2;203;140;53m' $'\e[38;2;217;154;64m' $'\e[38;2;228;167;76m'
-                $'\e[38;2;240;179;87m')
+    MARK_PAINT=($'\e[38;2;142;102;42m' $'\e[38;2;152;110;47m' $'\e[38;2;162;117;51m'
+                $'\e[38;2;171;125;56m' $'\e[38;2;181;133;60m' $'\e[38;2;191;141;65m'
+                $'\e[38;2;201;148;69m' $'\e[38;2;211;156;74m' $'\e[38;2;220;164;78m'
+                $'\e[38;2;230;171;83m' $'\e[38;2;240;179;87m')
 else
-    MARK_PAINT=("$ACCENT" "$ACCENT" "$ACCENT" "$ACCENT" "$ACCENT" "$ACCENT" "$ACCENT")
+    MARK_PAINT=("$ACCENT" "$ACCENT" "$ACCENT" "$ACCENT" "$ACCENT" "$ACCENT"
+                "$ACCENT" "$ACCENT" "$ACCENT" "$ACCENT" "$ACCENT")
 fi
 
 # Columns to draw in: what the terminal has, and never past the width of this
@@ -130,10 +132,10 @@ dashes() {
 
 mark() {
     local row letters line i
-    # The wordmark is 66 columns wide, and a narrower terminal gets the name
-    # spaced out instead of a wrapped drawing.
+    # The wordmark is 65 columns wide (with indent), and a narrower terminal
+    # gets the name spaced out instead of a wrapped drawing.
     if (( $(width) < 70 )); then
-        printf '  %s%sI M P A S T O%s\n' "$BOLD" "$ACCENT" "$OFF"
+        printf '  %s%sY E D O T F I L E O S%s\n' "$BOLD" "$ACCENT" "$OFF"
         return 0
     fi
     for row in "${MARK[@]}"; do
@@ -221,6 +223,12 @@ Usage: ./setup <command> [options]
   files       the installed files you have edited or deleted, and each one
               put back: files [list | restore | reset | keep] [path…], paths
               as list prints them, under $HOME
+  doctor      check system info, required and optional tools, session, and
+              install state (exits 1 if a core required tool is missing)
+  export      back up shell state and ~/.config/hypr/custom into a .tar.gz:
+              export [archive.tar.gz]
+  import      restore a backup created by export (validates paths first):
+              import <archive.tar.gz>
   check       the syntax checks CI runs
   help        this
 
@@ -935,18 +943,50 @@ names() { sed 's/#.*//' "$1" | tr -s ' \t' '\n' | sed '/^$/d'; }
 # Enable RPM Fusion and the community COPRs needed by Fedora packages.
 fedora_repos() {
     local -a yes=()
+    local copr_pkg='dnf-plugins-core' is_dnf5=0 os_id=
+    if dnf --version 2>/dev/null | head -1 | grep -qi 'dnf5'; then
+        is_dnf5=1
+        copr_pkg='dnf5-plugins'
+    fi
+    if [[ -r /etc/os-release ]]; then
+        os_id=$(awk -F= '/^ID=/{gsub(/"/,"",$2); print tolower($2)}' /etc/os-release)
+    fi
     if (( NOCONFIRM )); then yes=(-y); fi
-    if ! rpm -q rpmfusion-free-release >/dev/null 2>&1; then
-        if ask 'enable RPM Fusion (free & nonfree) for full ffmpeg and ffmpegthumbnailer?'; then
-            local rel
-            rel=$(rpm -E %fedora)
-            act sudo dnf install "${yes[@]}" \
-                "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${rel}.noarch.rpm" \
-                "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${rel}.noarch.rpm" \
+    local have_free=0 have_nonfree=0
+    rpm -q rpmfusion-free-release >/dev/null 2>&1 && have_free=1
+    rpm -q rpmfusion-nonfree-release >/dev/null 2>&1 && have_nonfree=1
+    if (( have_free && have_nonfree )); then
+        if [[ -n $os_id && $os_id != fedora ]]; then
+            say "kept     RPM Fusion already installed ($os_id)"
+        else
+            say 'kept     RPM Fusion already installed (e.g. Nobara/derivative or preconfigured)'
+        fi
+    else
+        local rel
+        rel=$(rpm -E %fedora 2>/dev/null || true)
+        if [[ ! $rel =~ ^[0-9]+$ ]]; then
+            say 'skipped  RPM Fusion — could not determine Fedora release number'
+        elif ask 'enable RPM Fusion (free & nonfree) for full ffmpeg and ffmpegthumbnailer?'; then
+            local -a rpms=()
+            if (( ! have_free )); then
+                rpms+=("https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${rel}.noarch.rpm")
+            fi
+            if (( ! have_nonfree )); then
+                rpms+=("https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${rel}.noarch.rpm")
+            fi
+            act sudo dnf install "${yes[@]}" "${rpms[@]}" \
                 || say 'skipped  RPM Fusion could not be enabled'
         else
             say 'skipped  RPM Fusion'
         fi
+    fi
+    if ! dnf copr --help >/dev/null 2>&1; then
+        if (( is_dnf5 )); then
+            say "skipped  dnf5 copr plugin unavailable — install $copr_pkg to enable COPRs"
+        else
+            say "skipped  dnf copr plugin unavailable — install $copr_pkg to enable COPRs"
+        fi
+        return 0
     fi
     local copr slug
     for copr in "${FEDORA_COPRS[@]}"; do
@@ -1445,23 +1485,42 @@ verb_fonts() {
     fi
     command -v curl >/dev/null || refuse 'curl is not installed' || return
     command -v unzip >/dev/null || refuse 'unzip is not installed' || return
+    command -v sha256sum >/dev/null || refuse 'sha256sum is not installed' || return
+    local nf_version=${YEDOTFILEOS_NERD_FONT_VERSION:-v3.4.0}
+    local base_url="https://github.com/ryanoasis/nerd-fonts/releases/download/${nf_version}"
     local dir=${XDG_DATA_HOME:-$HOME/.local/share}/fonts/JetBrainsMono tmp
     if (( DRY )); then
-        say "would download JetBrainsMono Nerd Font into $dir"
+        say "would download JetBrainsMono Nerd Font ${nf_version} into $dir"
         return 0
     fi
     tmp=$(mktemp -d)
-    if ! curl -fsSL -o "$tmp/JetBrainsMono.zip" \
-            https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip; then
+    if ! curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 -o "$tmp/SHA-256.txt" \
+            "$base_url/SHA-256.txt"; then
         rm -rf "$tmp"
-        refuse 'could not download JetBrainsMono Nerd Font' || return
+        refuse "could not download SHA-256.txt for Nerd Fonts ${nf_version}" || return
+    fi
+    if ! curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 -o "$tmp/JetBrainsMono.zip" \
+            "$base_url/JetBrainsMono.zip"; then
+        rm -rf "$tmp"
+        refuse "could not download JetBrainsMono Nerd Font ${nf_version}" || return
+    fi
+    local expected actual
+    expected=$(awk '$2 ~ /^(\*|\.\/)?JetBrainsMono\.zip$/ { print tolower($1); exit }' "$tmp/SHA-256.txt")
+    if [[ ! $expected =~ ^[0-9a-f]{64}$ ]]; then
+        rm -rf "$tmp"
+        refuse "missing SHA-256 checksum entry for JetBrainsMono.zip in ${nf_version}/SHA-256.txt" || return
+    fi
+    actual=$(sha256sum "$tmp/JetBrainsMono.zip" | awk '{ print tolower($1) }')
+    if [[ $actual != "$expected" ]]; then
+        rm -rf "$tmp"
+        refuse "SHA-256 mismatch for JetBrainsMono.zip (expected $expected, got $actual)" || return
     fi
     mkdir -p "$dir"
     unzip -qo "$tmp/JetBrainsMono.zip" -d "$dir" || { rm -rf "$tmp"; refuse 'unzip failed' || return; }
     rm -rf "$tmp"
     if command -v fc-cache >/dev/null; then fc-cache -f "$dir" >/dev/null 2>&1 || true; fi
     stamp fonts
-    say "ok       installed JetBrainsMono Nerd Font into $dir"
+    say "ok       installed JetBrainsMono Nerd Font ${nf_version} into $dir"
 }
 
 # Colours come from gtk.css and the right-click menu is a file in home/; the
@@ -1486,51 +1545,761 @@ verb_nautilus() {
     say 'settings and sidebar applied'
 }
 
+# ── DOCTOR / EXPORT / IMPORT ────────────────────────────────────────────────
+
+verb_doctor() {
+    local core_missing=0
+
+    section system
+    local distro=unknown
+    if [[ -r /etc/os-release ]]; then
+        distro=$(awk -F= '/^PRETTY_NAME=/{sub(/^[^=]*=/,""); gsub(/^"|"$/,""); print; exit}' /etc/os-release)
+        if [[ -z $distro ]]; then
+            distro=$(awk -F= '/^NAME=/{sub(/^[^=]*=/,""); gsub(/^"|"$/,""); print; exit}' /etc/os-release)
+        fi
+    fi
+    say "ok       os — ${distro:-unknown}"
+
+    detect_pkg_mgr
+    if [[ -n $PKG_MGR ]]; then
+        say "ok       package manager — $PKG_MGR"
+    else
+        say 'missing  package manager — expected dnf or pacman'
+    fi
+
+    local hypr_raw= hypr_ver=
+    if command -v hyprctl >/dev/null 2>&1; then
+        hypr_raw=$(hyprctl version 2>/dev/null) || hypr_raw=
+    fi
+    if [[ -z $hypr_raw ]] && command -v Hyprland >/dev/null 2>&1; then
+        hypr_raw=$(Hyprland --version 2>/dev/null) || hypr_raw=
+    fi
+    if [[ -n $hypr_raw ]]; then
+        hypr_ver=$(printf '%s\n' "$hypr_raw" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 || true)
+        if [[ -n $hypr_ver ]]; then
+            local lowest
+            lowest=$(printf '%s\n%s\n' '0.56' "$hypr_ver" | sort -V | head -1)
+            if [[ $lowest == 0.56 ]]; then
+                say "ok       hyprland — $hypr_ver (>= 0.56)"
+            else
+                say "missing  hyprland — $hypr_ver (requires >= 0.56)"
+            fi
+        else
+            say 'ok       hyprland — installed (version unrecognized)'
+        fi
+    else
+        say 'missing  hyprland'
+    fi
+
+    if command -v qs >/dev/null 2>&1; then
+        local qs_ver
+        qs_ver=$(qs --version 2>/dev/null | head -1 || true)
+        say "ok       quickshell — ${qs_ver:-installed}"
+    else
+        say 'missing  quickshell'
+    fi
+
+    section dependencies
+    local tool
+    local -a core_tools=(hyprland qs awww python3 git grim wl-copy wl-paste nmcli pactl wpctl playerctl)
+    for tool in "${core_tools[@]}"; do
+        if [[ $tool == hyprland ]]; then
+            if command -v Hyprland >/dev/null 2>&1 || command -v hyprland >/dev/null 2>&1; then
+                say 'ok       hyprland (core)'
+            else
+                say 'missing  hyprland (core)'
+                core_missing=1
+            fi
+        elif command -v "$tool" >/dev/null 2>&1; then
+            say "ok       $tool (core)"
+        else
+            say "missing  $tool (core)"
+            core_missing=1
+        fi
+    done
+
+    local -a opt_tools=(brightnessctl ddcutil bluetoothctl hyprsunset hyprpicker satty tesseract)
+    for tool in "${opt_tools[@]}"; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            say "ok       $tool (optional)"
+        else
+            say "missing  $tool (optional)"
+        fi
+    done
+
+    if command -v wl-screenrec >/dev/null 2>&1 && command -v wf-recorder >/dev/null 2>&1; then
+        say 'ok       recorder — wl-screenrec, wf-recorder (optional)'
+    elif command -v wl-screenrec >/dev/null 2>&1; then
+        say 'ok       recorder — wl-screenrec (optional)'
+    elif command -v wf-recorder >/dev/null 2>&1; then
+        say 'ok       recorder — wf-recorder (optional)'
+    else
+        say 'missing  recorder — wf-recorder/wl-screenrec (optional)'
+    fi
+
+    if command -v fd >/dev/null 2>&1; then
+        say 'ok       finder — fd (optional)'
+    elif command -v fdfind >/dev/null 2>&1; then
+        say 'ok       finder — fdfind (optional)'
+    else
+        say 'missing  finder — fd/fdfind (optional)'
+    fi
+
+    for tool in ffmpeg ydotool quickemu; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            say "ok       $tool (optional)"
+        else
+            say "missing  $tool (optional)"
+        fi
+    done
+
+    section session
+    if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+        say 'ok       HYPRLAND_INSTANCE_SIGNATURE — set'
+    else
+        say 'missing  HYPRLAND_INSTANCE_SIGNATURE — not inside Hyprland session'
+    fi
+
+    if shell_up; then
+        say 'ok       qs — installed shell running'
+    elif pgrep -x qs >/dev/null 2>&1; then
+        say 'ok       qs — running (different config path)'
+    else
+        say 'missing  qs — not running'
+    fi
+
+    if pgrep -x awww-daemon >/dev/null 2>&1; then
+        say 'ok       awww-daemon — running'
+    else
+        say 'missing  awww-daemon — not running'
+    fi
+
+    if [[ -d /sys/module/i2c_dev ]]; then
+        say 'ok       /sys/module/i2c_dev — loaded'
+    else
+        say 'missing  /sys/module/i2c_dev — not loaded (needed by ddcutil)'
+    fi
+
+    if [[ -r /dev/uinput && -w /dev/uinput ]]; then
+        say 'ok       /dev/uinput — readable and writable'
+    elif [[ -e /dev/uinput ]]; then
+        say 'missing  /dev/uinput — present but not read/write accessible'
+    else
+        say 'missing  /dev/uinput — not present (needed by ydotool)'
+    fi
+
+    section install
+    local mode=full
+    if [[ -f $STATE/install-mode && $(< "$STATE/install-mode") == shell ]]; then
+        mode=shell-only
+    fi
+    say "ok       mode — $mode"
+
+    local manifest=$STATE/home.manifest edited=0 deleted=0 pending_new=0 rel
+    if [[ -f $manifest ]]; then
+        read_manifest "$manifest"
+        for rel in "${!BEFORE[@]}"; do
+            [[ -n $rel ]] || continue
+            if [[ ! -e $HOME/$rel ]]; then
+                deleted=$(( deleted + 1 ))
+            elif [[ -f $HOME/$rel && ! -L $HOME/$rel ]]; then
+                if [[ $(digest "$HOME/$rel") != "${BEFORE[$rel]}" ]]; then
+                    edited=$(( edited + 1 ))
+                fi
+            fi
+            if [[ -f $HOME/$rel.new ]]; then
+                pending_new=$(( pending_new + 1 ))
+            fi
+        done
+        say "ok       manifest — $edited edited, $deleted deleted"
+        say "ok       pending .new files — $pending_new"
+    else
+        say 'missing  manifest — no home.manifest found'
+    fi
+
+    if [[ -f $STATE/plugins-pending ]]; then
+        say 'missing  plugins-pending — present (run ./setup plugins inside Hyprland)'
+    else
+        say 'ok       plugins-pending — none'
+    fi
+
+    if (( core_missing )); then
+        return 1
+    fi
+    return 0
+}
+
+verb_export() {
+    (( ${#FILES_ARGS[@]} <= 1 )) || fail 'export takes at most one archive path'
+    local archive=${FILES_ARGS[0]:-$HOME/yedotfileos-backup-$(date +%Y%m%d-%H%M%S).tar.gz}
+    local qs_state=${XDG_STATE_HOME:-$HOME/.local/state}/quickshell
+    local hypr_custom=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/custom
+    section export
+    python3 - "$archive" "$qs_state" "$hypr_custom" "$DRY" <<'PYTHON'
+import fnmatch
+import os
+import sys
+import tarfile
+import tempfile
+
+archive, qs_state, hypr_custom, dry = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+sources = []
+if os.path.isdir(qs_state):
+    sources.append((qs_state, "quickshell"))
+if os.path.isdir(hypr_custom):
+    sources.append((hypr_custom, "hypr/custom"))
+
+if not sources:
+    print("setup: nothing to export (neither quickshell state nor hypr/custom exists)", file=sys.stderr)
+    sys.exit(1)
+
+TOP_EXCLUDES = ("clipboard", "notification-pictures", "cursor-src")
+
+def excluded(prefix, rel):
+    if prefix != "quickshell":
+        return False
+    parts = rel.split("/")
+    top = parts[0]
+    if top in TOP_EXCLUDES:
+        return True
+    if fnmatch.fnmatch(top, "greeting*.gif"):
+        return True
+    name = parts[-1]
+    return fnmatch.fnmatch(name, "*.lock") or fnmatch.fnmatch(name, "*.part")
+
+entries = []
+for src_root, prefix in sources:
+    for root, dirs, files in os.walk(src_root):
+        rel_root = os.path.relpath(root, src_root)
+        rel_root = "" if rel_root == "." else rel_root.replace(os.sep, "/")
+        dirs[:] = sorted(
+            d for d in dirs
+            if not excluded(prefix, f"{rel_root}/{d}" if rel_root else d)
+        )
+        for fname in sorted(files):
+            rel = f"{rel_root}/{fname}" if rel_root else fname
+            if excluded(prefix, rel):
+                continue
+            entries.append((os.path.join(root, fname), f"{prefix}/{rel}"))
+
+if dry:
+    print(f"  would export {len(entries)} file(s) to {archive}")
+    for _, prefix in sources:
+        print(f"  would include {prefix}/")
+    sys.exit(0)
+
+parent = os.path.dirname(os.path.abspath(archive))
+os.makedirs(parent, exist_ok=True)
+fd, tmp_path = tempfile.mkstemp(prefix=".yedotfileos-export-", suffix=".tar.gz", dir=parent)
+os.close(fd)
+try:
+    with tarfile.open(tmp_path, "w:gz") as tf:
+        for full_path, arcname in entries:
+            tf.add(full_path, arcname=arcname, recursive=False)
+    os.replace(tmp_path, archive)
+except Exception:
+    if os.path.exists(tmp_path):
+        os.unlink(tmp_path)
+    raise
+
+print(f"  ok       exported {len(entries)} file(s) to {archive}")
+PYTHON
+}
+
+verb_import() {
+    (( ${#FILES_ARGS[@]} == 1 )) || fail 'import takes an archive path'
+    local archive=${FILES_ARGS[0]}
+    [[ -f $archive ]] || fail "archive not found: $archive"
+    local qs_state=${XDG_STATE_HOME:-$HOME/.local/state}/quickshell
+    local hypr_custom=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/custom
+    section import
+    python3 - "$archive" "$qs_state" "$hypr_custom" "$BACKUPS" "$DRY" <<'PYTHON'
+import os
+import posixpath
+import shutil
+import sys
+import tarfile
+import tempfile
+
+archive, qs_state, hypr_custom, backups, dry = (
+    sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] == "1"
+)
+
+ALLOWED_ROOTS = ("quickshell", "hypr/custom")
+
+def bad_member(name):
+    if not name or "\x00" in name or "\\" in name:
+        return "invalid characters"
+    if name.startswith("/"):
+        return "absolute path"
+    parts = name.split("/")
+    if ".." in parts:
+        return "path traversal (..)"
+    norm = posixpath.normpath(name)
+    if norm.startswith("/") or norm == ".." or norm.startswith("../"):
+        return "path traversal"
+    return None
+
+def safe_link_target(member):
+    target = member.linkname
+    if not target or "\x00" in target or "\\" in target or target.startswith("/"):
+        return False
+    if ".." in target.split("/"):
+        return False
+    base = posixpath.dirname(posixpath.normpath(member.name))
+    resolved = posixpath.normpath(posixpath.join(base, target))
+    return not (resolved.startswith("/") or resolved == ".." or resolved.startswith("../"))
+
+def is_allowed(norm):
+    return any(norm == root or norm.startswith(root + "/") for root in ALLOWED_ROOTS)
+
+try:
+    with tarfile.open(archive, "r:gz") as tf:
+        members = tf.getmembers()
+        files_to_restore = []
+        for m in members:
+            reason = bad_member(m.name)
+            if reason:
+                print(f"setup: refusing archive member {m.name!r}: {reason}", file=sys.stderr)
+                sys.exit(1)
+            if m.isdev() or m.isfifo():
+                print(f"setup: refusing special file in archive: {m.name!r}", file=sys.stderr)
+                sys.exit(1)
+            if m.issym() or m.islnk():
+                if not safe_link_target(m):
+                    print(f"setup: refusing unsafe link in archive: {m.name!r} -> {m.linkname!r}", file=sys.stderr)
+                    sys.exit(1)
+            norm = posixpath.normpath(m.name)
+            if norm == ".":
+                continue
+            if is_allowed(norm) and m.isfile():
+                files_to_restore.append(norm)
+
+        has_qs = any(p == "quickshell" or p.startswith("quickshell/") for p in files_to_restore)
+        has_hc = any(p == "hypr/custom" or p.startswith("hypr/custom/") for p in files_to_restore)
+        if not has_qs and not has_hc:
+            print("setup: archive contains no quickshell/ or hypr/custom/ files", file=sys.stderr)
+            sys.exit(1)
+
+        if dry:
+            if has_qs and os.path.isfile(os.path.join(qs_state, "settings.json")):
+                print(f"  would back up {qs_state}/settings.json into {backups}/quickshell/settings.json")
+            if has_qs:
+                print(f"  would restore quickshell/ into {qs_state}")
+            if has_hc:
+                print(f"  would restore hypr/custom/ into {hypr_custom}")
+            print(f"  ok       validated {len(files_to_restore)} file(s) in {archive}")
+            sys.exit(0)
+
+        with tempfile.TemporaryDirectory(prefix="yedotfileos-import-") as stage:
+            extract_kwargs = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
+            tf.extractall(path=stage, members=members, **extract_kwargs)
+
+            qs_settings = os.path.join(qs_state, "settings.json")
+            if has_qs and os.path.isfile(qs_settings):
+                dst_backup = os.path.join(backups, "quickshell", "settings.json")
+                n = 1
+                while os.path.exists(dst_backup):
+                    dst_backup = os.path.join(backups, "quickshell", f"settings.json.{n}")
+                    n += 1
+                os.makedirs(os.path.dirname(dst_backup), exist_ok=True)
+                shutil.copy2(qs_settings, dst_backup)
+                print(f"  kept     backed up settings.json to {dst_backup}")
+
+            for src_rel, dst_root in (("quickshell", qs_state), ("hypr/custom", hypr_custom)):
+                src_dir = os.path.join(stage, src_rel)
+                if not os.path.isdir(src_dir):
+                    continue
+                shutil.copytree(src_dir, dst_root, dirs_exist_ok=True, symlinks=True)
+                print(f"  restored {src_rel}/ into {dst_root}")
+
+            print(f"  ok       imported {len(files_to_restore)} file(s) from {archive}")
+except (tarfile.TarError, OSError) as exc:
+    print(f"setup: failed to import {archive}: {exc}", file=sys.stderr)
+    sys.exit(1)
+PYTHON
+}
+
+
 # ── CHECKS ──────────────────────────────────────────────────────────────────
 
 # What CI runs.
 verb_check() {
     local -a files
+    local failed=0
     cd "$REPO"
 
     section python
-    mapfile -t files < <(find home -name '*.py')
-    python3 -c 'import ast, sys; [ast.parse(open(f, encoding="utf-8").read(), f) for f in sys.argv[1:]]' \
-        "${files[@]}"
-    say 'syntax ok'
+    mapfile -t files < <(find home -name '*.py'; printf '%s\n' home/.local/bin/yedotfileos)
+    if python3 -c 'import ast, sys; [ast.parse(open(f, encoding="utf-8").read(), f) for f in sys.argv[1:]]' \
+            "${files[@]}"; then
+        say 'syntax ok'
+    else
+        failed=1
+    fi
+
+    section ruff
+    if command -v ruff >/dev/null 2>&1; then
+        if ruff check --select E,F home/.config/quickshell/scripts home/.local/bin/yedotfileos; then
+            say 'syntax ok'
+        else
+            say 'lint warnings reported above (non-blocking)'
+        fi
+    else
+        say 'skipped  ruff is not installed'
+    fi
 
     # Arch calls it luac; Debian and Ubuntu, where CI runs, may only have
     # luac5.4 unless the alternatives point the plain name at it.
     section lua
     local luac
-    luac=$(command -v luac || command -v luac5.4) || fail 'luac is not installed (package: lua)'
-    mapfile -t files < <(find home -name '*.lua')
-    "$luac" -p "${files[@]}"
-    say 'syntax ok'
+    if luac=$(command -v luac || command -v luac5.4); then
+        mapfile -t files < <(find home -name '*.lua')
+        if "$luac" -p "${files[@]}"; then
+            say 'syntax ok'
+        else
+            failed=1
+        fi
+    else
+        say 'missing  luac is not installed (package: lua)'
+        failed=1
+    fi
 
     # zsh -n takes one script at a time: further arguments become its
     # positional parameters rather than more files to parse.
     section zsh
-    local f
-    while IFS= read -r f; do zsh -n "$f"; done < <(find home -name '.zshrc' -o -name '*.zsh')
-    say 'syntax ok'
+    local f zsh_ok=1
+    while IFS= read -r f; do
+        zsh -n "$f" || zsh_ok=0
+    done < <(find home -name '.zshrc' -o -name '*.zsh')
+    if (( zsh_ok )); then say 'syntax ok'; else failed=1; fi
 
     section bash
-    bash -n setup
-    say 'syntax ok'
+    if bash -n setup revert; then
+        say 'syntax ok'
+    else
+        failed=1
+    fi
 
     # Plain JSON only (the one .jsonc file is fastfetch's). A typo in the
     # palette board description would otherwise fail silently.
     section json
     mapfile -t files < <(find home -name '*.json')
-    python3 -c 'import json, sys; [json.load(open(f, encoding="utf-8")) for f in sys.argv[1:]]' "${files[@]}"
-    say 'syntax ok'
+    if python3 -c 'import json, sys; [json.load(open(f, encoding="utf-8")) for f in sys.argv[1:]]' "${files[@]}"; then
+        say 'syntax ok'
+    else
+        failed=1
+    fi
 
     # yazi silently ignores a theme it cannot parse.
     section toml
     mapfile -t files < <(find home -name '*.toml')
-    python3 -c 'import sys, tomllib; [tomllib.load(open(f, "rb")) for f in sys.argv[1:]]' "${files[@]}"
-    say 'syntax ok'
+    if python3 -c 'import sys, tomllib; [tomllib.load(open(f, "rb")) for f in sys.argv[1:]]' "${files[@]}"; then
+        say 'syntax ok'
+    else
+        failed=1
+    fi
+
+    section qml
+    if python3 - <<'PYTHON'; then
+import os
+import pathlib
+import re
+import sys
+
+root = pathlib.Path("home/.config/quickshell")
+qmldir = root / "qmldir"
+errors = []
+
+# 1. Verify every .qml file referenced by qmldir exists on disk.
+if qmldir.is_file():
+    for lineno, raw in enumerate(qmldir.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        for token in line.split():
+            if token.endswith(".qml"):
+                if not (root / token).is_file():
+                    errors.append(f"qmldir:{lineno}: missing file {token}")
+else:
+    errors.append("qmldir: missing home/.config/quickshell/qmldir")
+
+REGEX_PREV_KEYWORDS = {
+    "return", "case", "throw", "typeof", "void", "delete",
+    "in", "instanceof", "new", "of", "else", "do", "yield", "await",
+}
+REGEX_PREV_CHARS = set("([{,;:=!&|?+-*%^~<>/")
+
+def scan_qml(path):
+    """Strip comments while checking balanced braces, skipping strings/templates/regexes."""
+    text = path.read_text(encoding="utf-8")
+    n = len(text)
+    i = 0
+    line = 1
+    out = []
+    # Stack holds ("code", 0) or ("template", depth) entries.
+    stack = [("code", 0)]
+    brace_positions = []
+    can_regex = True
+    file_errors = []
+
+    def advance_whitespace_out(ch):
+        out.append("\n" if ch == "\n" else " ")
+
+    while i < n:
+        mode = stack[-1][0]
+        ch = text[i]
+
+        if mode == "template_text":
+            if ch == "\\" and i + 1 < n:
+                if text[i + 1] == "\n":
+                    line += 1
+                    out.append("\n")
+                else:
+                    out.append("  ")
+                i += 2
+                continue
+            if ch == "`":
+                stack.pop()
+                can_regex = False
+                out.append(" ")
+                i += 1
+                continue
+            if ch == "$" and i + 1 < n and text[i + 1] == "{":
+                stack.append(("template_expr", 0))
+                can_regex = True
+                out.append("  ")
+                i += 2
+                continue
+            if ch == "\n":
+                line += 1
+            advance_whitespace_out(ch)
+            i += 1
+            continue
+
+        # Code or template_expr mode
+        if ch == "\n":
+            line += 1
+            out.append("\n")
+            i += 1
+            continue
+        if ch in " \t\r\f\v":
+            out.append(ch)
+            i += 1
+            continue
+
+        # Line comment
+        if ch == "/" and i + 1 < n and text[i + 1] == "/":
+            i += 2
+            out.append("  ")
+            while i < n and text[i] != "\n":
+                out.append(" ")
+                i += 1
+            continue
+
+        # Block comment
+        if ch == "/" and i + 1 < n and text[i + 1] == "*":
+            i += 2
+            out.append("  ")
+            while i < n:
+                if text[i] == "*" and i + 1 < n and text[i + 1] == "/":
+                    out.append("  ")
+                    i += 2
+                    break
+                if text[i] == "\n":
+                    line += 1
+                    out.append("\n")
+                else:
+                    out.append(" ")
+                i += 1
+            continue
+
+        # Single / double quoted string
+        if ch in ('"', "'"):
+            quote = ch
+            out.append(ch)
+            i += 1
+            while i < n:
+                c = text[i]
+                if c == "\\" and i + 1 < n:
+                    nxt = text[i + 1]
+                    if nxt == "\n":
+                        line += 1
+                        out.append(" \n")
+                    else:
+                        out.append(c + nxt)
+                    i += 2
+                    continue
+                if c == "\n":
+                    line += 1
+                    out.append("\n")
+                    i += 1
+                    break
+                out.append(c)
+                i += 1
+                if c == quote:
+                    break
+            can_regex = False
+            continue
+
+        # Template literal start
+        if ch == "`":
+            stack.append(("template_text", 0))
+            out.append(" ")
+            i += 1
+            continue
+
+        # Regex literal
+        if ch == "/" and can_regex:
+            # Scan regex body; bail cleanly if newline reached.
+            j = i + 1
+            in_class = False
+            is_regex = False
+            while j < n:
+                c = text[j]
+                if c == "\n":
+                    break
+                if c == "\\" and j + 1 < n and text[j + 1] != "\n":
+                    j += 2
+                    continue
+                if c == "[":
+                    in_class = True
+                elif c == "]":
+                    in_class = False
+                elif c == "/" and not in_class:
+                    j += 1
+                    while j < n and text[j].isalpha():
+                        j += 1
+                    is_regex = True
+                    break
+                j += 1
+            if is_regex:
+                out.append(" " * (j - i))
+                i = j
+                can_regex = False
+                continue
+
+        # Braces
+        if ch == "{":
+            if mode == "template_expr":
+                stack[-1] = ("template_expr", stack[-1][1] + 1)
+            else:
+                brace_positions.append(line)
+            out.append(ch)
+            can_regex = True
+            i += 1
+            continue
+        if ch == "}":
+            if mode == "template_expr":
+                depth = stack[-1][1]
+                if depth == 0:
+                    stack.pop()
+                else:
+                    stack[-1] = ("template_expr", depth - 1)
+            else:
+                if not brace_positions:
+                    file_errors.append(f"{path}:{line}: unmatched '}}'")
+                else:
+                    brace_positions.pop()
+            out.append(ch)
+            can_regex = True
+            i += 1
+            continue
+
+        # Identifiers / keywords
+        if ch.isalpha() or ch in "_$":
+            j = i + 1
+            while j < n and (text[j].isalnum() or text[j] in "_$"):
+                j += 1
+            word = text[i:j]
+            out.append(word)
+            can_regex = word in REGEX_PREV_KEYWORDS
+            i = j
+            continue
+
+        # Numbers
+        if ch.isdigit():
+            j = i + 1
+            while j < n and (text[j].isalnum() or text[j] in "._"):
+                j += 1
+            out.append(text[i:j])
+            can_regex = False
+            i = j
+            continue
+
+        # Increment / decrement
+        if ch in "+-" and i + 1 < n and text[i + 1] == ch:
+            out.append(text[i:i + 2])
+            can_regex = False
+            i += 2
+            continue
+
+        out.append(ch)
+        if ch in ")]":
+            can_regex = False
+        elif ch in REGEX_PREV_CHARS:
+            can_regex = True
+        i += 1
+
+    if brace_positions:
+        file_errors.append(f"{path}:{brace_positions[-1]}: unclosed '{{' ({len(brace_positions)} unclosed)")
+    if len(stack) > 1:
+        file_errors.append(f"{path}:{line}: unclosed template literal")
+    return "".join(out), file_errors
+
+IMPORT_RE = re.compile(r'^[ \t]*import[ \t]+["\'](\.[^"\']*)["\']', re.MULTILINE)
+
+for qml_file in sorted(root.rglob("*.qml")):
+    stripped, file_errors = scan_qml(qml_file)
+    errors.extend(file_errors)
+    # 2. Verify every relative import resolves to an existing directory on disk.
+    for match in IMPORT_RE.finditer(stripped):
+        rel_dir = match.group(1)
+        target = qml_file.parent / rel_dir
+        if not target.is_dir():
+            lineno = stripped.count("\n", 0, match.start()) + 1
+            errors.append(f"{qml_file}:{lineno}: missing relative import directory {rel_dir!r}")
+
+if errors:
+    for err in errors:
+        print(f"  {err}", file=sys.stderr)
+    sys.exit(1)
+PYTHON
+        say 'syntax ok'
+    else
+        failed=1
+    fi
+
+    section packages
+    if python3 - <<'PYTHON'; then
+import pathlib
+import sys
+
+errors = []
+for name in ("dnf.txt", "pacman.txt", "aur.txt"):
+    path = pathlib.Path("packages") / name
+    seen = {}
+    for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        cleaned = raw.split("#", 1)[0].strip()
+        if not cleaned:
+            continue
+        for pkg in cleaned.split():
+            if pkg in seen:
+                errors.append(f"{path}:{lineno}: duplicate package {pkg!r} (first seen on line {seen[pkg]})")
+            else:
+                seen[pkg] = lineno
+
+if errors:
+    for err in errors:
+        print(f"  {err}", file=sys.stderr)
+    sys.exit(1)
+PYTHON
+        say 'no duplicates'
+    else
+        failed=1
+    fi
+
+    return "$failed"
 }
 
 
@@ -1609,6 +2378,7 @@ VERBS=(
     'update:pull what is new, and install it'
     'sync:copy home/ into $HOME'
     'uninstall:remove what was installed, and put back what it moved aside'
+    'doctor:check system, dependencies, session, and install state'
     'check:the syntax checks CI runs'
     'help:every verb and flag'
 )
@@ -1771,6 +2541,7 @@ interactive() {
         update)    ARGS=(update); (( DRY )) && ARGS+=(--dry-run); verb_update ;;
         sync)      verb_sync ;;
         uninstall) ask 'remove every file setup installed?' || return 0; verb_uninstall ;;
+        doctor)    verb_doctor ;;
         check)     verb_check ;;
         help)      usage ;;
     esac
@@ -1800,7 +2571,7 @@ main() {
             --restore)       RESTORE=1 ;;
             -h|--help)       usage; exit 0 ;;
             -*)              fail "unknown option: $1 (./setup help)" ;;
-            *)               if [[ $verb == files ]]; then FILES_ARGS+=("$1")
+            *)               if [[ $verb == files || $verb == export || $verb == import ]]; then FILES_ARGS+=("$1")
                              else [[ -z $verb ]] || fail "one command at a time: $verb, or $1"; verb=$1; fi ;;
         esac
         shift
@@ -1829,6 +2600,9 @@ main() {
         nautilus)  verb_nautilus ;;
         report)    verb_report ;;
         files)     verb_files ;;
+        doctor)    verb_doctor ;;
+        export)    verb_export ;;
+        import)    verb_import ;;
         check)     verb_check ;;
         help|-h|--help) usage ;;
         *)         fail "unknown command: $verb (./setup help)" ;;

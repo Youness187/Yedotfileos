@@ -14,5 +14,8 @@ jobs:
       - name: Install Lua and zsh
         run: sudo apt-get update && sudo apt-get install -y lua5.4 zsh
 
-      - name: Verify Python, Lua, zsh, bash, JSON and TOML syntax
+      - name: Verify Python, Lua, zsh, bash, JSON, TOML, QML and package lists
         run: ./setup check
+
+      - name: Dry-run sync smoke check
+        run: ./setup --dry-run sync

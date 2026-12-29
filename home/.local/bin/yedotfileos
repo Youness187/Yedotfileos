@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # ╭──────────────────────────────────────────────────────────────────────────╮
 # │                                                                          │
-# │   I M P A S T O                                                          │
+# │   Y E D O T F I L E O S                                                  │
 # │   the shell from a terminal, a script or an assistant                    │
 # │                                                                          │
 # │   github.com/andreumassanet/impasto                                      │
@@ -89,10 +89,16 @@ COMMANDS = {
         "": ("layout", "set", ["dwindle|master|scrolling|next"], [], "how windows are tiled"),
     },
     "focus": {
-        "": ("focus", "set", ["on|off|toggle"], [], "do not disturb"),
+        "": ("focus", "set", ["mode?"], [], "on|off|toggle, or a duration like 30m, 1h, 2h"),
+    },
+    "clipboard": {
+        "list": ("clipboard", "list", [], [], "list clipboard history"),
+        "pin": ("clipboard", "pin", ["key"], [], "pin or unpin an entry"),
+        "wipe": ("clipboard", "wipe", ["all?"], [], "wipe unpinned entries (pass all to wipe everything)"),
     },
     "nightlight": {
         "": ("nightlight", "set", ["on|off|toggle"], [], "the warm screen"),
+        "schedule": ("nightlight", "schedule", ["on|off|toggle"], [], "automatic evening schedule"),
     },
     "bar": {
         "": ("bar", "toggle", [], [], "hide or show the bar"),
@@ -117,6 +123,7 @@ COMMANDS = {
         "set": ("wallpaper", "set", ["path"], [], "change the wallpaper, and the palette with it"),
         "list": ("wallpaper", "list", [], [], "the wallpapers there are"),
         "random": ("wallpaper", "random", [], [], "another one, at random"),
+        "rotate": ("wallpaper", "rotate", ["minutes?"], [], "rotate now, or set interval (15m, 1h, off)"),
     },
     "say": {
         "": ("osd", "say", ["text..."], ["--icon"], "a message on the island for a moment"),
@@ -401,8 +408,9 @@ def complete(words):
     """Candidates for the next word, for the shell's completion."""
     def keys(target):
         payload = call(target, "list", [""] if target == "task" else [])
-        rows = payload.get("notes") or payload.get("tasks") or payload.get("machines") or []
-        return [row.get("key") or row.get("name") for row in rows]
+        rows = (payload.get("notes") or payload.get("tasks") or payload.get("machines")
+                or payload.get("entries") or payload.get("items") or [])
+        return [row.get("key") or row.get("id") or row.get("name") for row in rows]
 
     choices = []
     if not words:
@@ -423,6 +431,8 @@ def complete(words):
                 choices += single[0].split("|")
             if noun == "open":
                 choices += call("panel", "list").get("panels", [])
+            elif noun == "focus":
+                choices += ["on", "off", "toggle", "30m", "1h", "2h"]
         else:
             verb = rest[0]
             if noun == "note" and verb in ("get", "append", "archive", "remove") and len(rest) == 1:
@@ -439,6 +449,14 @@ def complete(words):
                 choices = keys("machine")
             elif noun == "theme" and verb == "set" and len(rest) == 1:
                 choices = [row["id"] for row in call("theme", "list").get("palettes", [])]
+            elif noun == "clipboard" and verb == "pin" and len(rest) == 1:
+                choices = keys("clipboard")
+            elif noun == "clipboard" and verb == "wipe" and len(rest) == 1:
+                choices = ["all"]
+            elif noun == "wallpaper" and verb == "rotate" and len(rest) == 1:
+                choices = ["15m", "30m", "1h", "3h", "off"]
+            elif noun == "nightlight" and verb == "schedule" and len(rest) == 1:
+                choices = SWITCH
             elif noun == "volume" and verb == "mute":
                 choices = SWITCH
             elif verb in verbs:

@@ -104,9 +104,6 @@ yazi                         # the file manager in the terminal (COPR: lihaohong
 imv                          # what yazi and the photo widget hand a picture to
 mpv                          # what yazi hands a video or a song to
 ffmpeg                       # an animated wallpaper's still, for its palette (RPM Fusion)
-asciiquarium
-cmatrix                      # replaces unimatrix-git for the `matrix` alias
-cbonsai                      # the bonsai alias
 
 
 # ── EDITOR ──────────────────────────────────────────────────────────────────

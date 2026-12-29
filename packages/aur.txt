@@ -32,14 +32,6 @@ mpvpaper                     # plays an animated wallpaper
 wl-screenrec                 # the recorder's GPU encoder, tried before wf-recorder
 
 
-# ── TERMINAL PROGRAMS ───────────────────────────────────────────────────────
-
-unimatrix-git                # the matrix alias
-cbonsai                      # the bonsai alias
-tty-clock                    # the clock alias
-lavat                        # the lava function
-
-
 # ── THEMED APPLICATIONS ─────────────────────────────────────────────────────
 
 # (Removed: vscodium-bin, zen-browser-bin, vesktop-bin, spotify, spicetify-cli)

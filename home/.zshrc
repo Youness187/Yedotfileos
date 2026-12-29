@@ -40,12 +40,6 @@ setopt hist_ignore_all_dups
 # · no duplicates when shells are nested; the first occurrence wins
 typeset -U path PATH
 
-# · MATLAB, any installed version
-for matlab_bin in /usr/local/MATLAB/*/bin(N); do
-    export PATH="$matlab_bin:$PATH"
-done
-unset matlab_bin
-
 # · last, so it takes precedence
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -124,35 +118,6 @@ function fa() {
     else
         fastfetch "$@"
     fi
-}
-
-# · The terminal toys below draw in ANSI colours, so they follow the kitty
-#   palette with nothing generated. Cyan (6/14) carries the accent.
-
-# · Matrix rain (cmatrix on Fedora, unimatrix if installed)
-if (( $+commands[unimatrix] )); then
-    alias matrix="unimatrix -c cyan -s 96 -l m"
-else
-    alias matrix="cmatrix -C cyan"
-fi
-
-# · -k is dark leaves, dark wood, light leaves, light wood
-alias bonsai="cbonsai -l -k 6,3,14,11"
-
-# · centred, with seconds, and immune to stray keypresses
-alias clock="tty-clock -c -s -n -C 6"
-
-# · a lava lamp in a gradient from the accent to its bright shade, read from
-#   kitty at launch, with gravity; ANSI cyan where there is no kitty to ask
-lava() {
-  local -A slot
-  local name value
-  kitten @ get-colors 2>/dev/null | while read -r name value; do slot[$name]=${value#\#}; done
-  if [[ -n ${slot[color6]} && -n ${slot[color14]} ]]; then
-    lavat -g -G -c "${slot[color6]}" -k "${slot[color14]}" "$@"
-  else
-    lavat -G -c cyan "$@"
-  fi
 }
 
 
