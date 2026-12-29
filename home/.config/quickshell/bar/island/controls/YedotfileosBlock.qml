@@ -1,6 +1,6 @@
 // ╭──────────────────────────────────────────────────────────────────────────╮
 // │                                                                          │
-// │   I M P A S T O   B L O C K                                              │
+// │   Y E D O T F I L E O S   B L O C K                                      │
 // │   signature block · palette board and machine summary                    │
 // │                                                                          │
 // │   github.com/andreumassanet/impasto                                      │

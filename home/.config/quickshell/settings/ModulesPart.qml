@@ -48,7 +48,7 @@ ColumnLayout {
                     Sample {
                         anchors.centerIn: parent
                         shape: shapeTile.modelData.id
-                        ids: ["volume", "battery", "claude"]
+                        ids: ["volume", "battery", "stats"]
                         reveal: SettingsService.chipFigure === "on"
                             || (SettingsService.chipFigure === "hover" && shapeTile.hovered) ? 1 : 0
                     }

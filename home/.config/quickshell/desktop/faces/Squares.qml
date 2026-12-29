@@ -38,12 +38,8 @@ Item {
         network: networkSquare,
         bluetooth: bluetoothSquare,
         weather: weatherSquare,
-        github: githubSquare,
         screentime: screenTimeSquare,
-        markets: marketsSquare,
         stats: statsSquare,
-        claude: claudeSquare,
-        codex: codexSquare,
         timer: timerSquare,
         media: mediaSquare,
         clock: clockSquare,
@@ -212,50 +208,6 @@ Item {
                 text: "󰻠"
                 font.family: Theme.fontMono
                 font.pixelSize: 30
-                color: root.ink.text
-            }
-        }
-    }
-
-    Component {
-        id: claudeSquare
-
-        WidgetFace {
-
-            ink: root.ink
-            label: "Claude"
-            reading: !ClaudeService.available ? "—"
-                : ClaudeService.sessionMeasured
-                ? ClaudeService.percent(ClaudeService.sessionFraction)
-                : ClaudeService.compact(ClaudeService.blockTokens)
-            note: !ClaudeService.available ? Tr.t("no usage found")
-                : (ClaudeService.sessionMeasured ? Tr.t("of this block") : Tr.t("this block"))
-
-            ClaudeMark {
-                anchors.centerIn: parent
-                width: 32
-                height: 32
-                color: root.ink.text
-            }
-        }
-    }
-
-    Component {
-        id: codexSquare
-
-        WidgetFace {
-
-            ink: root.ink
-            label: "Codex"
-            reading: CodexService.figure
-            note: !CodexService.available ? Tr.t("no usage found")
-                : CodexService.fullest ? Tr.t("of the %1").arg(CodexService.fullestName)
-                : Tr.t("until Codex runs again")
-
-            CodexMark {
-                anchors.centerIn: parent
-                width: 32
-                height: 32
                 color: root.ink.text
             }
         }
@@ -461,13 +413,6 @@ Item {
         PhotoFace { ink: root.ink; row: root.row; family: "2x2" }
     }
 
-    // The contribution wall, one face for all four families.
-    Component {
-        id: githubSquare
-
-        GithubFace { ink: root.ink; family: "2x2" }
-    }
-
     // Tasks left, and one line: overdue, else due today, else the next one.
     Component {
         id: tasksSquare
@@ -489,31 +434,6 @@ Item {
                 font.pixelSize: 30
                 color: root.ink.text
             }
-        }
-    }
-
-    // The first pair's price, short, and its change.
-    Component {
-        id: marketsSquare
-
-        WidgetFace {
-
-            ink: root.ink
-            label: MarketsService.lead ? `${MarketsService.lead.base}/${MarketsService.lead.quote}` : Tr.t("Markets")
-            note: !MarketsService.lead
-                ? (MarketsService.pairs.length === 0 ? Tr.t("nothing on the list") : Tr.t("no prices")
-)
-                : `${MarketsService.change(MarketsService.lead)} · ${MarketsService.lead.period}`
-            noteTint: MarketsService.lead ? MarketsService.tint(MarketsService.lead) : root.ink.muted
-
-            Text {
-                anchors.centerIn: parent
-                text: MarketsService.glyph(MarketsService.lead)
-                font.family: Theme.fontMono
-                font.pixelSize: 34
-                color: root.ink.text
-            }
-            reading: MarketsService.short(MarketsService.lead)
         }
     }
 

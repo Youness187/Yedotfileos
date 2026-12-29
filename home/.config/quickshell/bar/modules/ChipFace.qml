@@ -77,36 +77,13 @@ Item {
         x: root.pad
         anchors.verticalCenter: parent.verticalCenter
         visible: !root.ring
-        width: symbol.visible ? symbol.implicitWidth : root.size
+        width: symbol.implicitWidth
         height: root.size + 2
-
-        // Claude and Codex have no font glyph and draw their own
-        // mark at glyph size.
-        Loader {
-            anchors.centerIn: parent
-            active: !root.ring && root.moduleId === "claude"
-            sourceComponent: ClaudeMark {
-                width: root.size
-                height: root.size
-                color: root.tint
-            }
-        }
-
-        Loader {
-            anchors.centerIn: parent
-            active: !root.ring && root.moduleId === "codex"
-            sourceComponent: CodexMark {
-                width: root.size
-                height: root.size
-                color: root.tint
-            }
-        }
 
         Text {
             id: symbol
 
             anchors.centerIn: parent
-            visible: root.moduleId !== "claude" && root.moduleId !== "codex"
             text: root.device ? root.device.glyph : ModuleService.glyphOf(root.moduleId)
             font.family: Theme.fontMono
             font.pixelSize: root.size

@@ -29,8 +29,6 @@ Item {
         calendar: calendarModule,
         media: mediaModule,
         timer: timerModule,
-        claude: claudeModule,
-        codex: codexModule,
         battery: batteryModule,
         volume: volumeModule,
         brightness: brightnessModule,
@@ -40,8 +38,6 @@ Item {
         bluetooth: bluetoothModule,
         devices: devicesModule,
         weather: weatherModule,
-        github: githubModule,
-        markets: marketsModule,
         screentime: screenTimeModule,
         stats: statsModule,
         notes: notesModule,
@@ -63,8 +59,6 @@ Item {
     Component { id: calendarModule; CalendarModule {} }
     Component { id: mediaModule;   MediaModule { compact: root.compact } }
     Component { id: timerModule;   TimerModule { compact: root.compact } }
-    Component { id: claudeModule;  ClaudeModule { compact: root.compact } }
-    Component { id: codexModule;   CodexModule { compact: root.compact } }
     Component { id: batteryModule; BatteryModule { compact: root.compact } }
     Component { id: volumeModule;     VolumeModule { compact: root.compact } }
     Component { id: brightnessModule; BrightnessModule { compact: root.compact } }
@@ -74,8 +68,6 @@ Item {
     Component { id: bluetoothModule;  BluetoothModule {} }
     Component { id: devicesModule;    DevicesModule {} }
     Component { id: weatherModule;    WeatherModule {} }
-    Component { id: githubModule;     GithubModule {} }
-    Component { id: marketsModule;    MarketsModule {} }
     Component { id: screenTimeModule; ScreenTimeModule {} }
     Component { id: statsModule;      StatsModule { compact: root.compact } }
     Component { id: notesModule;      NotesModule {} }
