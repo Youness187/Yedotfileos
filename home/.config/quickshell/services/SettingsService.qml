@@ -165,7 +165,7 @@ Singleton {
     // overrides keyed by mode id, so a new mode needs no new key.
     readonly property var launcherPrefixDefaults: ({
         calculate: "=", desk: ">", windows: "@", timer: "!", clipboard: "'",
-        emoji: ":", files: "~"
+        emoji: ":", files: "~", pass: "*"
     })
 
     function launcherPrefix(id: string): string {

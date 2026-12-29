@@ -624,6 +624,61 @@ Scope {
         }
     }
 
+    // ── PASS ────────────────────────────────────────────────────────────────
+
+    IpcHandler {
+        target: "pass"
+
+        function list(): string {
+            return root.ok({
+                available: PassService.available,
+                initialized: PassService.initialized,
+                entries: PassService.entries.map(entry => ({
+                    name: entry.name,
+                    folder: entry.folder,
+                    label: entry.label
+                }))
+            })
+        }
+
+        function copy(name: string): string {
+            if (!name)
+                return root.fail("pass copy needs <name>")
+            PassService.copyPassword(name)
+            return root.ok({ name: name, asked: "copy" })
+        }
+
+        function user(name: string): string {
+            if (!name)
+                return root.fail("pass user needs <name>")
+            PassService.copyUsername(name)
+            return root.ok({ name: name, asked: "copy-user" })
+        }
+
+        function otp(name: string): string {
+            if (!name)
+                return root.fail("pass otp needs <name>")
+            PassService.copyOtp(name)
+            return root.ok({ name: name, asked: "copy-otp" })
+        }
+
+        function generate(name: string, length: string): string {
+            if (!name)
+                return root.fail("pass generate needs <name>")
+            const parsed = length ? parseInt(length, 10) : 24
+            const finalLength = isNaN(parsed) ? 24 : Math.max(8, Math.min(128, parsed))
+            PassService.generate(name, finalLength, true, "", "", false)
+            return root.ok({ name: name, length: finalLength, asked: "generate" })
+        }
+
+        function remove(name: string): string {
+            if (!name)
+                return root.fail("pass remove needs <name>")
+            PassService.remove(name)
+            return root.ok({ name: name, asked: "remove" })
+        }
+    }
+
     // ── THE ISLAND SAYS SOMETHING ───────────────────────────────────────────
 
     IpcHandler {

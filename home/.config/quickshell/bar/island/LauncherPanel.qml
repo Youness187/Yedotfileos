@@ -1,7 +1,7 @@
 // ╭──────────────────────────────────────────────────────────────────────────╮
 // │                                                                          │
 // │   L A U N C H E R   P A N E L                                            │
-// │   launcher · apps, calculator, windows, timer, clipboard, emoji          │
+// │   launcher · apps, math, clipboard, files, pass, emoji, windows          │
 // │                                                                          │
 // │   github.com/andreumassanet/impasto                                      │
 // │                                                                          │
@@ -16,9 +16,9 @@ import "../../theme"
 import "../../services"
 import "../../components"
 
-// Application launcher. The first character picks the mode: arithmetic, open
-// windows, a countdown, the clipboard history, emoji, or the shell's own
-// actions.
+// Application launcher. Clickable mode strip or sigil picks the mode: apps,
+// math, clipboard history, pass password manager, files, windows, timer,
+// emoji, or shell actions.
 ColumnLayout {
     id: root
 
@@ -31,10 +31,22 @@ ColumnLayout {
     readonly property bool grid: root.mode.id === "emoji"
     readonly property var view: root.grid ? emojiGrid : resultList
 
-    // Loaded here rather than from the search, which runs inside a binding.
+    // Inline password creation state for `pass` mode.
+    property bool passCreating: false
+    property string passCreateMode: "generate"
+    property int passGenLength: 24
+    property bool passGenSymbols: true
+    property bool passShowManual: false
+    property string confirmDeletePass: ""
+
     onModeChanged: {
         if (root.mode.id === "emoji")
             EmojiService.load()
+        if (root.mode.id === "pass")
+            PassService.refresh()
+        else
+            root.closePassCreate(false)
+        root.confirmDeletePass = ""
     }
 
     signal closed()
@@ -44,28 +56,86 @@ ColumnLayout {
 
     spacing: LauncherService.gap
 
-    // Created on open, so this is where the field takes focus; otherwise the
-    // window is focusable but nothing inside receives keys.
-    //
-    // The window list and the application index are refreshed here too. The
-    // index is otherwise built once, when `LauncherService` is first touched,
-    // and would miss anything installed since. Refreshing on open is cheaper
-    // than watching the XDG directories; the new list lands about 50 ms later.
     Component.onCompleted: {
         searchField.forceActiveFocus()
+        Qt.callLater(() => {
+            if (searchField)
+                searchField.forceActiveFocus()
+        })
         HyprlandService.loadClients()
         LauncherService.refresh()
         EmojiService.fresh = false
         if (root.mode.id === "emoji")
             EmojiService.load()
+        if (root.mode.id === "pass")
+            PassService.refresh()
     }
 
-    // Cleared on the way out, not on the way in: the island is sized from the
-    // query a frame before this panel is built, so clearing it on open would
-    // size the island for the last search and then resize it.
     Component.onDestruction: {
         LauncherService.query = ""
         EmojiService.group = ""
+    }
+
+    readonly property Timer deleteArmTimer: Timer {
+        interval: 3000
+        onTriggered: root.confirmDeletePass = ""
+    }
+
+    function openPassCreate(prefill: string): void {
+        passPathField.text = prefill ?? ""
+        passUserField.text = ""
+        passUrlField.text = ""
+        passManualField.text = ""
+        root.passShowManual = false
+        root.passCreating = true
+        Qt.callLater(() => {
+            if (passPathField.text === "")
+                passPathField.forceActiveFocus()
+            else if (root.passCreateMode === "manual")
+                passManualField.forceActiveFocus()
+            else
+                passUserField.forceActiveFocus()
+        })
+    }
+
+    function closePassCreate(refocus: bool): void {
+        root.passCreating = false
+        passManualField.text = ""
+        if (refocus)
+            Qt.callLater(() => searchField.forceActiveFocus())
+    }
+
+    function submitPassCreate(): void {
+        const name = passPathField.text.trim()
+        if (!LauncherService.validPassPath(name)) {
+            OsdService.requested("󰀦", Tr.t("Invalid pass path (e.g. email/github)"), -1)
+            return
+        }
+        if (root.passCreateMode === "generate") {
+            PassService.generate(name, root.passGenLength, root.passGenSymbols,
+                passUserField.text, passUrlField.text, false)
+        } else {
+            if (passManualField.text === "") {
+                OsdService.requested("󰀦", Tr.t("Enter a password first"), -1)
+                return
+            }
+            PassService.insert(name, passManualField.text,
+                passUserField.text, passUrlField.text, false)
+        }
+        root.closePassCreate(true)
+    }
+
+    function requestDeletePass(passName: string): void {
+        if (!passName)
+            return
+        if (root.confirmDeletePass === passName) {
+            root.confirmDeletePass = ""
+            root.deleteArmTimer.stop()
+            PassService.remove(passName)
+            return
+        }
+        root.confirmDeletePass = passName
+        root.deleteArmTimer.restart()
     }
 
     // The list wraps around at both ends. The grid stops at its edges, since
@@ -74,6 +144,7 @@ ColumnLayout {
         const count = root.results.length
         if (count === 0)
             return
+        root.confirmDeletePass = ""
         if (root.grid) {
             const next = emojiGrid.currentIndex + delta
             if (next < 0 || next >= count)
@@ -94,15 +165,16 @@ ColumnLayout {
         case "timer": return Theme.blue
         case "window": return Theme.blue
         case "file": return Theme.blue
+        case "pass":
+        case "pass-create":
+        case "pass-init": return Theme.green
+        case "pass-info": return Theme.textMuted
         default: return Theme.accent
         }
     }
 
-    // Two kinds are not handed to the service. Panels and settings go up to
-    // the island. A mode switches the field to that mode and keeps the
-    // launcher open. Everything else the service runs, and the launcher closes.
     function run(entry: var): void {
-        if (!entry)
+        if (!entry || entry.kind === "pass-info")
             return
         if (entry.kind === "panel") {
             if (entry.panel === "")
@@ -116,29 +188,40 @@ ColumnLayout {
             searchField.forceActiveFocus()
             return
         }
+        if (entry.kind === "pass-create") {
+            root.openPassCreate(entry.passName ?? entry.id)
+            return
+        }
         LauncherService.activate(entry)
         root.closed()
     }
 
-    // Shift or Ctrl with Enter opens a copied image in imv instead of copying
-    // it; Alt+Enter copies a text clipboard entry as plain text; Shift+Enter
-    // on a file row opens its parent directory.
+    // Shift/Ctrl+Enter opens copied image in imv; Alt+Enter copies text clip
+    // as plain text; Shift+Enter on a file opens its parent folder; Shift+Enter
+    // on a pass entry copies its username.
     function confirm(entry: var, modifiers: int): void {
-        if (entry && entry.kind === "clip" && entry.kindClip === "text"
+        if (!entry)
+            return
+        if (entry.kind === "clip" && entry.kindClip === "text"
                 && (modifiers & Qt.AltModifier)) {
             ClipboardService.copyPlain(entry.id)
             OsdService.requested("󰅍", Tr.t("Copied as plain text"), -1)
             root.closed()
             return
         }
-        if (entry && entry.kind === "clip" && entry.file
+        if (entry.kind === "clip" && entry.file
                 && (modifiers & (Qt.ShiftModifier | Qt.ControlModifier))) {
             Quickshell.execDetached(["imv", entry.file])
             root.closed()
             return
         }
-        if (entry && entry.kind === "file" && (modifiers & Qt.ShiftModifier)) {
+        if (entry.kind === "file" && (modifiers & Qt.ShiftModifier)) {
             Quickshell.execDetached(["xdg-open", entry.dir])
+            root.closed()
+            return
+        }
+        if (entry.kind === "pass" && (modifiers & Qt.ShiftModifier)) {
+            PassService.copyUsername(entry.passName ?? entry.id)
             root.closed()
             return
         }
@@ -153,27 +236,46 @@ ColumnLayout {
             ClipboardService.pin(entry.id)
     }
 
-    // Only clipboard entries can be forgotten: they are recorded without being
-    // chosen, so a mistake needs a way out. The panel stays open, since
-    // deleting usually means deleting several.
-    function forgetSelected(): void {
-        if (root.mode.id !== "clipboard")
-            return
+    function secondaryDeleteSelected(): void {
         const entry = root.results[root.view.currentIndex]
-        if (entry)
+        if (!entry)
+            return
+        if (root.mode.id === "clipboard" && entry.kind === "clip")
             ClipboardService.forget(entry.id)
+        else if (root.mode.id === "pass" && entry.kind === "pass")
+            root.requestDeletePass(entry.passName ?? entry.id)
+    }
+
+    function handlePassShortcut(event: var): bool {
+        if (root.mode.id !== "pass" || !(event.modifiers & Qt.ControlModifier))
+            return false
+        if (event.key === Qt.Key_N && PassService.available && PassService.initialized) {
+            root.openPassCreate(LauncherService.termFor(LauncherService.query))
+            return true
+        }
+        const entry = root.results[root.view.currentIndex]
+        if (!entry || entry.kind !== "pass")
+            return false
+        if (event.key === Qt.Key_O) {
+            PassService.copyOtp(entry.passName ?? entry.id)
+            root.closed()
+            return true
+        }
+        if (event.key === Qt.Key_E) {
+            PassService.editInTerminal(entry.passName ?? entry.id)
+            root.closed()
+            return true
+        }
+        return false
     }
 
     // ── FIELD ───────────────────────────────────────────────────────────────
-    //
-    // Text on the panel's own black with a rule underneath, not a bordered
-    // box: the field always has focus, so a focus ring would never turn off.
+
     RowLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: LauncherService.fieldHeight
         spacing: LauncherService.gap
 
-        // The current mode's glyph rather than a magnifier.
         Text {
             text: root.mode.icon
             font.family: Theme.fontMono
@@ -189,7 +291,7 @@ ColumnLayout {
             Layout.fillWidth: true
             text: LauncherService.query
             font.family: Theme.fontFamily
-            font.pixelSize: 16
+            font.pixelSize: Theme.fontSizeLarge
             color: Theme.text
             clip: true
             selectByMouse: true
@@ -197,36 +299,61 @@ ColumnLayout {
             selectedTextColor: Theme.accentText
 
             onTextEdited: LauncherService.query = text
-            Keys.onReturnPressed: event => root.confirm(root.results[root.view.currentIndex], event.modifiers)
-            Keys.onEnterPressed: event => root.confirm(root.results[root.view.currentIndex], event.modifiers)
-            Keys.onUpPressed: root.move(root.grid ? -LauncherService.emojiColumns : -1)
-            Keys.onDownPressed: root.move(root.grid ? LauncherService.emojiColumns : 1)
-            // In the grid the arrows move along a line; the field is a search
-            // term, rarely edited in the middle.
+            Keys.onReturnPressed: event => {
+                if (root.passCreating)
+                    root.submitPassCreate()
+                else
+                    root.confirm(root.results[root.view.currentIndex], event.modifiers)
+            }
+            Keys.onEnterPressed: event => {
+                if (root.passCreating)
+                    root.submitPassCreate()
+                else
+                    root.confirm(root.results[root.view.currentIndex], event.modifiers)
+            }
+            Keys.onUpPressed: {
+                if (!root.passCreating)
+                    root.move(root.grid ? -LauncherService.emojiColumns : -1)
+            }
+            Keys.onDownPressed: {
+                if (!root.passCreating)
+                    root.move(root.grid ? LauncherService.emojiColumns : 1)
+            }
             Keys.onLeftPressed: event => {
-                event.accepted = root.grid
-                if (root.grid)
+                event.accepted = root.grid && !root.passCreating
+                if (root.grid && !root.passCreating)
                     root.move(-1)
             }
             Keys.onRightPressed: event => {
-                event.accepted = root.grid
-                if (root.grid)
+                event.accepted = root.grid && !root.passCreating
+                if (root.grid && !root.passCreating)
                     root.move(1)
             }
-            // Tab steps through the emoji groups; elsewhere it does nothing.
-            Keys.onTabPressed: {
-                if (root.mode.id === "emoji")
+            Keys.onTabPressed: event => {
+                if (root.mode.id === "emoji" && !(event.modifiers & Qt.ControlModifier))
                     EmojiService.stepGroup(1)
+                else
+                    LauncherService.stepMode(1)
+                event.accepted = true
             }
-            Keys.onBacktabPressed: {
-                if (root.mode.id === "emoji")
+            Keys.onBacktabPressed: event => {
+                if (root.mode.id === "emoji" && !(event.modifiers & Qt.ControlModifier))
                     EmojiService.stepGroup(-1)
+                else
+                    LauncherService.stepMode(-1)
+                event.accepted = true
             }
-            // Shift+Delete: plain Delete edits the text, and this cannot be
-            // undone.
             Keys.onDeletePressed: event => {
                 if (event.modifiers & Qt.ShiftModifier) {
-                    root.forgetSelected()
+                    root.secondaryDeleteSelected()
+                    event.accepted = true
+                } else {
+                    event.accepted = false
+                }
+            }
+            Keys.onEscapePressed: event => {
+                if (root.passCreating) {
+                    root.closePassCreate(true)
                     event.accepted = true
                 } else {
                     event.accepted = false
@@ -238,15 +365,13 @@ ColumnLayout {
                         && event.key === Qt.Key_P) {
                     root.pinSelected()
                     event.accepted = true
+                } else if (root.handlePassShortcut(event)) {
+                    event.accepted = true
                 } else {
                     event.accepted = false
                 }
             }
-            // Escape is handled by the island for every panel.
 
-            // The query can be set from outside (a key that opens the launcher
-            // in a mode). Typing breaks the `text` binding, so it is resynced
-            // here, or the field would show a stale query.
             Connections {
                 target: LauncherService
 
@@ -256,7 +381,6 @@ ColumnLayout {
                 }
             }
 
-            // Only while the field is empty; it would draw over a typed sigil.
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Tr.t("Search…")
@@ -264,6 +388,16 @@ ColumnLayout {
                 color: Theme.textMuted
                 font: searchField.font
             }
+        }
+
+        // + New button in pass mode.
+        PillButton {
+            visible: root.mode.id === "pass" && PassService.available
+                && PassService.initialized && !root.passCreating
+            text: Tr.t("New")
+            icon: "󰐕"
+            implicitHeight: 24
+            onClicked: root.openPassCreate(LauncherService.termFor(LauncherService.query))
         }
 
         // Click clears unpinned clipboard entries; Shift+click wipes all.
@@ -302,8 +436,7 @@ ColumnLayout {
             }
         }
 
-        // The skin tone every emoji that takes one is shown and copied in.
-        // Its mark is the tone itself, on a raised hand; a click steps it.
+        // Emoji skin tone picker.
         Text {
             visible: root.mode.id === "emoji"
             text: EmojiService.toneMarks[EmojiService.tone]
@@ -319,10 +452,77 @@ ColumnLayout {
         }
     }
 
-    // ── GROUPS ──────────────────────────────────────────────────────────────
-    //
-    // The emoji mode's nine groups and the recent picks, each marked by an
-    // emoji and nothing else. Tab steps through them.
+    // ── MODE STRIP ──────────────────────────────────────────────────────────
+
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.preferredHeight: LauncherService.modeBarHeight
+        spacing: 4
+
+        Repeater {
+            model: LauncherService.modeBarItems
+
+            delegate: Rectangle {
+                id: modePill
+
+                required property var modelData
+                readonly property bool chosen: root.mode.id === modePill.modelData.id
+
+                Layout.preferredHeight: LauncherService.modeBarHeight
+                Layout.preferredWidth: modeContent.implicitWidth + 14
+                radius: Theme.radiusPill
+                color: modePill.chosen
+                    ? Theme.accent
+                    : (modeMouse.containsMouse
+                        ? Theme.surfaceHoverIn(QsWindow.window) : "transparent")
+                border.color: modePill.chosen
+                    ? Theme.accent : Theme.borderIn(QsWindow.window)
+                border.width: 1
+
+                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                Row {
+                    id: modeContent
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modePill.modelData.icon
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: modePill.chosen ? Theme.accentText : Theme.textMuted
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modePill.modelData.shortLabel
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeLabel
+                        font.weight: modePill.chosen ? Font.DemiBold : Font.Normal
+                        color: modePill.chosen ? Theme.accentText : Theme.textMuted
+                    }
+                }
+
+                MouseArea {
+                    id: modeMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        LauncherService.query = modePill.modelData.prefix
+                        root.closePassCreate(true)
+                    }
+                }
+            }
+        }
+
+        Item { Layout.fillWidth: true }
+    }
+
+    // ── EMOJI GROUPS ────────────────────────────────────────────────────────
+
     RowLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: LauncherService.stripHeight
@@ -376,26 +576,330 @@ ColumnLayout {
         color: Theme.borderIn(QsWindow.window)
     }
 
-    // Explicit empty state. In a sigil mode, usually only the sigil has been
-    // typed so far.
+    // ── PASS CREATE DRAWER ──────────────────────────────────────────────────
+
+    ColumnLayout {
+        id: passDrawer
+
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        visible: root.passCreating
+        spacing: 10
+
+        Keys.onEscapePressed: event => {
+            root.closePassCreate(true)
+            event.accepted = true
+        }
+
+        Text {
+            text: Tr.t("New password entry")
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSizeMedium
+            font.weight: Font.DemiBold
+            color: Theme.text
+        }
+
+        // Entry path
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+
+            Text {
+                text: Tr.t("Entry path")
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeLabel
+                color: Theme.textMuted
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 34
+                radius: Theme.radiusSmall
+                color: Theme.surfaceIn(QsWindow.window)
+                border.color: passPathField.activeFocus
+                    ? Theme.accent : Theme.borderIn(QsWindow.window)
+                border.width: 1
+
+                TextInput {
+                    id: passPathField
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    verticalAlignment: TextInput.AlignVCenter
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontSizeRegular
+                    color: Theme.text
+                    selectByMouse: true
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.accentText
+                    clip: true
+                    onAccepted: root.submitPassCreate()
+                    Keys.onEscapePressed: event => {
+                        root.closePassCreate(true)
+                        event.accepted = true
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: passPathField.text === ""
+                        text: "email/github"
+                        font: passPathField.font
+                        color: Theme.textMuted
+                    }
+                }
+            }
+        }
+
+        // Username & URL side-by-side
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                Text {
+                    text: Tr.t("Username (optional)")
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeLabel
+                    color: Theme.textMuted
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 34
+                    radius: Theme.radiusSmall
+                    color: Theme.surfaceIn(QsWindow.window)
+                    border.color: passUserField.activeFocus
+                        ? Theme.accent : Theme.borderIn(QsWindow.window)
+                    border.width: 1
+
+                    TextInput {
+                        id: passUserField
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        verticalAlignment: TextInput.AlignVCenter
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeRegular
+                        color: Theme.text
+                        selectByMouse: true
+                        selectionColor: Theme.accent
+                        selectedTextColor: Theme.accentText
+                        clip: true
+                        onAccepted: root.submitPassCreate()
+                        Keys.onEscapePressed: event => {
+                            root.closePassCreate(true)
+                            event.accepted = true
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: passUserField.text === ""
+                            text: "you@example.com"
+                            font: passUserField.font
+                            color: Theme.textMuted
+                        }
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                Text {
+                    text: Tr.t("URL (optional)")
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeLabel
+                    color: Theme.textMuted
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 34
+                    radius: Theme.radiusSmall
+                    color: Theme.surfaceIn(QsWindow.window)
+                    border.color: passUrlField.activeFocus
+                        ? Theme.accent : Theme.borderIn(QsWindow.window)
+                    border.width: 1
+
+                    TextInput {
+                        id: passUrlField
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        verticalAlignment: TextInput.AlignVCenter
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeRegular
+                        color: Theme.text
+                        selectByMouse: true
+                        selectionColor: Theme.accent
+                        selectedTextColor: Theme.accentText
+                        clip: true
+                        onAccepted: root.submitPassCreate()
+                        Keys.onEscapePressed: event => {
+                            root.closePassCreate(true)
+                            event.accepted = true
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: passUrlField.text === ""
+                            text: "https://github.com"
+                            font: passUrlField.font
+                            color: Theme.textMuted
+                        }
+                    }
+                }
+            }
+        }
+
+        // Generate vs Manual selector
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            SegmentedControl {
+                current: root.passCreateMode
+                options: [
+                    { id: "generate", label: Tr.t("Generate") },
+                    { id: "manual", label: Tr.t("Manual") }
+                ]
+                onSelected: id => {
+                    root.passCreateMode = id
+                    if (id === "manual")
+                        Qt.callLater(() => passManualField.forceActiveFocus())
+                }
+            }
+
+            Item { Layout.fillWidth: true }
+
+            RowLayout {
+                visible: root.passCreateMode === "generate"
+                spacing: 6
+
+                Repeater {
+                    model: [16, 24, 32]
+
+                    PillButton {
+                        required property int modelData
+                        text: `${modelData}`
+                        active: root.passGenLength === modelData
+                        implicitHeight: 26
+                        onClicked: root.passGenLength = modelData
+                    }
+                }
+
+                PillButton {
+                    text: Tr.t("Symbols")
+                    active: root.passGenSymbols
+                    implicitHeight: 26
+                    onClicked: root.passGenSymbols = !root.passGenSymbols
+                }
+            }
+        }
+
+        // Manual password input
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 34
+            visible: root.passCreateMode === "manual"
+            radius: Theme.radiusSmall
+            color: Theme.surfaceIn(QsWindow.window)
+            border.color: passManualField.activeFocus
+                ? Theme.accent : Theme.borderIn(QsWindow.window)
+            border.width: 1
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                anchors.rightMargin: 4
+                spacing: 6
+
+                TextInput {
+                    id: passManualField
+                    Layout.fillWidth: true
+                    verticalAlignment: TextInput.AlignVCenter
+                    echoMode: root.passShowManual ? TextInput.Normal : TextInput.Password
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontSizeRegular
+                    color: Theme.text
+                    selectByMouse: true
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.accentText
+                    clip: true
+                    onAccepted: root.submitPassCreate()
+                    Keys.onEscapePressed: event => {
+                        root.closePassCreate(true)
+                        event.accepted = true
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: passManualField.text === ""
+                        text: Tr.t("Password…")
+                        font: passManualField.font
+                        color: Theme.textMuted
+                    }
+                }
+
+                IconButton {
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    icon: root.passShowManual ? "󰈉" : "󰈈"
+                    iconSize: 13
+                    onClicked: root.passShowManual = !root.passShowManual
+                }
+            }
+        }
+
+        Item { Layout.fillHeight: true }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Item { Layout.fillWidth: true }
+
+            PillButton {
+                text: Tr.t("Cancel")
+                implicitHeight: 30
+                onClicked: root.closePassCreate(true)
+            }
+
+            PillButton {
+                text: Tr.t("Create & Copy")
+                icon: "󰌋"
+                active: true
+                enabled: !PassService.busy
+                implicitHeight: 30
+                onClicked: root.submitPassCreate()
+            }
+        }
+    }
+
+    // ── EMPTY STATE ─────────────────────────────────────────────────────────
+
     Text {
         Layout.fillWidth: true
-        visible: root.results.length === 0 && LauncherService.query !== ""
-        text: root.mode.empty
+        visible: !root.passCreating && root.results.length === 0
+            && LauncherService.query !== ""
+        text: LauncherService.emptyText(root.mode.id, LauncherService.query)
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.textMuted
     }
 
-    // ── EMOJI ───────────────────────────────────────────────────────────────
-    //
-    // The glyphs alone, as many to a line as fit; the name is only searched.
+    // ── EMOJI GRID ──────────────────────────────────────────────────────────
+
     GridView {
         id: emojiGrid
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-        visible: root.grid
+        visible: !root.passCreating && root.grid
         clip: true
         cellWidth: LauncherService.emojiCell
         cellHeight: LauncherService.emojiCell
@@ -442,10 +946,12 @@ ColumnLayout {
         }
     }
 
+    // ── RESULT LIST ─────────────────────────────────────────────────────────
+
     Item {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        visible: !root.grid
+        visible: !root.passCreating && !root.grid
 
         ListView {
             id: resultList
@@ -457,16 +963,12 @@ ColumnLayout {
             model: ScriptModel {
                 values: root.grid ? [] : root.results
 
-                // Back to the top once the rows have landed, not when the list
-                // changes: a row inserted above the selection would shift it.
-                // Something is always selected, so Enter always runs a result.
                 onValuesChanged: {
                     resultList.currentIndex = 0
                     resultList.positionViewAtBeginning()
                 }
             }
             boundsBehavior: Flickable.StopAtBounds
-            // The delegate paints the selection itself; no separate highlight.
             currentIndex: 0
 
             delegate: Rectangle {
@@ -475,9 +977,9 @@ ColumnLayout {
                 required property var modelData
                 required property int index
 
-                // Pointer and keyboard share one selection, so Enter always runs
-                // what is lit.
                 readonly property bool selected: ListView.view.currentIndex === row.index
+                readonly property bool isDeleteArmed: row.modelData.kind === "pass"
+                    && root.confirmDeletePass === (row.modelData.passName ?? row.modelData.id)
 
                 width: ListView.view.width
                 height: LauncherService.rowHeight
@@ -486,28 +988,31 @@ ColumnLayout {
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
 
+                // Declared BEFORE RowLayout so child IconButtons sit above it
+                // and receive clicks instead of being swallowed.
+                MouseArea {
+                    id: rowMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: row.modelData.kind === "pass-info"
+                        ? Qt.ArrowCursor : Qt.PointingHandCursor
+                    onPositionChanged: row.ListView.view.currentIndex = row.index
+                    onClicked: mouse => root.confirm(row.modelData, mouse.modifiers)
+                }
+
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 10
-                    anchors.rightMargin: 12
+                    anchors.rightMargin: 10
                     spacing: 12
 
-                    // Applications get their themed icon; other kinds get a glyph
-                    // in a tinted disc.
                     Item {
                         id: badge
 
-                        // Named rather than reached through `parent`, which inside
-                        // this binding is the row.
                         readonly property bool isApp: row.modelData.kind === "app"
                         readonly property string iconSource: badge.isApp && row.modelData.icon
                             ? Theme.appIcon(row.modelData.icon) : ""
-
-                        // Copied images show a thumbnail: two screenshots often
-                        // share a name and a size.
                         readonly property string picture: row.modelData.picture ?? ""
-
-                        // An emoji is its own mark, drawn in colour.
                         readonly property string glyph: row.modelData.glyph ?? ""
 
                         Layout.preferredWidth: 26
@@ -524,8 +1029,6 @@ ColumnLayout {
                             asynchronous: true
                         }
 
-                        // ClippingRectangle rather than `clip`, which is
-                        // rectangular and would square off the corners.
                         ClippingRectangle {
                             anchors.fill: parent
                             visible: badge.picture !== "" && thumbnail.status === Image.Ready
@@ -586,17 +1089,18 @@ ColumnLayout {
 
                         Text {
                             Layout.fillWidth: true
-                            text: row.modelData.subtitle
-                            visible: row.modelData.subtitle !== ""
+                            text: row.isDeleteArmed
+                                ? Tr.t("Click delete again or press Shift+Del to confirm")
+                                : row.modelData.subtitle
+                            visible: text !== ""
                             elide: Text.ElideRight
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeLabel
-                            color: Theme.textMuted
+                            color: row.isDeleteArmed ? Theme.red : Theme.textMuted
                         }
                     }
 
-                    // Marks apps kept on the dock, which is why they rank near the
-                    // top of an empty query.
+                    // Marks apps kept on the dock.
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         visible: row.modelData.kind === "app"
@@ -611,7 +1115,6 @@ ColumnLayout {
                     RowLayout {
                         Layout.alignment: Qt.AlignVCenter
                         visible: row.modelData.kind === "clip"
-                        z: 2
                         spacing: 2
 
                         IconButton {
@@ -637,10 +1140,61 @@ ColumnLayout {
                         }
                     }
 
-                    // A mode row shows its sigil as a keycap, so it also teaches
-                    // the shortcut. The box gives every character the same size
-                    // and centre; bare, `'` is a thin stroke at the top of its
-                    // line.
+                    // User, OTP, edit and delete actions on pass rows.
+                    RowLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        visible: row.modelData.kind === "pass"
+                            && (row.selected || rowMouse.containsMouse || row.isDeleteArmed)
+                        spacing: 2
+
+                        IconButton {
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            icon: "󰀄"
+                            iconSize: 12
+                            iconColor: Theme.textMuted
+                            onClicked: {
+                                PassService.copyUsername(row.modelData.passName ?? row.modelData.id)
+                                root.closed()
+                            }
+                        }
+
+                        IconButton {
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            icon: "󰢁"
+                            iconSize: 12
+                            iconColor: Theme.textMuted
+                            onClicked: {
+                                PassService.copyOtp(row.modelData.passName ?? row.modelData.id)
+                                root.closed()
+                            }
+                        }
+
+                        IconButton {
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            icon: "󰏫"
+                            iconSize: 12
+                            iconColor: Theme.textMuted
+                            onClicked: {
+                                PassService.editInTerminal(row.modelData.passName ?? row.modelData.id)
+                                root.closed()
+                            }
+                        }
+
+                        IconButton {
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            icon: "󰆴"
+                            iconSize: 12
+                            active: row.isDeleteArmed
+                            iconColor: row.isDeleteArmed ? Theme.accentText : Theme.textMuted
+                            onClicked: root.requestDeletePass(row.modelData.passName ?? row.modelData.id)
+                        }
+                    }
+
+                    // A mode row shows its sigil as a keycap.
                     Rectangle {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: 22
@@ -661,22 +1215,10 @@ ColumnLayout {
                         }
                     }
                 }
-
-                MouseArea {
-                    id: rowMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    // On movement, not hover: a row appearing under a resting
-                    // pointer would otherwise steal the selection on open.
-                    onPositionChanged: row.ListView.view.currentIndex = row.index
-                    onClicked: mouse => root.confirm(row.modelData, mouse.modifiers)
-                }
             }
         }
 
-        // The phone book's A–Z, with the letter of the lit row large in
-        // the accent. A press jumps to the first application under it.
+        // The phone book's A–Z index strip.
         Column {
             id: letterStrip
 
@@ -728,5 +1270,21 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    // ── HINT BAR ────────────────────────────────────────────────────────────
+
+    Text {
+        Layout.fillWidth: true
+        Layout.preferredHeight: LauncherService.hintBarHeight
+        visible: !root.passCreating && LauncherService.showsHintBar
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+        text: root.mode.id === "pass"
+            ? Tr.t("Enter copy  ·  Shift+Enter user  ·  Ctrl+O OTP  ·  Ctrl+E edit  ·  Ctrl+N new  ·  Shift+Del delete")
+            : Tr.t("Enter copy  ·  Alt+Enter plain text  ·  Ctrl+P pin  ·  Shift+Del delete  ·  Shift+Clear wipe all")
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontSizeLabel
+        color: Theme.textMuted
     }
 }

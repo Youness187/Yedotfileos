@@ -643,6 +643,12 @@ ShellRoot {
         onPressed: root.openLauncherOn("emoji")
     }
 
+    GlobalShortcut {
+        name: "passwords"
+        description: "Open the launcher on the password manager"
+        onPressed: root.openLauncherOn("pass")
+    }
+
     // hyprpicker freezes a screenshot of the screen, so an open panel has to
     // finish closing before it starts.
     GlobalShortcut {

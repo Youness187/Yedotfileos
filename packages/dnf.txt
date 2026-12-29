@@ -80,6 +80,7 @@ hyprpicker                   # the colour under the pointer
 khal                         # calendars synced with vdirsyncer, read when set up
 hyprshutdown                 # SUPER + SHIFT + E exits through it, if installed
 ydotool                      # the on-screen keyboard's keys, through uinput
+pass                         # password manager, for the launcher's pass mode
 # · repeating calendar links also use `pip install --user recurring-ical-events`
 
 

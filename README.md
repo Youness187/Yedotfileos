@@ -87,9 +87,13 @@ packages (with a live Updates tab for Fedora and Arch), and
 - **Smart Focus & notifications**: automatic do-not-disturb during fullscreen
   apps and screen sharing, timed silence (`yedotfileos focus 30m`), timestamps,
   copy/clear-by-app actions in notification history.
-- **Launcher & clipboard**: home-folder file search (`~`), session actions
-  (`>`), clipboard pinning (`Ctrl+P`), plain-text paste (`Alt+Enter`), and
-  selective wipe preserving pinned entries.
+- **Launcher & clipboard**: clickable mode strip, scientific/natural math
+  (`=`: percentages, powers, functions, hex/bin), home-folder file search (`~`),
+  session actions (`>`), `pass` password manager (`*` or
+  <kbd>SUPER</kbd> <kbd>SHIFT</kbd> <kbd>P</kbd>: copy password/username/TOTP,
+  generate, insert, edit, delete with auto-clearing suppressed clipboard),
+  clipboard pinning (`Ctrl+P`), plain-text paste (`Alt+Enter`), and selective
+  wipe preserving pinned entries.
 - **Networking & capture**: VPN quick-toggle and click-to-copy IP in the
   network panel; recorder audio modes (`Off` / `System` / `Mic`) with one-click
   GIF export and delete.

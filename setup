@@ -1677,7 +1677,7 @@ verb_doctor() {
         fi
     done
 
-    local -a opt_tools=(brightnessctl ddcutil bluetoothctl hyprsunset hyprpicker satty tesseract)
+    local -a opt_tools=(brightnessctl ddcutil bluetoothctl hyprsunset hyprpicker satty tesseract pass)
     for tool in "${opt_tools[@]}"; do
         if command -v "$tool" >/dev/null 2>&1; then
             say "ok       $tool (optional)"

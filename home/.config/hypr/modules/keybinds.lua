@@ -458,6 +458,9 @@ bind(mainMod .. " + V",         hl.dsp.global("quickshell:clipboard"),  { descri
 -- · emoji, a launcher mode too
 bind(mainMod .. " + period",    hl.dsp.global("quickshell:emoji"),      { description = "Shell · Pick an emoji" })
 
+-- · pass password manager, a launcher mode too
+bind(mainMod .. " + SHIFT + P", hl.dsp.global("quickshell:passwords"),  { description = "Shell · Open the password manager" })
+
 -- · colour picker (hyprpicker); the result goes to the clipboard
 bind(mainMod .. " + SHIFT + C", hl.dsp.global("quickshell:picker"),     { description = "Shell · Pick a colour off the screen" })
 

@@ -192,7 +192,20 @@ def evict(entries, keep):
         index -= 1
 
 
+def is_suppressed():
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+    path = Path(runtime) / "yedotfileos-clipboard-suppress"
+    try:
+        until = float(path.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return False
+    return until > time.time()
+
+
 def store(keep, keep_images):
+    if is_suppressed():
+        return
+
     state = os.environ.get("CLIPBOARD_STATE", "data")
     # `sensitive` is a password manager; `clear` and `nil` mean the clipboard
     # was emptied.

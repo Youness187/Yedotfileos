@@ -1,7 +1,7 @@
 // ╭──────────────────────────────────────────────────────────────────────────╮
 // │                                                                          │
 // │   L A U N C H E R   S E R V I C E                                        │
-// │   application index · search and activation                              │
+// │   application index · search, math, clipboard, files, pass               │
 // │                                                                          │
 // │   github.com/andreumassanet/impasto                                      │
 // │                                                                          │
@@ -19,8 +19,8 @@ import "../theme"
 //
 // The first character selects the mode: plain text searches applications, and
 // a sigil switches to calculator, shell entries (`>`), windows, timer,
-// clipboard or emoji. Modes are explicit so `100` or `5:30` is never misread as a sum
-// or a duration.
+// clipboard, emoji, files, or pass passwords. Modes are strictly declarative
+// (never read `query` or call `modeFor`/`termFor`) to avoid binding loops.
 QtObject {
     id: root
 
@@ -30,37 +30,48 @@ QtObject {
     // (`SettingsService.launcherPrefixDefaults`).
     readonly property var modes: [
         { id: "calculate", prefix: SettingsService.launcherPrefix("calculate"),
-          label: Tr.t("Calculate"), icon: "󰃬",
-          hint: Tr.t("Work something out"), empty: Tr.t("An expression — 12 * 34, (5 + 5) / 2") },
+          label: Tr.t("Calculate"), shortLabel: Tr.t("Math"), icon: "󰃬",
+          hint: Tr.t("Work something out") },
         { id: "desk",      prefix: SettingsService.launcherPrefix("desk"),
-          label: Tr.t("Desk"), icon: "󰍜",
-          hint: Tr.t("Open a panel or an action"),
-          empty: Tr.t("Nothing on the desk by that name") },
+          label: Tr.t("Desk"), shortLabel: Tr.t("Desk"), icon: "󰍜",
+          hint: Tr.t("Open a panel or an action") },
         { id: "windows",   prefix: SettingsService.launcherPrefix("windows"),
-          label: Tr.t("Windows"), icon: "󰖯",
-          hint: Tr.t("Find an open window"), empty: Tr.t("No window by that name is open") },
+          label: Tr.t("Windows"), shortLabel: Tr.t("Windows"), icon: "󰖯",
+          hint: Tr.t("Find an open window") },
         { id: "timer",     prefix: SettingsService.launcherPrefix("timer"),
-          label: Tr.t("Timer"), icon: "󰔟",
-          hint: Tr.t("Start a countdown"), empty: Tr.t("A duration — 25m, 90s, 1:30") },
+          label: Tr.t("Timer"), shortLabel: Tr.t("Timer"), icon: "󰔟",
+          hint: Tr.t("Start a countdown") },
         { id: "clipboard", prefix: SettingsService.launcherPrefix("clipboard"),
-          label: Tr.t("Clipboard"), icon: "󰅍",
-          hint: Tr.t("Copy something again"),
-          empty: ClipboardService.entries.length === 0
-              ? Tr.t("Nothing has been copied yet") : Tr.t("Nothing copied says that") },
+          label: Tr.t("Clipboard"), shortLabel: Tr.t("Clip"), icon: "󰅍",
+          hint: Tr.t("Copy something again") },
         { id: "emoji",     prefix: SettingsService.launcherPrefix("emoji"),
-          label: Tr.t("Emoji"), icon: "󰇲",
-          hint: Tr.t("Copy an emoji"), empty: Tr.t("No emoji by that name") },
+          label: Tr.t("Emoji"), shortLabel: Tr.t("Emoji"), icon: "󰇲",
+          hint: Tr.t("Copy an emoji") },
         { id: "files",     prefix: SettingsService.launcherPrefix("files"),
-          label: Tr.t("Files"), icon: "󰈞",
-          hint: Tr.t("Search files in your home folder"),
-          empty: root.fileSearching ? Tr.t("Searching…")
-              : (root.termFor(root.query).length < 2
-                  ? Tr.t("Type at least two letters")
-                  : Tr.t("No files match that name")) },
-        { id: "apps",      prefix: "",  label: Tr.t("Apps"), icon: "󰀻",
-          hint: Tr.t("Search applications"),
-          empty: Tr.t("No application matches. Type %1 for what the shell itself can do.").arg(SettingsService.launcherPrefix("desk")) }
+          label: Tr.t("Files"), shortLabel: Tr.t("Files"), icon: "󰈞",
+          hint: Tr.t("Search files in your home folder") },
+        { id: "pass",      prefix: SettingsService.launcherPrefix("pass"),
+          label: Tr.t("Passwords"), shortLabel: Tr.t("Pass"), icon: "󰌋",
+          hint: Tr.t("Manage passwords with pass") },
+        { id: "apps",      prefix: "",
+          label: Tr.t("Apps"), shortLabel: Tr.t("Apps"), icon: "󰀻",
+          hint: Tr.t("Search applications") }
     ]
+
+    readonly property var modeBarOrder: [
+        "apps", "calculate", "clipboard", "pass", "files",
+        "windows", "timer", "emoji", "desk"
+    ]
+
+    readonly property var modeBarItems: {
+        const items = []
+        for (const id of root.modeBarOrder) {
+            const found = root.modes.find(mode => mode.id === id)
+            if (found)
+                items.push(found)
+        }
+        return items
+    }
 
     function modeFor(query: string): var {
         const raw = query ?? ""
@@ -73,6 +84,48 @@ QtObject {
 
     function termFor(query: string): string {
         return (query ?? "").slice(root.modeFor(query).prefix.length).trim()
+    }
+
+    function emptyText(modeId: string, query: string): string {
+        switch (modeId) {
+        case "calculate":
+            return Tr.t("Try 12 * 34, 15% of 240, sqrt(144), 0xff + 1")
+        case "desk":
+            return Tr.t("Nothing on the desk by that name")
+        case "windows":
+            return Tr.t("No window by that name is open")
+        case "timer":
+            return Tr.t("A duration — 25m, 90s, 1:30")
+        case "clipboard":
+            return ClipboardService.entries.length === 0
+                ? Tr.t("Nothing has been copied yet")
+                : Tr.t("Nothing copied says that")
+        case "emoji":
+            return Tr.t("No emoji by that name")
+        case "files":
+            if (root.fileSearching)
+                return Tr.t("Searching…")
+            return root.termFor(query).length < 2
+                ? Tr.t("Type at least two letters")
+                : Tr.t("No files match that name")
+        case "pass":
+            if (PassService.loading)
+                return Tr.t("Loading password store…")
+            return Tr.t("No password entries match that name")
+        default:
+            return Tr.t("No application matches. Type %1 for what the shell itself can do.")
+                .arg(SettingsService.launcherPrefix("desk"))
+        }
+    }
+
+    function stepMode(delta: int): void {
+        const items = root.modeBarItems
+        if (items.length === 0)
+            return
+        const current = root.modeFor(root.query).id
+        const index = items.findIndex(item => item.id === current)
+        const next = items[(index + delta + items.length) % items.length]
+        root.query = next.prefix
     }
 
     // ── QUERY AND SIZE ──────────────────────────────────────────────────────
@@ -196,13 +249,19 @@ QtObject {
 
     // Panel metrics, shared with the layout so the height math stays in sync.
     readonly property int fieldHeight: 34
+    readonly property int modeBarHeight: 28
+    readonly property int hintBarHeight: 22
     readonly property int rowHeight: 48
     readonly property int rowSpacing: 2
-    readonly property int gap: 12
+    readonly property int gap: 10
 
-    // The emoji mode's row of groups, under the field.
+    // The emoji mode's row of groups, under the mode strip.
     readonly property int stripHeight: 30
     readonly property bool showsStrip: root.modeFor(root.query).id === "emoji"
+    readonly property bool showsHintBar: {
+        const id = root.modeFor(root.query).id
+        return id === "pass" || id === "clipboard"
+    }
 
     // The emoji mode is a grid of glyphs rather than rows: square cells, as
     // many to a line as the panel holds.
@@ -210,10 +269,11 @@ QtObject {
     readonly property int emojiColumns:
         Math.floor((root.panelWidth - 2 * Theme.panelPadding) / root.emojiCell)
 
-    // Field, divider, and the gap on either side of the divider, plus the
-    // strip and its gap when it shows.
-    readonly property int chromeHeight: root.fieldHeight + 2 * root.gap + 1
+    // Field, mode bar, optional emoji strip, divider, optional hint bar, gaps.
+    readonly property int chromeHeight: root.fieldHeight + root.modeBarHeight
+        + 3 * root.gap + 1
         + (root.showsStrip ? root.stripHeight + root.gap : 0)
+        + (root.showsHintBar ? root.hintBarHeight + root.gap : 0)
 
     // At least one row, for the "no results" line. The grid counts lines of
     // glyphs, capped at the same number as a list of rows.
@@ -236,15 +296,42 @@ QtObject {
         return root.chromeHeight + list + 2 * Theme.panelPadding
     }
 
-    readonly property int panelWidth: 560
+    readonly property int panelWidth: 640
 
     // Fixed height with a scrolling list, or (`launcherFits`) sized to the
     // results up to `maxResults` rows.
     readonly property int panelHeight:
-        SettingsService.launcherFits ? root.heightFor(root.rows) : 520
+        SettingsService.launcherFits ? root.heightFor(root.rows) : 540
 
-    // Whitelist: the expression is passed to a JavaScript evaluator.
-    readonly property var arithmetic: /^[0-9+\-*/(). %]+$/
+    // Whitelisted math identifiers mapped to JS `Math` equivalents.
+    readonly property var mathSymbols: ({
+        pi: "Math.PI",
+        e: "Math.E",
+        tau: "(2 * Math.PI)",
+        sqrt: "Math.sqrt",
+        cbrt: "Math.cbrt",
+        abs: "Math.abs",
+        round: "Math.round",
+        floor: "Math.floor",
+        ceil: "Math.ceil",
+        sin: "Math.sin",
+        cos: "Math.cos",
+        tan: "Math.tan",
+        asin: "Math.asin",
+        acos: "Math.acos",
+        atan: "Math.atan",
+        log: "Math.log10",
+        log10: "Math.log10",
+        log2: "Math.log2",
+        ln: "Math.log",
+        exp: "Math.exp",
+        pow: "Math.pow",
+        min: "Math.min",
+        max: "Math.max"
+    })
+
+    readonly property var mathFuncLead:
+        /^(sqrt|cbrt|abs|round|floor|ceil|sin|cos|tan|asin|acos|atan|log|log10|log2|ln|exp|pow|min|max)\s*\(/i
 
     property var applications: []
 
@@ -331,6 +418,18 @@ QtObject {
         root.applicationsProcess.running = true
     }
 
+    function looksLikeMath(raw: string): bool {
+        if (raw === "")
+            return false
+        if (/\d\s*%\s*of\s*-?\d/i.test(raw))
+            return true
+        if (root.mathFuncLead.test(raw))
+            return true
+        if (/^0[xb][0-9a-f]+/i.test(raw))
+            return true
+        return /\d/.test(raw) && /[+\-*/^%×÷−]/.test(raw)
+    }
+
     function search(query: string): var {
         const mode = root.modeFor(query)
         const raw = root.termFor(query)
@@ -338,7 +437,7 @@ QtObject {
 
         switch (mode.id) {
         case "calculate":
-            return root.calculate(raw)
+            return root.calculate(raw, true)
         case "desk":
             return root.desk(term)
         case "windows":
@@ -351,15 +450,12 @@ QtObject {
             return root.emoji(term)
         case "files":
             return root.fileResults
+        case "pass":
+            return root.pass(raw)
         }
 
-        // A sum typed without the calculator's prefix, first. It needs a
-        // digit and an operator, so a bare number or a name is not taken for
-        // one.
-        const sum = /\d/.test(raw) && /[+\-*/%]/.test(raw)
-            ? root.calculate(raw) : []
-        // Every match: the panel caps its visible height at `maxResults`
-        // rows and the rest scrolls, as the doors' list does.
+        // A sum typed without the calculator's prefix, first.
+        const sum = root.looksLikeMath(raw) ? root.calculate(raw, false) : []
         const applications = sum.concat(root.rank(term))
         return applications.concat(root.fallbacks(raw))
     }
@@ -441,16 +537,118 @@ QtObject {
         return found
     }
 
-    function calculate(expression: string): var {
-        if (expression === "" || !root.arithmetic.test(expression))
+    // ── CALCULATOR ──────────────────────────────────────────────────────────
+
+    function calculate(expression: string, showBases: bool): var {
+        if (expression === "")
             return []
         const value = root.evaluate(expression)
         if (value === null)
             return []
+        const parts = [expression]
+        if (showBases && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff) {
+            parts.push(`0x${value.toString(16)}`)
+            if (value <= 0xffff)
+                parts.push(`0b${value.toString(2)}`)
+        }
+        parts.push(Tr.t("Enter copies it"))
         return [{
             kind: "calculation", id: "", icon: "󰃬",
-            name: `${value}`, subtitle: Tr.t("%1  ·  Enter copies it").arg(expression)
+            name: `${value}`, subtitle: parts.join("  ·  ")
         }]
+    }
+
+    function evaluate(expression: string): var {
+        try {
+            let expr = String(expression ?? "").trim()
+            if (expr === "")
+                return null
+            // Normalize Unicode operators and exponentiation.
+            expr = expr.replace(/×/g, "*").replace(/÷/g, "/")
+                .replace(/−/g, "-").replace(/\^/g, "**")
+            // Natural percentages: `15% of 240`, `200 + 15%`, `50%`.
+            expr = expr.replace(/(\d+(?:\.\d+)?)\s*%\s*of\s*(-?\d+(?:\.\d+)?)/gi,
+                "(($1 / 100) * $2)")
+            expr = expr.replace(/(\d+(?:\.\d+)?|\))\s*([+-])\s*(\d+(?:\.\d+)?)\s*%/g,
+                "$1 * (1 $2 ($3 / 100))")
+            expr = expr.replace(/(\d+(?:\.\d+)?)\s*%/g, "($1 / 100)")
+
+            // Only safe math characters may remain (no quotes, braces, `;`, `=`).
+            if (!/^[0-9a-zA-Z_.+\-*/(),\s]+$/.test(expr))
+                return null
+
+            // Validate and map identifiers while skipping hex/binary literals.
+            let ok = true
+            const compiled = expr.replace(/\b0[xX][0-9a-fA-F]+\b|\b0[bB][01]+\b|\b[A-Za-z_][A-Za-z0-9_]*\b/g, token => {
+                if (/^0[xXbB]/.test(token))
+                    return token
+                const mapped = root.mathSymbols[token.toLowerCase()]
+                if (!mapped) {
+                    ok = false
+                    return token
+                }
+                return mapped
+            })
+            if (!ok)
+                return null
+
+            const value = Function(`"use strict"; return (${compiled})`)()
+            if (!Number.isFinite(value))
+                return null
+            if (Math.abs(value) < 1e-12)
+                return 0
+            return Number(value.toPrecision(12))
+        } catch (error) {
+            return null
+        }
+    }
+
+    // ── PASS MODE ───────────────────────────────────────────────────────────
+
+    function validPassPath(name: string): bool {
+        if (!name || name.startsWith("/") || name.endsWith("/") || /\s/.test(name))
+            return false
+        const parts = name.split("/")
+        return parts.every(part => part !== "" && part !== "." && part !== ".." && !part.startsWith("."))
+    }
+
+    function pass(raw: string): var {
+        if (!PassService.available) {
+            return [{
+                kind: "pass-info", id: "missing", icon: "󰌋",
+                name: Tr.t("pass is not installed"),
+                subtitle: Tr.t("Install pass (./setup packages) to manage passwords")
+            }]
+        }
+        if (!PassService.initialized) {
+            return [{
+                kind: "pass-init", id: "init", icon: "󰌆",
+                name: Tr.t("Initialize password store"),
+                subtitle: Tr.t("Opens a terminal to run pass init <gpg-key-id>")
+            }]
+        }
+        const term = raw.trim()
+        const matches = PassService.search(term, 60)
+        const rows = matches.map(entry => ({
+            kind: "pass",
+            id: entry.name,
+            icon: "󰌋",
+            name: entry.label,
+            subtitle: entry.folder || entry.name,
+            passName: entry.name
+        }))
+        const exact = term !== "" && matches.some(entry => entry.name === term)
+        if (term !== "" && !exact && root.validPassPath(term)) {
+            rows.push({
+                kind: "pass-create",
+                id: term,
+                icon: "󰐕",
+                name: Tr.t("Create password “%1”").arg(term),
+                subtitle: Tr.t("Opens the new password form"),
+                passName: term
+            })
+        }
+        return rows
     }
 
     // ── DESK MODE ───────────────────────────────────────────────────────────
@@ -533,10 +731,10 @@ QtObject {
         }]
     }
 
-    // Clipboard history, newest first (ordering is `ClipboardService`'s).
+    // Clipboard history, pinned first then newest first.
     function clipboard(term: string): var {
         const found = []
-        for (const entry of ClipboardService.search(term, root.maxResults)) {
+        for (const entry of ClipboardService.search(term, 50)) {
             found.push({
                 kind: "clip", id: entry.key, icon: "󰅍",
                 name: ClipboardService.title(entry),
@@ -595,15 +793,6 @@ QtObject {
         return parts.join(" ") || "0s"
     }
 
-    function evaluate(expression: string): var {
-        try {
-            const value = Function(`"use strict"; return (${expression})`)()
-            return Number.isFinite(value) ? value : null
-        } catch (error) {
-            return null
-        }
-    }
-
     function activate(entry: var): void {
         if (!entry)
             return
@@ -622,21 +811,28 @@ QtObject {
             TimerService.start(entry.milliseconds, entry.subtitle ?? "")
         else if (entry.kind === "window")
             HyprlandService.focusWindow(entry.id)
-        else if (entry.kind === "calculation")
+        else if (entry.kind === "calculation") {
             root.copy(entry.name)
-        else if (entry.kind === "clip")
+            OsdService.requested("󰃬", Tr.t("Copied %1").arg(entry.name), -1)
+        }
+        else if (entry.kind === "clip") {
             ClipboardService.copy(entry.id)
+            OsdService.requested("󰅍", Tr.t("Copied"), -1)
+        }
         else if (entry.kind === "emoji")
             EmojiService.copy(entry.item)
         else if (entry.kind === "file")
             Quickshell.execDetached(["xdg-open", entry.path])
+        else if (entry.kind === "pass")
+            PassService.copyPassword(entry.passName ?? entry.id)
+        else if (entry.kind === "pass-init")
+            PassService.initInTerminal()
         else if (entry.kind === "session")
             SessionService.run(entry.id)
         else if (entry.kind === "command")
             Quickshell.execDetached(entry.argv)
-        // `panel` and `mode` entries are handled by the launcher panel: the
-        // service does not know about the island, and a mode row keeps the
-        // launcher open.
+        // `panel`, `mode`, `pass-create`, and `pass-info` are handled by the
+        // launcher panel.
     }
 
     function copy(text: string): void {
@@ -646,6 +842,19 @@ QtObject {
     function launchDesktop(desktopId: string): void {
         if (!desktopId)
             return
+        const entry = root.applications.find(app => app.id === desktopId)
+        if (entry && entry.terminal && entry.exec) {
+            Quickshell.execDetached(["kitty", "sh", "-c", entry.exec])
+            return
+        }
+        if (entry && entry.exec) {
+            Quickshell.execDetached([
+                "sh", "-c",
+                'gtk-launch "$1" >/dev/null 2>&1 || exec sh -c "$2"',
+                "sh", desktopId, entry.exec
+            ])
+            return
+        }
         Quickshell.execDetached(["gtk-launch", desktopId])
     }
 }

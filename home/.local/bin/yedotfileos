@@ -96,6 +96,14 @@ COMMANDS = {
         "pin": ("clipboard", "pin", ["key"], [], "pin or unpin an entry"),
         "wipe": ("clipboard", "wipe", ["all?"], [], "wipe unpinned entries (pass all to wipe everything)"),
     },
+    "pass": {
+        "list": ("pass", "list", [], [], "list pass password store entries"),
+        "copy": ("pass", "copy", ["name"], [], "copy an entry's password"),
+        "user": ("pass", "user", ["name"], [], "copy an entry's username"),
+        "otp": ("pass", "otp", ["name"], [], "copy an entry's TOTP code"),
+        "generate": ("pass", "generate", ["name", "length?"], [], "generate and store a password"),
+        "remove": ("pass", "remove", ["name"], [], "delete an entry from pass"),
+    },
     "nightlight": {
         "": ("nightlight", "set", ["on|off|toggle"], [], "the warm screen"),
         "schedule": ("nightlight", "schedule", ["on|off|toggle"], [], "automatic evening schedule"),
@@ -453,6 +461,11 @@ def complete(words):
                 choices = keys("clipboard")
             elif noun == "clipboard" and verb == "wipe" and len(rest) == 1:
                 choices = ["all"]
+            elif noun == "pass" and verb in ("copy", "user", "otp", "remove") and len(rest) == 1:
+                payload = call("pass", "list", [])
+                choices = [row.get("name", "") for row in payload.get("entries", [])]
+            elif noun == "pass" and verb == "generate" and len(rest) == 2:
+                choices = ["16", "24", "32"]
             elif noun == "wallpaper" and verb == "rotate" and len(rest) == 1:
                 choices = ["15m", "30m", "1h", "3h", "off"]
             elif noun == "nightlight" and verb == "schedule" and len(rest) == 1:
