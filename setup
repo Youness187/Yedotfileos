@@ -1000,10 +1000,21 @@ fedora_repos() {
     done
 }
 
+# Skip installing sddm when --skip-system is set or another display manager
+# (such as gdm) is already enabled on this machine.
+existing_dm() {
+    local link=$ROOT/etc/systemd/system/display-manager.service target
+    [[ -e $link || -L $link ]] || return 1
+    target=$(basename "$(readlink "$link" 2>/dev/null || printf '%s' "$link")")
+    [[ $target != sddm.service ]] || return 1
+    printf '%s' "$target"
+}
+
 # Installs missing packages using dnf on Fedora, or pacman + AUR helper on Arch.
 verb_packages() {
     detect_pkg_mgr
-    local -a yes=() want missing
+    local -a yes=() want missing filtered=()
+    local dm= pkg
 
     if [[ $PKG_MGR == dnf ]]; then
         if (( NOCONFIRM )); then yes=(-y); fi
@@ -1014,8 +1025,29 @@ verb_packages() {
         mapfile -t want < <(names "$REPO/packages/dnf.txt")
         mapfile -t missing < <(missing_pkgs "${want[@]}")
         if (( ${#missing[@]} )); then
+            dm=$(existing_dm) || dm=
+            filtered=()
+            for pkg in "${missing[@]}"; do
+                if [[ $pkg == sddm ]] && (( SKIP_SYSTEM )); then
+                    say 'skipped  sddm — --skip-system'
+                    continue
+                elif [[ $pkg == sddm && -n $dm ]]; then
+                    say "kept     $dm — skipping sddm package"
+                    continue
+                fi
+                filtered+=("$pkg")
+            done
+            missing=("${filtered[@]}")
+        fi
+        if (( ${#missing[@]} )); then
             say "missing: ${missing[*]}"
-            act sudo dnf install "${yes[@]}" --skip-unavailable "${missing[@]}"
+            if ! act sudo dnf install "${yes[@]}" --skip-unavailable "${missing[@]}"; then
+                if [[ -n $SOFT ]] && command -v hyprland >/dev/null && command -v qs >/dev/null; then
+                    say 'skipped  dnf install failed (check internet/DNS) — core tools are installed, continuing (retry with ./setup packages)'
+                    return 0
+                fi
+                fail 'dnf install failed — check your internet/DNS, or run ./setup install --skip-packages'
+            fi
         else
             say "all ${#want[@]} installed"
         fi
@@ -1031,12 +1063,33 @@ verb_packages() {
     section pacman
     mapfile -t want < <(names "$REPO/packages/pacman.txt")
     mapfile -t missing < <(missing_pkgs "${want[@]}")
+    if (( ${#missing[@]} )); then
+        dm=$(existing_dm) || dm=
+        filtered=()
+        for pkg in "${missing[@]}"; do
+            if [[ $pkg == sddm ]] && (( SKIP_SYSTEM )); then
+                say 'skipped  sddm — --skip-system'
+                continue
+            elif [[ $pkg == sddm && -n $dm ]]; then
+                say "kept     $dm — skipping sddm package"
+                continue
+            fi
+            filtered+=("$pkg")
+        done
+        missing=("${filtered[@]}")
+    fi
     # With the system upgraded in the same transaction: against a stale
     # database a new name is not found, and a file moving between packages
     # (hyprpm out of hyprland) needs both at once.
     if (( ${#missing[@]} )); then
         say "missing: ${missing[*]}"
-        act sudo pacman -Syu --needed "${yes[@]}" "${missing[@]}"
+        if ! act sudo pacman -Syu --needed "${yes[@]}" "${missing[@]}"; then
+            if [[ -n $SOFT ]] && command -v hyprland >/dev/null && command -v qs >/dev/null; then
+                say 'skipped  pacman install failed (check internet/DNS) — core tools are installed, continuing (retry with ./setup packages)'
+                return 0
+            fi
+            fail 'pacman install failed — check your internet/DNS, or run ./setup install --skip-packages'
+        fi
     else
         say "all ${#want[@]} installed"
     fi
@@ -1047,7 +1100,13 @@ verb_packages() {
     if (( ! ${#missing[@]} )); then say "all ${#want[@]} installed"; return 0; fi
     say "missing: ${missing[*]}"
     aur_helper || return 0
-    act "$HELPER" -S --needed "${yes[@]}" "${missing[@]}"
+    if ! act "$HELPER" -S --needed "${yes[@]}" "${missing[@]}"; then
+        if [[ -n $SOFT ]] && command -v hyprland >/dev/null && command -v qs >/dev/null; then
+            say "skipped  $HELPER install failed (check internet/DNS) — core tools are installed, continuing (retry with ./setup packages)"
+            return 0
+        fi
+        fail "$HELPER install failed — check your internet/DNS, or run ./setup install --skip-packages"
+    fi
 }
 
 # Creates the localised XDG folders (existing ones are never renamed). The
@@ -1248,7 +1307,7 @@ verb_install() {
         SKIP_SYSTEM=1 SKIP_PLUGINS=1 SKIP_EXTRAS=1
     fi
     note_shell
-    if (( ! SKIP_PACKAGES )); then verb_packages; fi
+    if (( ! SKIP_PACKAGES )); then soft packages verb_packages; fi
     if (( ! SHELL_ONLY )); then
         folders
         omz
