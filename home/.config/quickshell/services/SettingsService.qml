@@ -167,6 +167,7 @@ Singleton {
     readonly property alias textTracking: config.textTracking
     readonly property alias uiBorderWidth: config.uiBorderWidth
     readonly property alias uiBorderStyle: config.uiBorderStyle
+    readonly property alias shellMood: config.shellMood
     readonly property alias iconTheme: config.iconTheme
     readonly property alias glyphPack: config.glyphPack
     readonly property alias customIcons: config.customIcons
@@ -174,6 +175,7 @@ Singleton {
     readonly property alias iconScale: config.iconScale
     readonly property alias launcherLayout: config.launcherLayout
     readonly property alias launcherFeedback: config.launcherFeedback
+    readonly property alias launcherPreview: config.launcherPreview
     readonly property alias windowRules: config.windowRules
     readonly property alias language: config.language
 
@@ -231,6 +233,13 @@ Singleton {
         { id: "subtle", label: "Subtle" },
         { id: "luminous", label: "Luminous" },
         { id: "accent", label: "Accent" }
+    ]
+
+    readonly property var shellMoods: [
+        { id: "spatial",  label: "Spatial",  note: "Deep midnight slate with crisp specular edges and soft depth." },
+        { id: "aurora",   label: "Aurora",   note: "Accent-infused obsidian glass with luminous atmospheric washes." },
+        { id: "frosted",  label: "Frosted",  note: "Translucent cool-slate pane with bright liquid highlights." },
+        { id: "obsidian", label: "Obsidian", note: "Ultra-dark OLED studio canvas with disciplined contrast." }
     ]
 
     readonly property var glyphPacks: [
@@ -1072,6 +1081,7 @@ Singleton {
         property int textTracking: 2
         property int uiBorderWidth: 1
         property string uiBorderStyle: "subtle"
+        property string shellMood: "spatial"
         property string iconTheme: ""
         property string glyphPack: "nerd"
         property var customIcons: ({})
@@ -1079,6 +1089,7 @@ Singleton {
         property int iconScale: 100
         property string launcherLayout: "list"
         property bool launcherFeedback: true
+        property bool launcherPreview: true
 
         // GUI-managed Hyprland window rules written by compositor.py.
         property var windowRules: []

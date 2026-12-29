@@ -36,6 +36,7 @@ QtObject {
     // `islandGround`, and what sits on them in white washes.
     // Game mode is solid everywhere: no glass to blur behind.
     readonly property string surfaceStyle: SettingsService.gameMode ? "classic" : SettingsService.surfaceStyle
+    readonly property string shellMood: SettingsService.gameMode ? "obsidian" : (SettingsService.shellMood || "spatial")
     readonly property bool solid: !root.seeThrough(root.surfaceStyle)
     readonly property bool glass: root.seeThrough(root.surfaceStyle)
 
@@ -46,7 +47,11 @@ QtObject {
 
     readonly property real barOpacityFraction: SettingsService.gameMode
         ? 1.0 : Math.max(0.35, Math.min(1.0, (SettingsService.barOpacity || 100) / 100))
-    readonly property color island: "#000000"
+    // Always opaque for cutout masks (`Bar.qml`, `SettingsWindow.qml`).
+    readonly property color island: root.shellMood === "aurora"
+        ? Qt.tint("#0a0d16", Qt.alpha(root.accent, 0.09))
+        : (root.shellMood === "frosted" ? "#0e1118"
+            : (root.shellMood === "obsidian" ? "#050507" : "#0b0d13"))
     readonly property color islandGround: root.groundAt(root.surfaceStyle, root.barOpacityFraction)
 
     // The terminal's ground: `TERMINAL_TINT` and kitty's `background_opacity`.
@@ -63,6 +68,8 @@ QtObject {
 
     // Any style's ground and rim, for a picture of one that is not chosen.
     function groundOf(style: string): color {
+        if (style === "classic" && root.shellMood === "frosted")
+            return Qt.rgba(0.09, 0.11, 0.16, 0.80)
         return style === "liquid" ? root.liquidGround
             : style === "glass" ? root.terminalGround : root.island
     }
@@ -97,11 +104,46 @@ QtObject {
     readonly property string borderStyle: SettingsService.gameMode
         ? "subtle" : (SettingsService.uiBorderStyle || "subtle")
 
-    readonly property color islandSurface: "#141414"
-    readonly property color islandSurfaceHover: "#1f1f1f"
+    readonly property color islandSurface: root.shellMood === "aurora"
+        ? Qt.tint("#131826", Qt.alpha(root.accent, 0.07))
+        : (root.shellMood === "frosted" ? "#181d29"
+            : (root.shellMood === "obsidian" ? "#111115" : "#131620"))
+    readonly property color islandSurfaceHover: root.shellMood === "aurora"
+        ? Qt.tint("#1c2438", Qt.alpha(root.accent, 0.10))
+        : (root.shellMood === "frosted" ? "#222938"
+            : (root.shellMood === "obsidian" ? "#1c1c23" : "#1d2232"))
     readonly property color islandBorder: root.borderStyle === "accent"
-        ? Qt.alpha(root.accent, 0.42)
-        : (root.borderStyle === "luminous" ? "#3b3f4a" : "#2c2f36")
+        ? Qt.alpha(root.accent, 0.48)
+        : (root.borderStyle === "luminous" ? Qt.rgba(1, 1, 1, 0.24)
+            : (root.shellMood === "aurora" ? Qt.tint("#2f374c", Qt.alpha(root.accent, 0.18))
+                : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.16)
+                    : (root.shellMood === "obsidian" ? "#23242b" : "#2c3242"))))
+
+    // Spatial elevation, gradient washes, specular highlights and glow tokens.
+    readonly property color surfaceElevated: root.shellMood === "aurora"
+        ? Qt.tint("#1b2234", Qt.alpha(root.accent, 0.10))
+        : (root.shellMood === "frosted" ? "#202636"
+            : (root.shellMood === "obsidian" ? "#17171d" : "#191e2c"))
+    readonly property color surfaceGradientTop: root.shellMood === "aurora"
+        ? Qt.tint(Qt.rgba(1, 1, 1, 0.075), Qt.alpha(root.accent, 0.12))
+        : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.095)
+            : (root.shellMood === "obsidian" ? Qt.rgba(1, 1, 1, 0.04) : Qt.rgba(1, 1, 1, 0.065)))
+    readonly property color surfaceGradientBottom: root.shellMood === "obsidian"
+        ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(0, 0, 0, 0.06)
+    readonly property color accentWash: Qt.alpha(root.accent, root.shellMood === "aurora" ? 0.20 : 0.14)
+    readonly property color accentWashStrong: Qt.alpha(root.accent, root.shellMood === "aurora" ? 0.34 : 0.24)
+    readonly property color accentGlow: Qt.alpha(root.accent,
+        root.shellMood === "aurora" ? 0.42 : (root.shellMood === "obsidian" ? 0.20 : 0.30))
+    readonly property color specularLine: root.shellMood === "frosted"
+        ? Qt.rgba(1, 1, 1, 0.22)
+        : (root.shellMood === "aurora" ? Qt.tint(Qt.rgba(1, 1, 1, 0.15), Qt.alpha(root.accent, 0.22))
+            : (root.shellMood === "obsidian" ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.13)))
+    readonly property color cardWashTop: root.shellMood === "aurora"
+        ? Qt.tint(Qt.rgba(1, 1, 1, 0.06), Qt.alpha(root.accent, 0.09))
+        : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.085)
+            : (root.shellMood === "obsidian" ? Qt.rgba(1, 1, 1, 0.03) : Qt.rgba(1, 1, 1, 0.05)))
+    readonly property color cardWashBottom: root.shellMood === "frosted"
+        ? Qt.rgba(1, 1, 1, 0.015) : Qt.rgba(0, 0, 0, 0.04)
 
     // The desk's widgets have a ground of their own
     // (`SettingsService.desktopGround`; empty, from an old file, follows).
@@ -132,11 +174,14 @@ QtObject {
 
     function veilLineOf(style: string): color {
         if (root.borderStyle === "accent")
-            return Qt.alpha(root.accent, style === "classic" ? 0.42 : 0.48)
+            return Qt.alpha(root.accent, style === "classic" ? 0.48 : 0.52)
         if (root.borderStyle === "luminous")
-            return style === "classic" ? "#3b3f4a" : Qt.rgba(1, 1, 1, 0.24)
-        return style === "liquid" ? Qt.rgba(1, 1, 1, 0.20)
-            : style === "glass" ? Qt.rgba(1, 1, 1, 0.14) : root.islandBorder
+            return style === "classic" ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.26)
+        if (style === "liquid")
+            return Qt.rgba(1, 1, 1, 0.22)
+        if (style === "glass")
+            return Qt.rgba(1, 1, 1, 0.15)
+        return root.islandBorder
     }
 
     function styleIn(window: var): string {
@@ -163,6 +208,8 @@ QtObject {
             return Qt.alpha(root.accent, 0.58)
         if (root.borderStyle === "luminous" && !SettingsService.gameMode)
             return Qt.rgba(1, 1, 1, 0.30)
+        if (root.surfaceStyle === "classic" && !SettingsService.gameMode)
+            return root.islandBorder
         return root.rimOf(root.surfaceStyle)
     }
     // A see-through ground under the pointer: the same glass, a little lit.

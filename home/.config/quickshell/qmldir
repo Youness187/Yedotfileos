@@ -170,6 +170,7 @@ IslandSection         1.0 settings/IslandSection.qml
 ModulesSection        1.0 settings/ModulesSection.qml
 ModulesPart           1.0 settings/ModulesPart.qml
 LayoutEditor          1.0 settings/LayoutEditor.qml
+StudioHomeSection     1.0 settings/StudioHomeSection.qml
 AppearanceSection     1.0 settings/AppearanceSection.qml
 IconsSection          1.0 settings/IconsSection.qml
 WindowsSection        1.0 settings/WindowsSection.qml
