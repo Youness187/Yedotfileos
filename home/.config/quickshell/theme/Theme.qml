@@ -44,8 +44,10 @@ QtObject {
         return style === "glass" || style === "liquid"
     }
 
+    readonly property real barOpacityFraction: SettingsService.gameMode
+        ? 1.0 : Math.max(0.35, Math.min(1.0, (SettingsService.barOpacity || 100) / 100))
     readonly property color island: "#000000"
-    readonly property color islandGround: root.groundOf(root.surfaceStyle)
+    readonly property color islandGround: root.groundAt(root.surfaceStyle, root.barOpacityFraction)
 
     // The terminal's ground: `TERMINAL_TINT` and kitty's `background_opacity`.
     readonly property real terminalTint: 0.22
@@ -131,8 +133,9 @@ QtObject {
         return root.veilLineOf(root.styleIn(window))
     }
     // The outline of the island, the capsules and the desk's widgets: the
-    // hairline on solid, a line of light on glass.
-    readonly property color islandRim: root.rimOf(root.surfaceStyle)
+    // hairline on solid, a line of light on glass, or the accent when chosen.
+    readonly property color islandRim: SettingsService.barAccentBorder && !SettingsService.gameMode
+        ? Qt.alpha(root.accent, 0.55) : root.rimOf(root.surfaceStyle)
     // A see-through ground under the pointer: the same glass, a little lit.
     readonly property color islandGroundLit: Qt.tint(root.islandGround, Qt.rgba(1, 1, 1, 0.10))
     // Under the bar's icons when its sides are on the wallpaper.
@@ -200,6 +203,9 @@ QtObject {
         ? Qt.tint(root.paletteMuted, Qt.alpha(root.text, root.mutedLift))
         : root.paletteMuted
     readonly property real mutedLift: 0.45
+    property color paletteAccent: "#0a84ff"
+    property color paletteAccentHover: "#409cff"
+    property color paletteAccentText: "#ffffff"
     property color accent: "#0a84ff"
     property color accentHover: "#409cff"
     property color accentText: "#ffffff"
@@ -378,7 +384,7 @@ QtObject {
     // Little room round the icons, so the icon is most of the dock.
     readonly property int dockPadding: 6
     readonly property int dockGap: root.capsuleSpacing
-    readonly property int dockMargin: root.desktopGutter
+    readonly property int dockMargin: Math.max(0, Math.min(36, SettingsService.dockMargin))
 
     // The icons are centred across the dock; the running dot sits in the
     // padding on the screen-edge side. An icon is drawn `dockInset` inside its
@@ -417,17 +423,22 @@ QtObject {
 
     // Magnifying, the icon under the pointer grows to this, and the swell
     // falls off over this many icons either side.
-    readonly property real dockMagnify: 1.7
+    readonly property real dockMagnify:
+        Math.max(1.1, Math.min(2.2, (SettingsService.dockMagnifyScale || 170) / 100))
     readonly property real dockReach: 2.5
 
     // Matches Hyprland's `rounding`: widgets sit among windows.
-    readonly property int desktopRadius: 22
+    readonly property int desktopRadius: SettingsService.uiRadius === "sharp" ? 10
+        : (SettingsService.uiRadius === "soft" ? 26 : 22)
     // The screen's own corners, when they are rounded: the same curve.
     readonly property int screenRadius: root.desktopRadius
 
-    readonly property int radiusSmall: 8
-    readonly property int radiusMedium: 12
-    readonly property int radiusLarge: 18
+    readonly property int radiusSmall: SettingsService.uiRadius === "sharp" ? 4
+        : (SettingsService.uiRadius === "soft" ? 10 : 8)
+    readonly property int radiusMedium: SettingsService.uiRadius === "sharp" ? 6
+        : (SettingsService.uiRadius === "soft" ? 16 : 12)
+    readonly property int radiusLarge: SettingsService.uiRadius === "sharp" ? 10
+        : (SettingsService.uiRadius === "soft" ? 22 : 18)
     readonly property int radiusPill: 999
 
     // Corner radius for pictures, as a fraction of the box. They range from
@@ -602,6 +613,53 @@ QtObject {
         "accent", "accentHover", "accentText", "red", "green", "yellow", "blue"
     ]
 
+    // Returns exact 6-digit #rrggbb accent tokens derived from `hex`, or null
+    // if `hex` is not a valid 6-digit hex colour.
+    function accentHexFor(hex: string): var {
+        if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex))
+            return null
+        const clean = hex.toLowerCase()
+        const r = parseInt(clean.slice(1, 3), 16)
+        const g = parseInt(clean.slice(3, 5), 16)
+        const b = parseInt(clean.slice(5, 7), 16)
+        const lin = c => {
+            const s = c / 255
+            return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+        }
+        const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+        const toHex = n => {
+            const v = Math.max(0, Math.min(255, Math.round(n)))
+            return (v < 16 ? "0" : "") + v.toString(16)
+        }
+        const hover = lum > 0.5
+            ? `#${toHex(r * 0.85)}${toHex(g * 0.85)}${toHex(b * 0.85)}`
+            : `#${toHex(r + (255 - r) * 0.18)}${toHex(g + (255 - g) * 0.18)}${toHex(b + (255 - b) * 0.18)}`
+        const text = lum > 0.179 ? "#11111b" : "#ffffff"
+        return { accent: clean, accentHover: hover, accentText: text }
+    }
+
+    function syncAccent(): void {
+        const custom = root.accentHexFor(SettingsService.customAccent)
+        if (custom) {
+            root.accent = custom.accent
+            root.accentHover = custom.accentHover
+            root.accentText = custom.accentText
+        } else {
+            root.accent = root.paletteAccent
+            root.accentHover = root.paletteAccentHover
+            root.accentText = root.paletteAccentText
+        }
+    }
+
+    readonly property Connections accentWatcher: Connections {
+        target: SettingsService
+        function onCustomAccentChanged(): void {
+            root.syncAccent()
+        }
+    }
+
+    Component.onCompleted: root.syncAccent()
+
     // Tokens a palette does not define keep their current value.
     function apply(colors: var, name: string): void {
         if (!colors)
@@ -609,8 +667,19 @@ QtObject {
         if (name)
             root.activeName = name
         for (const token of root.tokens) {
-            if (colors[token])
-                root[token === "textMuted" ? "paletteMuted" : token] = colors[token]
+            if (!colors[token])
+                continue
+            if (token === "textMuted")
+                root.paletteMuted = colors[token]
+            else if (token === "accent")
+                root.paletteAccent = colors[token]
+            else if (token === "accentHover")
+                root.paletteAccentHover = colors[token]
+            else if (token === "accentText")
+                root.paletteAccentText = colors[token]
+            else
+                root[token] = colors[token]
         }
+        root.syncAccent()
     }
 }

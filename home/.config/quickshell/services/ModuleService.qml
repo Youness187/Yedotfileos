@@ -60,7 +60,8 @@ Singleton {
         { id: "spectrum",      name: "Spectrum",      bar: false, width: 0,   height: 0 },
         { id: "lyrics",        name: "Lyrics",        bar: false, width: 0,   height: 0 },
         { id: "clock",         name: "Clock",         bar: false,
-          width: SettingsService.clockShowsDate ? 240 : 150, height: Theme.capsuleHeight }
+          width: SettingsService.clockShowsDate ? (root.wideDate ? 260 : 240) : 150,
+          height: Theme.capsuleHeight }
     ]
 
     function entry(id: string): var {
@@ -350,8 +351,10 @@ Singleton {
     // Resting width. Alone, the time keeps the catalogue width; with
     // activities it shrinks to fit and each side gets a slot. One activity
     // splits across both sides (mark left, figure right); two take one each.
+    readonly property bool wideDate: SettingsService.clockDateFormat === "yyyy-MM-dd"
+        || SettingsService.clockDateFormat === "ddd, MMM d"
     readonly property int clockCore: SettingsService.clockShowsDate
-        ? 150 : (SettingsService.clockShowsSeconds ? 88 : 72)
+        ? (root.wideDate ? 172 : 156) : (SettingsService.clockShowsSeconds ? 88 : 72)
     readonly property int activitySide: {
         if (root.activities.length > 1)
             return 92

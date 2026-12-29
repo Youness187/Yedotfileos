@@ -21,6 +21,11 @@ SettingsSection {
     id: root
 
     property string tab: "profiles"
+    property bool confirmingReset: false
+
+    signal panelRequested(string panel)
+
+    onTabChanged: root.confirmingReset = false
 
     function spell(seconds: int): string {
         const days = Math.floor(seconds / 86400)
@@ -60,16 +65,41 @@ SettingsSection {
 
             SettingRow {
                 label: Tr.t("Reset this profile")
-                reading: Tr.t("Back to the defaults")
+                alarm: root.confirmingReset
+                reading: root.confirmingReset
+                    ? Tr.t("This cannot be undone")
+                    : Tr.t("Back to the defaults")
 
-                PillButton {
-                    text: Tr.t("Reset")
-                    icon: "󰜉"
-                    implicitWidth: 92
-                    implicitHeight: 30
-                    onClicked: {
-                        SettingsService.reset()
-                        CompositorService.restoreDefaults()
+                RowLayout {
+                    spacing: 8
+
+                    PillButton {
+                        visible: !root.confirmingReset
+                        text: Tr.t("Reset")
+                        icon: "󰜉"
+                        implicitWidth: 92
+                        implicitHeight: 30
+                        onClicked: root.confirmingReset = true
+                    }
+
+                    PillButton {
+                        visible: root.confirmingReset
+                        text: Tr.t("Cancel")
+                        implicitHeight: 30
+                        onClicked: root.confirmingReset = false
+                    }
+
+                    PillButton {
+                        visible: root.confirmingReset
+                        text: Tr.t("Confirm reset")
+                        icon: "󰜉"
+                        active: true
+                        implicitHeight: 30
+                        onClicked: {
+                            root.confirmingReset = false
+                            SettingsService.reset()
+                            CompositorService.restoreDefaults()
+                        }
                     }
                 }
             }
@@ -96,6 +126,45 @@ SettingsSection {
                     options: Tr.languages
                     current: SettingsService.language
                     onSelected: id => SettingsService.set("language", id)
+                }
+            }
+        }
+
+        SettingGroup {
+            title: Tr.t("Shell")
+            note: Tr.t("Reload the shell or jump straight to a panel.")
+
+            SettingRow {
+                label: Tr.t("Reload Quickshell")
+                reading: Tr.t("Apply shell file changes without logging out")
+
+                PillButton {
+                    text: Tr.t("Reload")
+                    icon: "󰑐"
+                    implicitHeight: 30
+                    onClicked: Quickshell.reload(false)
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Quick panels")
+
+                RowLayout {
+                    spacing: 8
+
+                    PillButton {
+                        text: Tr.t("Bluetooth")
+                        icon: "󰂯"
+                        implicitHeight: 30
+                        onClicked: root.panelRequested("bluetooth")
+                    }
+
+                    PillButton {
+                        text: Tr.t("Appearance")
+                        icon: "󰏘"
+                        implicitHeight: 30
+                        onClicked: root.panelRequested("appearance")
+                    }
                 }
             }
         }

@@ -158,6 +158,32 @@ SettingsSection {
                 key: "surfaceStyle"
             }
 
+            SettingSlider {
+                label: Tr.t("Background opacity")
+                value: SettingsService.barOpacity
+                from: 35
+                to: 100
+                stepSize: 5
+                unit: "%"
+                locked: SettingsService.gameMode
+                reason: Tr.t("Turn off game mode first")
+                onMoved: value => SettingsService.set(
+                    "barOpacity", Math.round(value / 5) * 5)
+            }
+
+            SettingRow {
+                label: Tr.t("Accent border")
+                reading: SettingsService.barAccentBorder
+                    ? Tr.t("Tinted with the accent colour") : Tr.t("Neutral hairline")
+                locked: SettingsService.gameMode
+                reason: Tr.t("Turn off game mode first")
+
+                ToggleSwitch {
+                    checked: SettingsService.barAccentBorder
+                    onToggled: checked => SettingsService.set("barAccentBorder", checked)
+                }
+            }
+
             SettingRow {
                 label: Tr.t("Shadow")
                 reading: SettingsService.barShadow

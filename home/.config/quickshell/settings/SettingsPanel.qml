@@ -27,8 +27,12 @@ import "../components"
 Item {
     id: root
 
+    property string initialSection: "bar"
+    property string initialTab: "style"
+
     signal closed()
     signal panelRequested(string panel)
+    signal navigated(string section, string tab)
 
     readonly property int gap: 12
 
@@ -49,14 +53,23 @@ Item {
           tabs: [{ id: "style", label: Tr.t("Style") },
                  { id: "layout", label: Tr.t("Layout") },
                  { id: "workspaces", label: Tr.t("Workspaces") }],
-          keywords: "bar style grouped spread one capsule bezel frame rounded corners screen sides capsules wallpaper every screen monitors height margin scale ground glass classic liquid shadow layout left right split drag catalogue chip icon ring figure hover shape modules media battery timer volume brightness network wifi speed download upload traffic bluetooth weather stats cpu capture record screenshot buttons workspaces strip dots bars rings numbers roman kanji greek apps icons shown available shared per screen",
+          tabKeywords: ({
+              style: "bar style grouped spread one capsule bezel frame rounded corners screen sides capsules wallpaper every screen monitors height margin scale ground glass classic liquid opacity background transparency accent border rim shadow autohide",
+              layout: "layout left right split drag catalogue chip icon ring figure hover shape modules media battery timer volume brightness network wifi speed download upload traffic bluetooth weather stats cpu capture record screenshot buttons tray",
+              workspaces: "workspaces strip dots bars rings numbers roman kanji greek apps icons shown available shared per screen"
+          }),
+          keywords: "bar style grouped spread one capsule bezel frame rounded corners screen sides capsules wallpaper every screen monitors height margin scale ground glass classic liquid opacity background transparency accent border rim shadow layout left right split drag catalogue chip icon ring figure hover shape modules media battery timer volume brightness network wifi speed download upload traffic bluetooth weather stats cpu capture record screenshot buttons workspaces strip dots bars rings numbers roman kanji greek apps icons shown available shared per screen",
           page: barPage },
 
         { id: "island", category: "shell", icon: "󰌢", label: Tr.t("Island"),
           blurb: Tr.t("The island at rest, what runs beside the time, and notifications."),
           tabs: [{ id: "island", label: Tr.t("The island") },
                  { id: "notifications", label: Tr.t("Notifications") }],
-          keywords: "island notch floating glance hover clock time date seconds format beside running activities privacy microphone camera recording virtual machines workspace notification notifications toast do not disturb silence timeout history clear",
+          tabKeywords: ({
+              island: "island notch floating glance hover clock time date seconds format short us numeric iso beside running activities privacy microphone camera recording virtual machines workspace spectrum music",
+              notifications: "notification notifications toast do not disturb silence timeout history clear osd state"
+          }),
+          keywords: "island notch floating glance hover clock time date seconds format short us numeric iso beside running activities privacy microphone camera recording virtual machines workspace notification notifications toast do not disturb silence timeout history clear",
           page: islandPage },
 
         { id: "controls", category: "shell", icon: "󰕰", label: Tr.t("Control Centre"),
@@ -76,7 +89,7 @@ Item {
         { id: "dock", category: "shell", icon: "󱂩", label: Tr.t("Dock"),
           blurb: Tr.t("The dock and the applications kept on it."),
           tabs: [],
-          keywords: "dock apps applications launcher pinned kept favourite favorite running edge bottom left right align icon size magnify ground glass classic liquid background opacity shadow autohide taskbar menu windows close every screen monitors",
+          keywords: "dock apps applications launcher pinned kept favourite favorite running edge bottom left right align icon size margin gap magnify strength scale ground glass classic liquid background opacity shadow autohide taskbar menu windows close every screen monitors",
           page: dockPage },
 
         { id: "widgets", category: "shell", icon: "󰕮", label: Tr.t("Desktop"),
@@ -97,7 +110,13 @@ Item {
                  { id: "terminal", label: Tr.t("Terminal") },
                  { id: "type", label: Tr.t("Type") },
                  { id: "motion", label: Tr.t("Motion") }],
-          keywords: "appearance theme colour color palette wallpaper transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace curve easing motion game mode performance",
+          tabKeywords: ({
+              wallpaper: "theme colour color palette adaptive custom accent hex override roundness radius sharp soft default wallpaper rescan scan favourite favourites favorite auto rotate transition fade wipe wave circle random applications kitty btop cava yazi nvim imv gtk qt nautilus",
+              terminal: "terminal kitty ground glass classic liquid greeting fastfetch fa scene lava lamp critters koi invaders",
+              type: "font family sans mono nerd icons typeface scale text size",
+              motion: "animation speed pace scale duration curve easing smooth snappy springy linear flat motion game mode performance"
+          }),
+          keywords: "appearance theme colour color palette adaptive custom accent hex override roundness radius sharp soft default wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion game mode performance",
           page: appearancePage },
 
         { id: "windows", category: "desk", icon: "󰖯", label: Tr.t("Windows"),
@@ -144,7 +163,11 @@ Item {
           blurb: Tr.t("Profiles, language and this machine."),
           tabs: [{ id: "profiles", label: Tr.t("Profiles") },
                  { id: "machine", label: Tr.t("This machine") }],
-          keywords: "system about cpu memory uptime reset defaults language spanish english profile profiles switch rename duplicate delete import export backup file json",
+          tabKeywords: ({
+              profiles: "profile profiles switch rename duplicate delete import export backup file json reset confirm defaults",
+              machine: "system about cpu memory uptime language spanish english reload quickshell restart shell quick panels bluetooth appearance"
+          }),
+          keywords: "system about cpu memory uptime reset confirm defaults language spanish english profile profiles switch rename duplicate delete import export backup file json reload quickshell restart shell quick panels bluetooth appearance",
           page: systemPage }
     ]
 
@@ -198,6 +221,11 @@ Item {
     readonly property var current:
         root.sections.find(entry => entry.id === root.section) ?? root.sections[0]
 
+    readonly property string categoryLabel: {
+        const group = root.categories.find(entry => entry.id === root.current.category)
+        return group ? group.label : ""
+    }
+
     function firstTab(id: string): string {
         const entry = root.sections.find(other => other.id === id)
         return entry && entry.tabs.length > 0 ? entry.tabs[0].id : ""
@@ -205,6 +233,20 @@ Item {
 
     // The part each section was last left on.
     property var visited: ({})
+
+    Component.onCompleted: {
+        const entry = root.sections.find(other => other.id === root.initialSection)
+        const sec = entry ? entry.id : "bar"
+        const part = entry && entry.tabs.some(item => item.id === root.initialTab)
+            ? root.initialTab : root.firstTab(sec)
+        root.trail = [{ section: sec, tab: part }]
+        root.cursor = 0
+        if (part !== "") {
+            const kept = Object.assign({}, root.visited)
+            kept[sec] = part
+            root.visited = kept
+        }
+    }
 
     function go(id: string, wanted: string): void {
         const part = wanted !== undefined && wanted !== ""
@@ -216,6 +258,7 @@ Item {
         root.trail = path
         root.cursor = path.length - 1
         page.contentY = 0
+        root.navigated(root.section, root.tab)
     }
 
     function show(part: string): void {
@@ -228,12 +271,23 @@ Item {
         path[root.cursor] = { section: root.section, tab: part }
         root.trail = path
         page.contentY = 0
+        root.navigated(root.section, root.tab)
+    }
+
+    function cycleTab(step: int): void {
+        const tabs = root.current.tabs
+        if (!tabs || tabs.length < 2)
+            return
+        const idx = tabs.findIndex(item => item.id === root.tab)
+        const next = ((idx < 0 ? 0 : idx) + step + tabs.length) % tabs.length
+        root.show(tabs[next].id)
     }
 
     function back(): void {
         if (root.cursor > 0) {
             root.cursor--
             page.contentY = 0
+            root.navigated(root.section, root.tab)
         }
     }
 
@@ -241,10 +295,79 @@ Item {
         if (root.cursor < root.trail.length - 1) {
             root.cursor++
             page.contentY = 0
+            root.navigated(root.section, root.tab)
+        }
+    }
+
+    function clearSearch(): void {
+        search.text = ""
+        root.filter = ""
+        search.forceActiveFocus()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+F"
+        context: Qt.WindowShortcut
+        onActivated: {
+            search.forceActiveFocus()
+            search.selectAll()
+        }
+    }
+
+    Shortcut {
+        sequence: "Alt+Left"
+        context: Qt.WindowShortcut
+        onActivated: root.back()
+    }
+
+    Shortcut {
+        sequence: "Alt+Right"
+        context: Qt.WindowShortcut
+        onActivated: root.forward()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Tab"
+        context: Qt.WindowShortcut
+        onActivated: root.cycleTab(1)
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+Shift+Tab", "Ctrl+Backtab"]
+        context: Qt.WindowShortcut
+        onActivated: root.cycleTab(-1)
+    }
+
+    Shortcut {
+        sequence: "Escape"
+        context: Qt.WindowShortcut
+        onActivated: {
+            if (root.filter !== "" || search.text !== "") {
+                search.text = ""
+                root.filter = ""
+            } else {
+                root.closed()
+            }
         }
     }
 
     property string filter: ""
+
+    function matchingTab(entry: var): string {
+        const term = root.filter.trim().toLowerCase()
+        if (!entry || term === "" || !entry.tabs || entry.tabs.length === 0)
+            return ""
+        const byLabel = entry.tabs.find(part => part.label.toLowerCase().includes(term))
+        if (byLabel)
+            return byLabel.id
+        const map = entry.tabKeywords
+        if (map) {
+            const byKeyword = entry.tabs.find(part => (map[part.id] ?? "").includes(term))
+            if (byKeyword)
+                return byKeyword.id
+        }
+        return ""
+    }
 
     function matches(entry: var): bool {
         const term = root.filter.trim().toLowerCase()
@@ -256,6 +379,7 @@ Item {
             || entry.keywords.includes(term)
             || entry.blurb.toLowerCase().includes(term)
             || parts.includes(term)
+            || root.matchingTab(entry) !== ""
     }
 
     readonly property var shown: root.sections.filter(entry => root.matches(entry))
@@ -365,21 +489,10 @@ Item {
 
                             onTextEdited: root.filter = text
 
-                            // Escape clears the field first, and closes the
-                            // window only once it is empty.
-                            Keys.onEscapePressed: event => {
-                                if (search.text === "") {
-                                    event.accepted = false
-                                    return
-                                }
-                                search.text = ""
-                                root.filter = ""
-                            }
-
-                            // Enter opens the first match.
+                            // Enter opens the first match on its matching tab.
                             Keys.onReturnPressed: {
                                 if (root.shown.length > 0)
-                                    root.go(root.shown[0].id, "")
+                                    root.go(root.shown[0].id, root.matchingTab(root.shown[0]))
                             }
 
                             Text {
@@ -390,10 +503,73 @@ Item {
                                 color: Theme.textMuted
                             }
                         }
+
+                        Text {
+                            visible: search.text !== ""
+                            text: "󰅖"
+                            font.family: Theme.fontMono
+                            font.pixelSize: 12
+                            color: clearMouse.containsMouse ? Theme.text : Theme.textMuted
+
+                            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+
+                            MouseArea {
+                                id: clearMouse
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.clearSearch()
+                            }
+                        }
+                    }
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: root.sidebar.length === 0
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.topMargin: 8
+                        height: emptyCol.implicitHeight + 24
+                        radius: Theme.radiusMedium
+                        color: Theme.island
+                        border.color: Theme.islandBorder
+                        border.width: 1
+
+                        ColumnLayout {
+                            id: emptyCol
+                            anchors.centerIn: parent
+                            width: parent.width - 24
+                            spacing: 10
+
+                            Text {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                text: Tr.t("No matching settings")
+                                wrapMode: Text.WordWrap
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSmall
+                                color: Theme.textMuted
+                            }
+
+                            PillButton {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: Tr.t("Clear")
+                                icon: "󰅖"
+                                implicitHeight: 26
+                                onClicked: root.clearSearch()
+                            }
+                        }
                     }
                 }
 
                 ListView {
+                    visible: root.sidebar.length > 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
@@ -470,7 +646,10 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.go(entry.modelData.id, "")
+                                onClicked: {
+                                    const target = root.sections.find(item => item.id === entry.modelData.id)
+                                    root.go(entry.modelData.id, root.matchingTab(target))
+                                }
                             }
                         }
                     }
@@ -503,7 +682,27 @@ Item {
                     onClicked: root.forward()
                 }
 
-                Item { Layout.fillWidth: true }
+                Text {
+                    Layout.leftMargin: 6
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: root.categoryLabel !== ""
+                        ? `${root.categoryLabel} · ${root.current.label}`
+                        : root.current.label
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeLabel
+                    font.weight: Font.Medium
+                    color: Theme.textMuted
+                }
+
+                PillButton {
+                    visible: (ProfileService.current?.name ?? "") !== ""
+                    icon: "󰀉"
+                    text: ProfileService.current?.name ?? ""
+                    implicitHeight: 28
+                    active: root.section === "system" && root.tab === "profiles"
+                    onClicked: root.go("system", "profiles")
+                }
 
                 // This page, or this part of it, on the documentation site.
                 IconButton {
@@ -541,6 +740,7 @@ Item {
                         Layout.fillWidth: true
                         icon: root.current.icon
                         title: root.current.label
+                        blurb: root.current.blurb ?? ""
                     }
 
                     TabStrip {
@@ -598,5 +798,6 @@ Item {
     Component { id: scratchpadsPage; ScratchpadsSection {} }
     Component { id: keysPage;       KeysSection {} }
     Component { id: sessionPage;    SessionSection {} }
-    Component { id: systemPage;     SystemSection {} }
+    Component { id: systemPage;     SystemSection {
+        onPanelRequested: name => root.panelRequested(name) } }
 }

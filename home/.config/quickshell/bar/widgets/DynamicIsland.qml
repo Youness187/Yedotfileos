@@ -59,7 +59,7 @@ Rectangle {
             return root.lit ? Theme.islandGroundLit : Theme.islandGround
         if (root.lit)
             return Theme.islandSurfaceHover
-        return SettingsService.notched ? Theme.islandGround : Theme.islandSurface
+        return SettingsService.notched ? Theme.islandGround : Qt.alpha(Theme.islandSurface, Theme.barOpacityFraction)
     }
 
     // ── HOSTED ──────────────────────────────────────────────────────────────

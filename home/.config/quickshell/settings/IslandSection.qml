@@ -148,6 +148,22 @@ SettingsSection {
             }
 
             SettingRow {
+                label: Tr.t("Date format")
+                reading: Tr.date(clock.date, SettingsService.clockDateFormat || "ddd d MMM")
+                locked: !SettingsService.clockShowsDate
+                reason: Tr.t("Turn on Show the date first")
+
+                SegmentedControl {
+                    options: SettingsService.clockDateFormats.map(entry => ({
+                        id: entry.id,
+                        label: Tr.t(entry.label)
+                    }))
+                    current: SettingsService.clockDateFormat || "ddd d MMM"
+                    onSelected: id => SettingsService.set("clockDateFormat", id)
+                }
+            }
+
+            SettingRow {
                 label: Tr.t("Show seconds")
 
                 ToggleSwitch {

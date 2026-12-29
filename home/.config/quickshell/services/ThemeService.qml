@@ -67,7 +67,7 @@ QtObject {
                 root.dynamicColors = colors
                 if (root.activeId === "adaptive") {
                     Theme.apply(colors, root.adaptiveTheme.name)
-                    root.pushTerminal(colors)
+                    root.pushTerminal(root.effectiveColors(colors))
                 }
             }
         }
@@ -230,11 +230,32 @@ QtObject {
     // A push asked for while one runs, sent when it ends.
     property var pendingColors: null
 
+    // Returns a copy of `colors` with any valid custom accent override written
+    // as exact 6-digit #rrggbb strings (required by theme_manager.py).
+    function effectiveColors(colors: var): var {
+        if (!colors)
+            return null
+        const out = Object.assign({}, colors)
+        const custom = Theme.accentHexFor(SettingsService.customAccent)
+        if (custom) {
+            out.accent = custom.accent
+            out.accentHover = custom.accentHover
+            out.accentText = custom.accentText
+        }
+        return out
+    }
+
     // The colours on screen, for a push that is not a change of palette.
     function currentColors(): var {
         if (root.activeId === "adaptive")
             return root.dynamicColors
         return Palettes.byId(root.activeId)?.colors ?? null
+    }
+
+    readonly property string customAccent: SettingsService.customAccent
+    onCustomAccentChanged: {
+        if (SettingsService.arrived)
+            root.pushTerminal(root.effectiveColors(root.currentColors()))
     }
 
     // A program switched back on in Settings is painted at once rather than
@@ -246,7 +267,7 @@ QtObject {
         const before = root.pushedTargets
         root.pushedTargets = root.themeTargets
         if (SettingsService.arrived && before !== root.themeTargets)
-            root.pushTerminal(root.currentColors())
+            root.pushTerminal(root.effectiveColors(root.currentColors()))
     }
 
     function parseJson(text: string, what: string): var {
@@ -271,7 +292,7 @@ QtObject {
         if (themeId === "adaptive") {
             if (root.dynamicColors) {
                 Theme.apply(root.dynamicColors, root.adaptiveTheme.name)
-                root.pushTerminal(root.dynamicColors)
+                root.pushTerminal(root.effectiveColors(root.dynamicColors))
             } else {
                 root.reloadAdaptiveColors()
             }
@@ -279,7 +300,7 @@ QtObject {
             const palette = Palettes.byId(themeId)
             if (palette) {
                 Theme.apply(palette.colors, palette.name)
-                root.pushTerminal(palette.colors)
+                root.pushTerminal(root.effectiveColors(palette.colors))
             } else {
                 console.warn("Unknown palette:", themeId)
             }

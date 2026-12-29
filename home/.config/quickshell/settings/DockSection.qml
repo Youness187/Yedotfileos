@@ -164,6 +164,18 @@ SettingsSection {
             onMoved: value => SettingsService.set("dockIconSize", Math.round(value))
         }
 
+        SettingSlider {
+            label: Tr.t("Edge margin")
+            value: SettingsService.dockMargin
+            from: 0
+            to: 36
+            stepSize: 2
+            unit: " px"
+            locked: root.off
+            reason: root.offReason
+            onMoved: value => SettingsService.set("dockMargin", Math.round(value / 2) * 2)
+        }
+
         SettingRow {
             label: Tr.t("Magnify on hover")
             locked: root.off
@@ -173,6 +185,18 @@ SettingsSection {
                 checked: SettingsService.dockMagnify
                 onToggled: checked => SettingsService.set("dockMagnify", checked)
             }
+        }
+
+        SettingSlider {
+            label: Tr.t("Magnify strength")
+            value: SettingsService.dockMagnifyScale
+            from: 120
+            to: 200
+            stepSize: 5
+            unit: "%"
+            locked: root.off || !SettingsService.dockMagnify
+            reason: root.off ? root.offReason : Tr.t("Turn on Magnify on hover first")
+            onMoved: value => SettingsService.set("dockMagnifyScale", Math.round(value / 5) * 5)
         }
 
         GroundRow {
