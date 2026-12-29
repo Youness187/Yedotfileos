@@ -26,8 +26,8 @@ FloatingWindow {
     // Kept in sync with `visible` both ways, so closing the window from the
     // compositor resets it and it can be opened again.
     property bool shown: false
-    property string lastSection: "bar"
-    property string lastTab: "style"
+    property string lastSection: "home"
+    property string lastTab: ""
 
     function open(): void { root.shown = true }
     function close(): void { root.shown = false }
@@ -39,8 +39,8 @@ FloatingWindow {
     // Matched by the window rule in `windowrules.lua`.
     title: "Settings"
 
-    implicitWidth: 1040
-    implicitHeight: 700
+    implicitWidth: 1120
+    implicitHeight: 740
 
     color: Theme.island
     visible: root.shown

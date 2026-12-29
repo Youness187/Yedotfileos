@@ -248,12 +248,38 @@ QtObject {
     }
 
     // Panel metrics, shared with the layout so the height math stays in sync.
-    readonly property int fieldHeight: 42
+    readonly property int fieldHeight: 46
     readonly property int modeBarHeight: 30
     readonly property int hintBarHeight: 24
+    readonly property int shelfHeight: 86
+    readonly property int inspectorWidth: 268
+    readonly property int paneSpacing: 14
     readonly property int rowHeight: Math.round(52 * Theme.density)
     readonly property int rowSpacing: 4
     readonly property int gap: 12
+
+    // Top up to 7 apps for the empty-query Quick-Launch App Shelf. Always
+    // ranked by frecency + dock-pin bonus, and never depends on `query`,
+    // `results`, `modeFor`, or `termFor`.
+    readonly property var quickApps: {
+        if (!root.applications || root.applications.length === 0)
+            return []
+        const list = root.applications.slice()
+        list.sort((a, b) => {
+            const weight = root.weightOf(b) - root.weightOf(a)
+            if (Math.abs(weight) > 0.0001)
+                return weight
+            const keptA = root.favourites.indexOf(a.id)
+            const keptB = root.favourites.indexOf(b.id)
+            if (keptA >= 0 && keptB >= 0 && keptA !== keptB)
+                return keptA - keptB
+            return a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+        })
+        return list.slice(0, 7)
+    }
+
+    readonly property bool showsShelf: root.modeFor(root.query).id === "apps"
+        && root.termFor(root.query) === "" && root.quickApps.length > 0
 
     readonly property int appColumns: 4
     readonly property int appCellHeight: Math.round(98 * Theme.density)
@@ -265,15 +291,22 @@ QtObject {
     readonly property bool showsStrip: root.modeFor(root.query).id === "emoji"
     readonly property bool showsHintBar: true
 
+    readonly property int panelWidth: SettingsService.launcherPreview ? 780 : 680
+
+    readonly property int resultsPaneWidth: SettingsService.launcherPreview
+        ? root.panelWidth - 2 * Theme.panelPadding - root.inspectorWidth - root.paneSpacing
+        : root.panelWidth - 2 * Theme.panelPadding
+
     // The emoji mode is a grid of glyphs rather than rows: square cells, as
-    // many to a line as the panel holds.
+    // many to a line as the active results pane holds.
     readonly property int emojiCell: 52
     readonly property int emojiColumns:
-        Math.floor((root.panelWidth - 2 * Theme.panelPadding) / root.emojiCell)
+        Math.max(4, Math.floor(root.resultsPaneWidth / root.emojiCell))
 
-    // Field, mode bar, optional emoji strip, divider, hint bar, gaps.
+    // Field, mode bar, optional quick-launch shelf or emoji strip, divider, hint bar, gaps.
     readonly property int chromeHeight: root.fieldHeight + root.modeBarHeight
         + 3 * root.gap + 1
+        + (root.showsShelf ? root.shelfHeight + root.gap : 0)
         + (root.showsStrip ? root.stripHeight + root.gap : 0)
         + (root.showsHintBar ? root.hintBarHeight + root.gap : 0)
 
@@ -300,8 +333,6 @@ QtObject {
             : (root.appGrid ? rows * root.appCellHeight : root.listHeight(rows))
         return root.chromeHeight + list + 2 * Theme.panelPadding
     }
-
-    readonly property int panelWidth: 680
 
     // Fixed height with a scrolling list, or (`launcherFits`) sized to the
     // results up to `maxResults` rows.
@@ -559,7 +590,8 @@ QtObject {
         parts.push(Tr.t("Enter copies it"))
         return [{
             kind: "calculation", id: "", icon: "󰃬",
-            name: `${value}`, subtitle: parts.join("  ·  ")
+            name: `${value}`, subtitle: parts.join("  ·  "),
+            expression: expression, numericValue: value
         }]
     }
 
@@ -749,7 +781,11 @@ QtObject {
                 // Images show a thumbnail instead of a glyph, and can be
                 // opened in imv.
                 picture: entry.kind === "image" ? `file://${entry.file}` : "",
-                file: entry.kind === "image" ? entry.file : ""
+                file: entry.kind === "image" ? entry.file : "",
+                bytes: entry.bytes ?? 0,
+                copied: entry.copied ?? 0,
+                mime: entry.mime ?? "text/plain",
+                preview: entry.preview ?? ""
             })
         }
         return found
@@ -780,7 +816,9 @@ QtObject {
             found.push({
                 kind: "window", id: client.address, icon: "󰖯",
                 name: client.title || client.class,
-                subtitle: Tr.t("%1  ·  workspace %2").arg(client.class).arg(client.workspace.id)
+                subtitle: Tr.t("%1  ·  workspace %2").arg(client.class).arg(client.workspace.id),
+                windowClass: client.class ?? "",
+                workspaceId: client.workspace?.id ?? 0
             })
         }
         return found

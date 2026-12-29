@@ -490,12 +490,212 @@ SettingsSection {
         }
     }
 
+    function moodBase(id: string): color {
+        if (id === "aurora") return Qt.tint("#0a0d16", Qt.alpha(Theme.accent, 0.14))
+        if (id === "frosted") return "#111622"
+        if (id === "obsidian") return "#050507"
+        return "#0b0d13"
+    }
+
+    function moodSurface(id: string): color {
+        if (id === "aurora") return Qt.tint("#131826", Qt.alpha(Theme.accent, 0.12))
+        if (id === "frosted") return "#1d2434"
+        if (id === "obsidian") return "#111115"
+        return "#161b28"
+    }
+
+    function moodRim(id: string): color {
+        if (id === "aurora") return Qt.alpha(Theme.accent, 0.45)
+        if (id === "frosted") return Qt.rgba(1, 1, 1, 0.28)
+        if (id === "obsidian") return "#282933"
+        return Qt.rgba(1, 1, 1, 0.16)
+    }
+
     // ── UI & BORDERS ────────────────────────────────────────────────────────
 
     ColumnLayout {
         Layout.fillWidth: true
         spacing: root.spacing
         visible: root.tab === "style"
+
+        SettingGroup {
+            title: Tr.t("Shell mood")
+            note: Tr.t("Sets the ambient surface tone, specular edge intensity and elevation feel across the shell.")
+            hint: SettingsService.gameMode
+                ? Tr.t("Game mode forces Obsidian mood while active. Turn off game mode to switch moods.")
+                : ""
+
+            SettingBlock {
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 4
+                    columnSpacing: 10
+                    rowSpacing: 10
+                    opacity: SettingsService.gameMode ? 0.55 : 1
+
+                    Repeater {
+                        model: SettingsService.shellMoods
+
+                        delegate: Rectangle {
+                            id: moodCard
+
+                            required property var modelData
+                            readonly property bool active:
+                                SettingsService.shellMood === moodCard.modelData.id
+
+                            Layout.fillWidth: true
+                            implicitHeight: moodCol.implicitHeight + 20
+                            radius: Theme.radiusMedium
+                            color: moodCard.active
+                                ? Theme.surfaceElevated : Theme.island
+                            border.color: moodCard.active
+                                ? Theme.accent
+                                : (moodMouse.containsMouse && !SettingsService.gameMode
+                                    ? Qt.alpha(Theme.accent, 0.55) : Theme.borderIn(QsWindow.window))
+                            border.width: moodCard.active ? 2 : Theme.borderWidth
+
+                            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: moodCard.border.width
+                                radius: Math.max(0, moodCard.radius - moodCard.border.width)
+                                visible: moodCard.active
+
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Theme.accentWash }
+                                    GradientStop { position: 1.0; color: "transparent" }
+                                }
+                            }
+
+                            MouseArea {
+                                id: moodMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !SettingsService.gameMode
+                                cursorShape: SettingsService.gameMode
+                                    ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                onClicked: SettingsService.set("shellMood", moodCard.modelData.id)
+                            }
+
+                            ColumnLayout {
+                                id: moodCol
+
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 10
+                                spacing: 8
+
+                                // Miniature preview swatch representing this mood's surface feel.
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 46
+                                    radius: Theme.radiusSmall
+                                    color: root.moodBase(moodCard.modelData.id)
+                                    border.color: root.moodRim(moodCard.modelData.id)
+                                    border.width: 1
+
+                                    Rectangle {
+                                        anchors.top: parent.top
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.topMargin: 1
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        height: 1
+                                        color: moodCard.modelData.id === "frosted"
+                                            ? Qt.rgba(1, 1, 1, 0.34)
+                                            : (moodCard.modelData.id === "aurora"
+                                                ? Qt.alpha(Theme.accent, 0.45)
+                                                : (moodCard.modelData.id === "obsidian"
+                                                    ? Qt.rgba(1, 1, 1, 0.09)
+                                                    : Qt.rgba(1, 1, 1, 0.18)))
+                                    }
+
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        anchors.margins: 7
+                                        height: 20
+                                        radius: 5
+                                        color: root.moodSurface(moodCard.modelData.id)
+                                        border.color: root.moodRim(moodCard.modelData.id)
+                                        border.width: 1
+
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            anchors.leftMargin: 7
+                                            width: 18
+                                            height: 5
+                                            radius: 2.5
+                                            color: Theme.accent
+                                        }
+
+                                        Rectangle {
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            anchors.rightMargin: 7
+                                            width: 6
+                                            height: 6
+                                            radius: 3
+                                            color: moodCard.active
+                                                ? Theme.accent : Qt.rgba(1, 1, 1, 0.25)
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: Tr.t(moodCard.modelData.label)
+                                        elide: Text.ElideRight
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSizeSmall
+                                        font.weight: Font.DemiBold
+                                        color: moodCard.active ? Theme.accent : Theme.text
+                                    }
+
+                                    Rectangle {
+                                        visible: moodCard.active
+                                        Layout.preferredWidth: 16
+                                        Layout.preferredHeight: 16
+                                        radius: 8
+                                        color: Theme.accent
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "󰄬"
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: 9
+                                            color: Theme.accentText
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: Tr.t(moodCard.modelData.note)
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 2
+                                    elide: Text.ElideRight
+                                    lineHeight: 1.2
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
+                                    color: Theme.textMuted
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         SettingGroup {
             title: Tr.t("Preview")

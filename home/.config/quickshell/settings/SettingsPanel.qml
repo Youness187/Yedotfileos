@@ -27,8 +27,8 @@ import "../components"
 Item {
     id: root
 
-    property string initialSection: "bar"
-    property string initialTab: "style"
+    property string initialSection: "home"
+    property string initialTab: ""
 
     signal closed()
     signal panelRequested(string panel)
@@ -39,6 +39,7 @@ Item {
     // ── THE GROUPS ──────────────────────────────────────────────────────────
 
     readonly property var categories: [
+        { id: "studio",  label: Tr.t("STUDIO") },
         { id: "shell",   label: Tr.t("THE SHELL") },
         { id: "desk",    label: Tr.t("THE DESK") },
         { id: "session", label: Tr.t("THE SESSION") }
@@ -48,6 +49,12 @@ Item {
     //
     // One row per page. `keywords` are extra search terms beyond the label.
     readonly property var sections: [
+        { id: "home", category: "studio", icon: "󰋜", label: Tr.t("Studio"),
+          blurb: Tr.t("Live wallpaper studio, one-click vibe presets and quick links."),
+          tabs: [],
+          keywords: "home studio dashboard vibe mood presets spatial aurora frosted obsidian preview inspector wallpaper theme",
+          page: homePage },
+
         { id: "bar", category: "shell", icon: "󰧨", label: Tr.t("Bar"),
           blurb: Tr.t("How the top bar is drawn, what it carries and its workspaces."),
           tabs: [{ id: "style", label: Tr.t("Style") },
@@ -83,7 +90,7 @@ Item {
           tabs: [{ id: "results", label: Tr.t("Results") },
                  { id: "sigils", label: Tr.t("Sigils") },
                  { id: "clipboard", label: Tr.t("Clipboard") }],
-          keywords: "launcher search apps results fallback fallbacks web address url browser terminal command calculate run window timer note task board prefix sigil order recent frequency clipboard history copy paste images wipe lock pass password passwords otp",
+          keywords: "launcher search apps results fallback fallbacks web address url browser terminal command calculate run window timer note task board prefix sigil order recent frequency clipboard history copy paste images wipe lock pass password passwords otp preview inspector split pane",
           page: launcherPage },
 
         { id: "dock", category: "shell", icon: "󱂩", label: Tr.t("Dock"),
@@ -113,12 +120,12 @@ Item {
                  { id: "motion", label: Tr.t("Motion") }],
           tabKeywords: ({
               wallpaper: "theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override wallpaper rescan scan favourite favourites favorite auto rotate transition fade wipe wave circle random applications kitty btop cava yazi nvim imv gtk qt nautilus",
-              style: "border borders width hairline crisp subtle luminous accent corner roundness radius sharp soft default density compact comfortable spacious spacing padding tracking letter spacing typography preview",
+              style: "shell mood spatial aurora frosted obsidian studio vibe presets border borders width hairline crisp subtle luminous accent corner roundness radius sharp soft default density compact comfortable spacious spacing padding tracking letter spacing typography preview",
               terminal: "terminal kitty ground glass classic liquid greeting fastfetch fa scene lava lamp critters koi invaders",
               type: "font family sans mono nerd icons typeface scale text size",
               motion: "animation speed pace scale duration curve easing smooth snappy springy linear flat motion game mode performance"
           }),
-          keywords: "appearance theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override border borders width hairline crisp subtle luminous roundness radius sharp soft default density compact comfortable spacious spacing tracking letter spacing wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion game mode performance",
+          keywords: "appearance mood shell spatial aurora frosted obsidian studio vibe presets theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override border borders width hairline crisp subtle luminous roundness radius sharp soft default density compact comfortable spacious spacing tracking letter spacing wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion game mode performance",
           page: appearancePage },
 
         { id: "icons", category: "desk", icon: "󰀻", label: Tr.t("Icons"),
@@ -192,6 +199,7 @@ Item {
     // documentation site. Keyed "section" or "section/part".
     readonly property string guideRoot: "https://andreumassanet.github.io/impasto-docs/"
     readonly property var guides: ({
+        "home": "shell/settings/",
         "bar": "shell/bar/",
         "bar/layout": "shell/bar/#arranging",
         "bar/workspaces": "shell/bar/#size-and-workspaces",
@@ -227,7 +235,7 @@ Item {
     //
     // A history rather than a single id, so a page that links to another can
     // be left with the back button.
-    property var trail: [{ section: "bar", tab: "style" }]
+    property var trail: [{ section: "home", tab: "" }]
     property int cursor: 0
 
     readonly property string section: root.trail[root.cursor].section
@@ -251,7 +259,7 @@ Item {
 
     Component.onCompleted: {
         const entry = root.sections.find(other => other.id === root.initialSection)
-        const sec = entry ? entry.id : "bar"
+        const sec = entry ? entry.id : "home"
         const part = entry && entry.tabs.some(item => item.id === root.initialTab)
             ? root.initialTab : root.firstTab(sec)
         root.trail = [{ section: sec, tab: part }]
@@ -415,6 +423,22 @@ Item {
         return rows
     }
 
+    readonly property string activeMoodLabel: {
+        const found = SettingsService.shellMoods.find(m => m.id === Theme.shellMood)
+        return found ? Tr.t(found.label) : Theme.shellMood
+    }
+
+    function cycleMood(): void {
+        if (SettingsService.gameMode)
+            return
+        const moods = SettingsService.shellMoods
+        if (!moods || moods.length === 0)
+            return
+        const idx = moods.findIndex(m => m.id === SettingsService.shellMood)
+        const next = moods[(idx + 1 + moods.length) % moods.length]
+        SettingsService.set("shellMood", next.id)
+    }
+
     RowLayout {
         anchors.fill: parent
         anchors.margins: 14
@@ -423,14 +447,40 @@ Item {
         // ── SIDEBAR ─────────────────────────────────────────────────────────
 
         Rectangle {
-            Layout.preferredWidth: 224
-            Layout.maximumWidth: 224
+            id: sidebarPanel
+
+            Layout.preferredWidth: 236
+            Layout.maximumWidth: 236
             Layout.fillWidth: false
             Layout.fillHeight: true
             radius: Theme.radiusLarge
             color: Theme.islandSurface
             border.color: Theme.islandBorder
             border.width: Theme.borderWidth
+
+            // Subtle 2-stop vertical gradient wash across the sidebar surface.
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: sidebarPanel.border.width
+                radius: Math.max(0, sidebarPanel.radius - sidebarPanel.border.width)
+
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.surfaceGradientTop }
+                    GradientStop { position: 1.0; color: Theme.surfaceGradientBottom }
+                }
+            }
+
+            // Crisp right-edge specular divider.
+            Rectangle {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: sidebarPanel.border.width
+                anchors.topMargin: Math.max(12, sidebarPanel.radius * 0.75)
+                anchors.bottomMargin: Math.max(12, sidebarPanel.radius * 0.75)
+                width: 1
+                color: Theme.specularLine
+            }
 
             ColumnLayout {
                 anchors.fill: parent
@@ -696,6 +746,64 @@ Item {
                     color: Theme.islandBorder
                 }
 
+                // Interactive mood cycler pill.
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 30
+                    radius: Theme.radiusPill
+                    opacity: SettingsService.gameMode ? 0.55 : 1
+                    color: moodPillMouse.containsMouse && !SettingsService.gameMode
+                        ? Theme.accentWash : Theme.island
+                    border.color: moodPillMouse.containsMouse && !SettingsService.gameMode
+                        ? Qt.alpha(Theme.accent, 0.55) : Theme.islandBorder
+                    border.width: 1
+
+                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                    MouseArea {
+                        id: moodPillMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: !SettingsService.gameMode
+                        cursorShape: SettingsService.gameMode ? Qt.ArrowCursor : Qt.PointingHandCursor
+                        onClicked: root.cycleMood()
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 7
+
+                        Rectangle {
+                            Layout.preferredWidth: 7
+                            Layout.preferredHeight: 7
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: 4
+                            color: Theme.accent
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: `${Tr.t("Mood")} · ${root.activeMoodLabel}`
+                            elide: Text.ElideRight
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeLabel
+                            font.weight: Font.Medium
+                            color: Theme.text
+                        }
+
+                        Text {
+                            text: SettingsService.gameMode ? "󰌾" : "󰑐"
+                            font.family: Theme.fontMono
+                            font.pixelSize: 11
+                            color: moodPillMouse.containsMouse && !SettingsService.gameMode
+                                ? Theme.accent : Theme.textMuted
+                        }
+                    }
+                }
+
                 Text {
                     Layout.fillWidth: true
                     Layout.bottomMargin: 2
@@ -788,11 +896,55 @@ Item {
                     width: page.width
                     spacing: root.gap
 
-                    SettingsHero {
+                    // Ambient elevated header banner (hidden on Studio home,
+                    // which renders its own live wallpaper hero).
+                    Rectangle {
+                        id: heroBanner
+
                         Layout.fillWidth: true
-                        icon: IconService.glyph(`nav.${root.current.id}`, root.current.icon)
-                        title: root.current.label
-                        blurb: root.current.blurb ?? ""
+                        visible: root.section !== "home"
+                        implicitHeight: heroInner.implicitHeight + 28
+                        radius: Theme.radiusLarge
+                        color: Theme.islandSurface
+                        border.color: Theme.islandBorder
+                        border.width: Theme.borderWidth
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: heroBanner.border.width
+                            radius: Math.max(0, heroBanner.radius - heroBanner.border.width)
+
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: Theme.accentWash }
+                                GradientStop { position: 0.45; color: Theme.cardWashTop }
+                                GradientStop { position: 1.0; color: Theme.cardWashBottom }
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.topMargin: heroBanner.border.width
+                            anchors.leftMargin: Math.max(12, heroBanner.radius * 0.75)
+                            anchors.rightMargin: Math.max(12, heroBanner.radius * 0.75)
+                            height: 1
+                            color: Theme.specularLine
+                        }
+
+                        SettingsHero {
+                            id: heroInner
+
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: 16
+                            anchors.rightMargin: 16
+                            icon: IconService.glyph(`nav.${root.current.id}`, root.current.icon)
+                            title: root.current.label
+                            blurb: root.current.blurb ?? ""
+                        }
                     }
 
                     TabStrip {
@@ -827,6 +979,9 @@ Item {
         }
     }
 
+    Component { id: homePage;       StudioHomeSection {
+        onOpenSection: id => root.go(id, "")
+        onPanelRequested: name => root.panelRequested(name) } }
     Component { id: barPage;        BarSection {} }
     Component { id: islandPage;     IslandSection {} }
     // Widgets are arranged on the desktop itself, behind this window.

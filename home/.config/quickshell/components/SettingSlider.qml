@@ -70,9 +70,11 @@ Item {
 
         Item {
             Layout.preferredWidth: 240
-            Layout.preferredHeight: 16
+            Layout.preferredHeight: 24
             Layout.alignment: Qt.AlignVCenter
             enabled: !root.locked
+
+            readonly property bool glassy: Theme.styleIn(QsWindow.window) !== "classic"
 
             Rectangle {
                 id: track
@@ -80,33 +82,81 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                height: 4
-                radius: 2
-                color: Theme.surfaceHoverIn(QsWindow.window)
+                height: 6
+                radius: 3
+                color: parent.glassy ? Qt.rgba(0, 0, 0, 0.34) : Theme.island
+                border.color: Theme.borderIn(QsWindow.window)
+                border.width: 1
 
                 Rectangle {
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    width: parent.width * slider.position
+                    width: Math.max(0, Math.min(parent.width, parent.width * slider.position))
                     radius: parent.radius
-                    color: Theme.accent
+
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Theme.accent }
+                        GradientStop { position: 1.0; color: Theme.accentHover }
+                    }
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.topMargin: 1
+                        anchors.leftMargin: parent.radius
+                        anchors.rightMargin: parent.radius
+                        height: 1
+                        color: Qt.rgba(1, 1, 1, 0.28)
+                        visible: parent.width > 8
+                    }
                 }
             }
 
+            // Soft accent halo behind thumb on hover or drag.
             Rectangle {
                 x: track.width * slider.position - width / 2
                 anchors.verticalCenter: parent.verticalCenter
-                width: slider.pressed || slider.hovered ? 16 : 13
+                width: slider.pressed ? 28 : (slider.hovered ? 24 : 18)
+                height: width
+                radius: width / 2
+                color: Theme.accentGlow
+                opacity: slider.pressed ? 0.9 : (slider.hovered ? 0.65 : 0)
+
+                Behavior on width {
+                    NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing }
+                }
+                Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+            }
+
+            // Crisp shadow under thumb.
+            Rectangle {
+                x: track.width * slider.position - width / 2
+                y: thumb.y + 1
+                width: thumb.width
+                height: width
+                radius: width / 2
+                color: Qt.rgba(0, 0, 0, 0.35)
+            }
+
+            Rectangle {
+                id: thumb
+
+                x: track.width * slider.position - width / 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: slider.pressed || slider.hovered ? 18 : 14
                 height: width
                 radius: width / 2
                 color: Theme.accentText
-                border.color: Theme.accent
+                border.color: slider.pressed ? Theme.accentHover : Theme.accent
                 border.width: 3
 
                 Behavior on width {
                     NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing }
                 }
+                Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
             }
 
             Slider {
@@ -148,8 +198,8 @@ Item {
             property bool editing: false
 
             Layout.preferredWidth: readingSlot.editing
-                ? 68 : Math.max(48, readout.implicitWidth)
-            Layout.preferredHeight: 22
+                ? 72 : Math.max(56, readout.implicitWidth + 18)
+            Layout.preferredHeight: 24
             Layout.alignment: Qt.AlignVCenter
             enabled: !root.locked
 
@@ -173,18 +223,31 @@ Item {
                 editor.text = wanted.toFixed(root.decimals)
             }
 
-            Text {
-                id: readout
-
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
+            Rectangle {
+                anchors.fill: parent
                 visible: !readingSlot.editing
-                text: root.reading
-                font.family: Theme.fontMono
-                font.pixelSize: Theme.fontSizeSmall
-                color: readingMouse.containsMouse ? Theme.text : Theme.textMuted
+                radius: Theme.radiusPill
+                color: readingMouse.containsMouse
+                    ? Theme.accentWash : Theme.surfaceHoverIn(QsWindow.window)
+                border.color: readingMouse.containsMouse
+                    ? Qt.alpha(Theme.accent, 0.55) : Theme.borderIn(QsWindow.window)
+                border.width: 1
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                Text {
+                    id: readout
+
+                    anchors.centerIn: parent
+                    text: root.reading
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontSizeSmall
+                    font.weight: Font.Medium
+                    color: readingMouse.containsMouse ? Theme.text : Theme.textMuted
+
+                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                }
             }
 
             MouseArea {
@@ -205,7 +268,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 visible: readingSlot.editing
-                radius: Theme.radiusSmall - 2
+                radius: Theme.radiusPill
                 color: Theme.island
                 border.color: Theme.accent
                 border.width: 1

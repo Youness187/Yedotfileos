@@ -39,12 +39,40 @@ ColumnLayout {
     }
 
     Rectangle {
+        id: card
+
         Layout.fillWidth: true
         implicitHeight: list.implicitHeight
-        radius: Theme.radiusMedium
+        radius: Theme.radiusLarge
         color: root.bare ? "transparent" : Theme.surfaceIn(QsWindow.window)
         border.color: Theme.borderIn(QsWindow.window)
         border.width: root.bare ? 0 : Theme.borderWidth
+
+        // Subtle 2-stop vertical elevation wash inside the card surface.
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: card.border.width
+            visible: !root.bare
+            radius: Math.max(0, card.radius - card.border.width)
+
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.cardWashTop }
+                GradientStop { position: 1.0; color: Theme.cardWashBottom }
+            }
+        }
+
+        // Crisp 1px top specular highlight, inset to respect rounded corners.
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.topMargin: card.border.width
+            anchors.leftMargin: Math.max(10, card.radius * 0.75)
+            anchors.rightMargin: Math.max(10, card.radius * 0.75)
+            visible: !root.bare
+            height: 1
+            color: Theme.specularLine
+        }
 
         ColumnLayout {
             id: list
