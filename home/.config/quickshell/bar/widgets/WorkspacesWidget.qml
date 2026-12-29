@@ -132,7 +132,7 @@ Rectangle {
     // spare gap is subtracted here.
     implicitWidth: layout.implicitWidth - root.slotSpacing
         + (root.chromeless ? 0 : (root.written ? 12 : 20))
-    radius: Theme.isWindows11 ? Theme.radiusMedium
+    radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusMedium
         : (Theme.isMinimal ? Theme.radiusSmall : Theme.radiusPill)
 
     color: root.chromeless ? "transparent" : Theme.islandGround
@@ -223,9 +223,13 @@ Rectangle {
 
         Rectangle {
             anchors.fill: parent
-            radius: Theme.isWindows11 ? Theme.radiusSmall : height / 2
-            color: Theme.isWindows11 ? Theme.surfaceHoverIn(QsWindow.window)
-                : (Theme.isMaterial3 ? Theme.m3PrimaryContainer : Theme.accent)
+            radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusSmall : height / 2
+            color: Theme.isOled ? "#000000"
+                : (Theme.isT3Code ? Theme.accentWashStrong
+                    : (Theme.isWindows11 ? Theme.surfaceHoverIn(QsWindow.window)
+                        : (Theme.isMaterial3 ? Theme.m3PrimaryContainer : Theme.accent)))
+            border.color: (Theme.isT3Code || Theme.isOled) ? Theme.accent : "transparent"
+            border.width: (Theme.isT3Code || Theme.isOled) ? 1 : 0
 
             gradient: Theme.useSpecularChrome && !Theme.isWindows11 ? activePillGradient : null
 
@@ -429,8 +433,9 @@ Rectangle {
                         font.weight: Font.DemiBold
                         font.features: { "tnum": 1 }
                         color: slot.focused
-                            ? (Theme.isWindows11 ? Theme.text
-                                : (Theme.isMaterial3 ? Theme.m3OnPrimaryContainer : Theme.accentText))
+                            ? (Theme.isOled ? Theme.accent
+                                : (Theme.isT3Code || Theme.isWindows11 ? Theme.text
+                                    : (Theme.isMaterial3 ? Theme.m3OnPrimaryContainer : Theme.accentText)))
                             : slot.hovered && !root.overWallpaper ? Theme.accent
                             : slot.occupied ? Theme.text : root.dim
 

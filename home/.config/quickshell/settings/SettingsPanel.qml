@@ -52,7 +52,7 @@ Item {
         { id: "home", category: "studio", icon: "󰋜", label: Tr.t("Studio"),
           blurb: Tr.t("Live wallpaper studio, one-click vibe presets and quick links."),
           tabs: [],
-          keywords: "home studio dashboard vibe mood presets spatial aurora frosted obsidian preview inspector wallpaper theme system design system material 3 expressive macos sequoia windows 11 fluent minimal",
+          keywords: "home studio dashboard vibe mood presets spatial aurora frosted obsidian preview inspector wallpaper theme system design system material 3 expressive t3 code t3code lucide codicon oled amoled true black macos sequoia windows 11 fluent minimal",
           page: homePage },
 
         { id: "bar", category: "shell", icon: "󰧨", label: Tr.t("Bar"),
@@ -120,12 +120,12 @@ Item {
                  { id: "motion", label: Tr.t("Motion") }],
           tabKeywords: ({
               wallpaper: "theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override wallpaper rescan scan favourite favourites favorite auto rotate transition fade wipe wave circle random applications kitty btop cava yazi nvim imv gtk qt nautilus",
-              style: "theme system design system material 3 expressive macos sequoia windows 11 fluent minimal shell mood spatial aurora frosted obsidian studio vibe presets border borders width hairline crisp subtle luminous accent corner roundness radius sharp soft default density compact comfortable spacious spacing padding tracking letter spacing typography preview",
+              style: "theme system design system material 3 expressive t3 code t3code lucide codicon oled amoled true black macos sequoia windows 11 fluent minimal shell mood spatial aurora frosted obsidian studio vibe presets border borders width hairline crisp subtle luminous accent corner roundness radius sharp soft default density compact comfortable spacious spacing padding tracking letter spacing typography preview",
               terminal: "terminal kitty ground glass classic liquid greeting fastfetch fa scene lava lamp critters koi invaders",
               type: "font family sans mono nerd icons typeface scale text size",
               motion: "animation speed pace scale duration curve easing smooth snappy springy linear flat motion performance"
           }),
-          keywords: "appearance theme system design system material 3 expressive macos sequoia windows 11 fluent minimal mood shell spatial aurora frosted obsidian studio vibe presets theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override border borders width hairline crisp subtle luminous roundness radius sharp soft default density compact comfortable spacious spacing tracking letter spacing wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion performance",
+          keywords: "appearance theme system design system material 3 expressive t3 code t3code lucide codicon oled amoled true black macos sequoia windows 11 fluent minimal mood shell spatial aurora frosted obsidian studio vibe presets theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override border borders width hairline crisp subtle luminous roundness radius sharp soft default density compact comfortable spacious spacing tracking letter spacing wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion performance",
           page: appearancePage },
 
         { id: "icons", category: "desk", icon: "󰀻", label: Tr.t("Icons"),
@@ -135,10 +135,10 @@ Item {
                  { id: "apps", label: Tr.t("App Icons") }],
           tabKeywords: ({
               pack: "icon pack theme papirus breeze adwaita scale size refresh",
-              glyphs: "glyph glyphs style nerd minimal geometric classic custom override slot palette reset",
+              glyphs: "glyph glyphs style nerd t3 code t3code lucide codicon minimal geometric classic custom override slot palette reset",
               apps: "app apps application icon override custom svg png browse file"
           }),
-          keywords: "icons icon pack theme papirus breeze adwaita glyph glyphs style nerd minimal geometric classic custom override app apps scale size",
+          keywords: "icons icon pack theme papirus breeze adwaita glyph glyphs style nerd t3 code t3code lucide codicon minimal geometric classic custom override app apps scale size",
           page: iconsPage },
 
         { id: "windows", category: "desk", icon: "󰖯", label: Tr.t("Windows"),
@@ -458,14 +458,15 @@ Item {
             Layout.fillWidth: false
             Layout.fillHeight: true
             radius: Theme.radiusLarge
-            color: Theme.islandSurface
-            border.color: Theme.islandBorder
+            color: Theme.isOled ? "#000000" : Theme.islandSurface
+            border.color: Theme.isOled ? "#222228" : Theme.islandBorder
             border.width: Theme.borderWidth
 
             // Subtle 2-stop vertical gradient wash across the sidebar surface.
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: sidebarPanel.border.width
+                visible: Theme.useSpecularChrome
                 radius: Math.max(0, sidebarPanel.radius - sidebarPanel.border.width)
 
                 gradient: Gradient {
@@ -482,6 +483,7 @@ Item {
                 anchors.rightMargin: sidebarPanel.border.width
                 anchors.topMargin: Math.max(12, sidebarPanel.radius * 0.75)
                 anchors.bottomMargin: Math.max(12, sidebarPanel.radius * 0.75)
+                visible: Theme.useSpecularChrome
                 width: 1
                 color: Theme.specularLine
             }
@@ -490,6 +492,42 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 8
                 spacing: 8
+
+                // T3 Code workspace pill shown in T3 Code design system.
+                Rectangle {
+                    Layout.leftMargin: 4
+                    Layout.topMargin: 2
+                    visible: Theme.isT3Code
+                    implicitWidth: t3HeaderRow.implicitWidth + 14
+                    implicitHeight: 20
+                    radius: Theme.radiusSmall
+                    color: Theme.surfaceElevated
+                    border.color: Theme.islandBorder
+                    border.width: 1
+
+                    Row {
+                        id: t3HeaderRow
+                        anchors.centerIn: parent
+                        spacing: 5
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: ""
+                            font.family: Theme.fontMono
+                            font.pixelSize: 11
+                            color: Theme.accent
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "T3"
+                            font.family: Theme.fontMono
+                            font.pixelSize: 9
+                            font.weight: Font.Bold
+                            color: Theme.text
+                        }
+                    }
+                }
 
                 // macOS traffic-light dots shown when using macOS design system.
                 Row {
@@ -715,16 +753,19 @@ Item {
                         Rectangle {
                             visible: !entry.modelData.heading
                             anchors.fill: parent
-                            radius: Theme.isMaterial3 ? Theme.radiusPill
-                                : (Theme.isWindows11 ? Theme.radiusSmall : Theme.radiusSmall)
+                            radius: Theme.isMaterial3 ? Theme.radiusPill : Theme.radiusSmall
                             color: entry.active
-                                ? (Theme.isMaterial3 ? Theme.m3SecondaryContainer : Theme.islandSurfaceHover)
+                                ? (Theme.isOled ? "#000000"
+                                    : (Theme.isT3Code ? Theme.surfaceElevated
+                                        : (Theme.isMaterial3 ? Theme.m3SecondaryContainer : Theme.islandSurfaceHover)))
                                 : (entryMouse.containsMouse ? Theme.island : Qt.alpha(Theme.island, 0))
                             border.color: entry.active
-                                ? (Theme.isMaterial3 || Theme.isWindows11
-                                    ? "transparent" : Qt.alpha(Theme.accent, 0.5))
+                                ? (Theme.isOled ? Theme.accent
+                                    : (Theme.isT3Code ? Theme.islandBorder
+                                        : (Theme.isMaterial3 || Theme.isWindows11
+                                            ? "transparent" : Qt.alpha(Theme.accent, 0.5))))
                                 : "transparent"
-                            border.width: Theme.isMaterial3 || Theme.isWindows11 ? 0 : Theme.borderWidth
+                            border.width: Theme.isMaterial3 || Theme.isWindows11 ? 0 : (Theme.isOled || Theme.isT3Code ? 1 : Theme.borderWidth)
 
                             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                             Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -736,7 +777,7 @@ Item {
                                 width: 3
                                 height: Theme.isWindows11 ? 16 : parent.height - 12
                                 radius: 2
-                                visible: entry.active && !Theme.isMaterial3
+                                visible: entry.active && !Theme.isMaterial3 && !Theme.isT3Code && !Theme.isOled
                                 color: Theme.accent
                             }
 
@@ -789,7 +830,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
-                    radius: Theme.isWindows11 ? Theme.radiusSmall : Theme.radiusPill
+                    radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusSmall : Theme.radiusPill
                     color: sysPillMouse.containsMouse ? Theme.accentWash : Theme.island
                     border.color: sysPillMouse.containsMouse
                         ? Qt.alpha(Theme.accent, 0.55) : Theme.islandBorder
@@ -842,7 +883,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
-                    radius: Theme.radiusPill
+                    radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusSmall : Theme.radiusPill
                     opacity: SettingsService.gameMode ? 0.55 : 1
                     color: moodPillMouse.containsMouse && !SettingsService.gameMode
                         ? Theme.accentWash : Theme.island
@@ -997,13 +1038,14 @@ Item {
                         visible: root.section !== "home"
                         implicitHeight: heroInner.implicitHeight + 28
                         radius: Theme.radiusLarge
-                        color: Theme.islandSurface
-                        border.color: Theme.islandBorder
+                        color: Theme.isOled ? "#000000" : Theme.islandSurface
+                        border.color: Theme.isOled ? "#222228" : Theme.islandBorder
                         border.width: Theme.borderWidth
 
                         Rectangle {
                             anchors.fill: parent
                             anchors.margins: heroBanner.border.width
+                            visible: Theme.useSpecularChrome
                             radius: Math.max(0, heroBanner.radius - heroBanner.border.width)
 
                             gradient: Gradient {
@@ -1021,6 +1063,7 @@ Item {
                             anchors.topMargin: heroBanner.border.width
                             anchors.leftMargin: Math.max(12, heroBanner.radius * 0.75)
                             anchors.rightMargin: Math.max(12, heroBanner.radius * 0.75)
+                            visible: Theme.useSpecularChrome
                             height: 1
                             color: Theme.specularLine
                         }

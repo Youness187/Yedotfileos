@@ -31,7 +31,7 @@ Rectangle {
 
     implicitHeight: Theme.isMaterial3 ? 32 : 28
     implicitWidth: layout.implicitWidth + root.horizontalPadding * 2
-    radius: Theme.isWindows11 || Theme.isMinimal ? Theme.radiusSmall : Theme.radiusPill
+    radius: (Theme.isWindows11 || Theme.isMinimal || Theme.isT3Code) ? Theme.radiusSmall : Theme.radiusPill
     opacity: root.enabled ? 1 : 0.4
 
     color: root.filled

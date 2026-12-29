@@ -63,7 +63,7 @@ Singleton {
             "session.lock": "󰌾", "session.suspend": "󰤄", "session.logout": "󰗽",
             "session.reboot": "󰜉", "session.shutdown": "󰐥",
 
-            "nav.bar": "󰧨", "nav.island": "󰌢", "nav.controls": "󰕰",
+            "nav.home": "󰋜", "nav.bar": "󰧨", "nav.island": "󰌢", "nav.controls": "󰕰",
             "nav.launcher": "󰍉", "nav.dock": "󱂩", "nav.widgets": "󰕮",
             "nav.modules": "󰆧", "nav.appearance": "󰏘", "nav.icons": "󰀻",
             "nav.windows": "󰖯", "nav.scratchpads": "󰖲", "nav.monitors": "󰍹",
@@ -90,7 +90,7 @@ Singleton {
             "session.lock": "󰍁", "session.suspend": "󰒲", "session.logout": "󰍃",
             "session.reboot": "󰑐", "session.shutdown": "󰐦",
 
-            "nav.bar": "󰧪", "nav.island": "󰌢", "nav.controls": "󰨚",
+            "nav.home": "󰋜", "nav.bar": "󰧪", "nav.island": "󰌢", "nav.controls": "󰨚",
             "nav.launcher": "󰍉", "nav.dock": "󰘔", "nav.widgets": "󰕰",
             "nav.modules": "󰆦", "nav.appearance": "󰉼", "nav.icons": "󰀻",
             "nav.windows": "󰖲", "nav.scratchpads": "󰕮", "nav.monitors": "󰍺",
@@ -117,7 +117,7 @@ Singleton {
             "session.lock": "⬣", "session.suspend": "☾", "session.logout": "↗",
             "session.reboot": "↻", "session.shutdown": "⏻",
 
-            "nav.bar": "▬", "nav.island": "▭", "nav.controls": "⊞",
+            "nav.home": "⌂", "nav.bar": "▬", "nav.island": "▭", "nav.controls": "⊞",
             "nav.launcher": "⌕", "nav.dock": "▁", "nav.widgets": "▦",
             "nav.modules": "⬡", "nav.appearance": "◐", "nav.icons": "◈",
             "nav.windows": "◰", "nav.scratchpads": "◫", "nav.monitors": "▭",
@@ -144,12 +144,39 @@ Singleton {
             "session.lock": "󰌾", "session.suspend": "󰤄", "session.logout": "󰗽",
             "session.reboot": "󰜉", "session.shutdown": "󰐥",
 
-            "nav.bar": "󰧨", "nav.island": "󰌢", "nav.controls": "󰕰",
+            "nav.home": "󰋜", "nav.bar": "󰧨", "nav.island": "󰌢", "nav.controls": "󰕰",
             "nav.launcher": "󰣆", "nav.dock": "󱂩", "nav.widgets": "󰕮",
             "nav.modules": "󰆧", "nav.appearance": "󰸉", "nav.icons": "󰣆",
             "nav.windows": "󰖯", "nav.scratchpads": "󰖲", "nav.monitors": "󰍹",
             "nav.input": "󰍽", "nav.keys": "󰌌", "nav.session": "󰌾",
             "nav.system": "󰘚"
+        },
+        t3code: {
+            "mode.apps": "", "mode.calculate": "", "mode.clipboard": "",
+            "mode.pass": "", "mode.files": "", "mode.windows": "",
+            "mode.timer": "", "mode.emoji": "", "mode.desk": "",
+
+            "mod.network": "", "mod.bluetooth": "󰂰", "mod.volume": "",
+            "mod.brightness": "󰃟", "mod.battery": "󰂂", "mod.notifications": "",
+            "mod.media": "", "mod.timer": "", "mod.weather": "",
+            "mod.stats": "", "mod.calendar": "", "mod.keyboard": "󰌓",
+            "mod.netspeed": "", "mod.screentime": "", "mod.devices": "",
+
+            "door.controls": "", "door.settings": "", "door.launcher": "",
+            "door.overview": "", "door.appearance": "", "door.stats": "",
+            "door.notes": "", "door.board": "", "door.keys": "",
+            "door.packages": "", "door.servers": "", "door.screentime": "",
+            "door.session": "󰐦", "door.capture": "",
+
+            "session.lock": "", "session.suspend": "󰒲", "session.logout": "",
+            "session.reboot": "", "session.shutdown": "󰐦",
+
+            "nav.home": "", "nav.bar": "", "nav.island": "", "nav.controls": "",
+            "nav.launcher": "", "nav.dock": "", "nav.widgets": "",
+            "nav.modules": "", "nav.appearance": "", "nav.icons": "",
+            "nav.windows": "", "nav.scratchpads": "", "nav.monitors": "",
+            "nav.input": "󰍾", "nav.keys": "", "nav.session": "",
+            "nav.system": ""
         }
     })
 
@@ -213,7 +240,10 @@ Singleton {
         "󰏗", "󰏖", "󰒋", "󰹑", "󰄀", "󰌾", "󰍁", "󰤄",
         "󰒲", "󰗽", "󰍃", "󰜉", "󰑐", "󰐥", "󰐦", "󰧨",
         "󰌢", "󱂩", "󰆧", "󰍹", "󰍺", "󰍽", "◈", "◆",
-        "◎", "◉", "◷", "▦", "⊞", "⬡", "⚙", "⏻"
+        "◎", "◉", "◷", "▦", "⊞", "⬡", "⚙", "⏻",
+        "", "", "", "", "", "", "", "",
+        "", "", "", "", "", "", "", "",
+        "", "", "", ""
     ]
 
     function packPreview(packId: string): var {

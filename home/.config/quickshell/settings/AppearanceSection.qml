@@ -538,11 +538,17 @@ SettingsSection {
             }
 
             SettingBlock {
-                GridLayout {
+                Flow {
+                    id: sysFlow
+
                     Layout.fillWidth: true
-                    columns: 5
-                    columnSpacing: 8
-                    rowSpacing: 8
+                    spacing: 8
+
+                    readonly property int columns: sysFlow.width >= 720 ? 4 : 3
+                    readonly property int tileWidth: Math.max(
+                        120,
+                        Math.floor((sysFlow.width - (sysFlow.columns - 1) * sysFlow.spacing)
+                            / sysFlow.columns))
 
                     Repeater {
                         model: SettingsService.designSystems
@@ -557,7 +563,7 @@ SettingsSection {
                             readonly property color palAccent: pal?.colors?.accent ?? Theme.accent
                             readonly property color palBg: pal?.colors?.background ?? Theme.island
 
-                            Layout.fillWidth: true
+                            width: sysFlow.tileWidth
                             implicitHeight: sysCardCol.implicitHeight + 18
                             radius: Theme.radiusMedium
                             color: sysCard.active

@@ -41,8 +41,11 @@ Rectangle {
     opacity: root.enabled ? 1 : 0.45
 
     Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
-    color: Theme.isMaterial3 ? Theme.m3SurfaceContainerHigh : Theme.surfaceHoverIn(QsWindow.window)
-    border.color: Theme.isMaterial3 ? Theme.m3OutlineVariant : Theme.borderIn(QsWindow.window)
+    color: Theme.isOled ? "#000000"
+        : (Theme.isMaterial3 ? Theme.m3SurfaceContainerHigh
+            : (Theme.isT3Code ? Theme.islandSurface : Theme.surfaceHoverIn(QsWindow.window)))
+    border.color: Theme.isMaterial3 ? Theme.m3OutlineVariant
+        : (Theme.isOled ? "#222228" : Theme.borderIn(QsWindow.window))
     border.width: Theme.borderWidth
 
     RowLayout {
@@ -70,8 +73,13 @@ Rectangle {
                     : Math.max(64, content.implicitWidth + 20)
                 radius: Theme.isMaterial3 ? Theme.radiusPill : Math.max(2, Theme.radiusSmall - 2)
                 color: segment.active
-                    ? (Theme.isMaterial3 ? Theme.m3PrimaryContainer : Theme.accent)
+                    ? (Theme.isOled ? "#000000"
+                        : (Theme.isMaterial3 ? Theme.m3PrimaryContainer
+                            : (Theme.isT3Code ? Theme.surfaceElevated : Theme.accent)))
                     : (segmentMouse.containsMouse ? Theme.borderIn(QsWindow.window) : Qt.alpha(Theme.borderIn(QsWindow.window), 0))
+                border.color: segment.active && (Theme.isT3Code || Theme.isOled)
+                    ? (Theme.isOled ? Theme.accent : Theme.islandBorder) : "transparent"
+                border.width: segment.active && (Theme.isT3Code || Theme.isOled) ? 1 : 0
 
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
 
@@ -79,7 +87,9 @@ Rectangle {
                     id: content
 
                     readonly property color ink: segment.active
-                        ? (Theme.isMaterial3 ? Theme.m3OnPrimaryContainer : Theme.accentText)
+                        ? (Theme.isOled ? Theme.accent
+                            : (Theme.isT3Code ? Theme.text
+                                : (Theme.isMaterial3 ? Theme.m3OnPrimaryContainer : Theme.accentText)))
                         : (segment.glyph && segmentMouse.containsMouse ? Theme.text
                                                                         : Theme.textMuted)
 

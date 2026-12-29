@@ -43,12 +43,13 @@ Item {
         id: track
 
         anchors.fill: parent
-        radius: Theme.isWindows11 ? Theme.radiusMedium : height / 2
-        color: Theme.isMaterial3
-            ? Theme.m3PrimaryContainer : Theme.surfaceIn(QsWindow.window)
-        border.color: slider.hovered || slider.pressed || iconArea.containsMouse
-            ? (Theme.useSpecularChrome ? Theme.specularLine : Theme.borderIn(QsWindow.window))
-            : Theme.borderIn(QsWindow.window)
+        radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusMedium : height / 2
+        color: Theme.isOled ? "#000000"
+            : (Theme.isMaterial3 ? Theme.m3PrimaryContainer : Theme.surfaceIn(QsWindow.window))
+        border.color: Theme.isOled ? "#222228"
+            : (slider.hovered || slider.pressed || iconArea.containsMouse
+                ? (Theme.useSpecularChrome ? Theme.specularLine : Theme.borderIn(QsWindow.window))
+                : Theme.borderIn(QsWindow.window))
         border.width: Theme.isMaterial3 ? 0 : 1
         opacity: root.available ? 1 : 0.45
 
@@ -199,13 +200,15 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: Math.max(40, reading.implicitWidth + 14)
                 implicitHeight: 22
-                radius: Theme.isWindows11 ? Theme.radiusSmall : height / 2
-                color: root.dimmed
-                    ? (Theme.isMaterial3 ? Theme.m3SurfaceContainer : Qt.rgba(1, 1, 1, 0.05))
-                    : (Theme.isMaterial3 ? Theme.m3SurfaceContainerHigh : Qt.rgba(0, 0, 0, 0.24))
-                border.color: (root.dimmed || Theme.isMaterial3)
-                    ? "transparent"
-                    : Qt.rgba(1, 1, 1, 0.14)
+                radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusSmall : height / 2
+                color: Theme.isOled ? "#000000"
+                    : (root.dimmed
+                        ? (Theme.isMaterial3 ? Theme.m3SurfaceContainer : Qt.rgba(1, 1, 1, 0.05))
+                        : (Theme.isMaterial3 ? Theme.m3SurfaceContainerHigh : Qt.rgba(0, 0, 0, 0.24)))
+                border.color: Theme.isOled ? "#26262e"
+                    : ((root.dimmed || Theme.isMaterial3)
+                        ? "transparent"
+                        : Qt.rgba(1, 1, 1, 0.14))
                 border.width: 1
 
                 Text {

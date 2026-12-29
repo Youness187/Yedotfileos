@@ -39,6 +39,8 @@ Rectangle {
     signal expanded()
 
     readonly property bool m3: Theme.isMaterial3
+    readonly property bool t3: Theme.isT3Code
+    readonly property bool oled: Theme.isOled
     readonly property bool win11: Theme.isWindows11
     readonly property bool mac: Theme.isMacOS
     readonly property bool solidFillActive: (root.m3 || root.win11) && root.active
@@ -47,12 +49,17 @@ Rectangle {
         ? (root.active ? Math.min(root.height / 2, Theme.radiusPill) : Theme.tileInactiveRadius)
         : (root.mac ? 16 : Theme.radiusMedium)
     opacity: root.available ? 1 : 0.45
-    scale: !root.available || root.win11 ? 1.0
+    scale: !root.available || root.win11 || root.t3 || root.oled ? 1.0
         : (root.pressed ? 0.97 : (root.hovered ? 1.015 : 1.0))
 
     color: {
         if (root.solidFillActive)
             return root.hovered ? Theme.accentHover : Theme.accent
+        if (root.oled)
+            return root.active ? Qt.alpha(Theme.accent, 0.08) : "#000000"
+        if (root.t3)
+            return root.active ? Theme.accentWash
+                : (root.hovered ? Theme.islandSurfaceHover : Theme.islandSurface)
         if (root.m3)
             return root.hovered ? Theme.m3SurfaceContainerHighest : Theme.m3SurfaceContainerHigh
         return root.hovered ? Theme.surfaceHoverIn(QsWindow.window) : Theme.surfaceIn(QsWindow.window)
@@ -60,6 +67,10 @@ Rectangle {
     border.color: {
         if (root.solidFillActive)
             return Theme.accent
+        if (root.oled)
+            return root.active ? Theme.accent : (root.hovered ? "#3a3a44" : "#222228")
+        if (root.t3)
+            return root.active ? Theme.accent : Theme.islandBorder
         if (root.m3)
             return Theme.m3OutlineVariant
         if (root.active)
@@ -68,7 +79,8 @@ Rectangle {
             ? Qt.tint(Theme.borderIn(QsWindow.window), Qt.rgba(1, 1, 1, 0.10))
             : Theme.borderIn(QsWindow.window)
     }
-    border.width: root.solidFillActive ? 1 : (root.active ? Math.max(1, Theme.borderWidth) : Theme.borderWidth)
+    border.width: root.oled && root.active ? 1.5
+        : (root.solidFillActive ? 1 : (root.active ? Math.max(1, Theme.borderWidth) : Theme.borderWidth))
 
     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -151,7 +163,7 @@ Rectangle {
 
             Rectangle {
                 anchors.fill: parent
-                radius: width / 2
+                radius: root.t3 ? 6 : width / 2
                 color: root.solidFillActive
                     ? Qt.alpha(Theme.accentText, 0.16)
                     : (root.active ? Theme.accent

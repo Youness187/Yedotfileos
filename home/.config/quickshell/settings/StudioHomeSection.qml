@@ -433,7 +433,7 @@ SettingsSection {
 
     SettingGroup {
         title: Tr.t("Theme systems")
-        note: Tr.t("Complete OS design languages — Material 3 Expressive, macOS Sequoia, Windows 11 Fluent, Spatial OS and Minimal Mono.")
+        note: Tr.t("Complete OS design languages — Material 3 Expressive, T3 Code, True OLED, macOS Sequoia, Windows 11 Fluent, Spatial OS and Minimal Mono.")
 
         SettingRow {
             label: Tr.t("Include bar & dock layout")
@@ -476,8 +476,10 @@ SettingsSection {
                         readonly property color sysSurface: systemCard.palColors?.surface ?? Theme.islandSurface
                         readonly property color sysText: systemCard.palColors?.text ?? Theme.text
                         readonly property int sysRadius: systemCard.modelData.id === "material3" ? 16
-                            : (systemCard.modelData.id === "windows11" ? 5
-                                : (systemCard.modelData.id === "minimal" ? 3 : 10))
+                            : (systemCard.modelData.id === "t3code" ? 6
+                                : (systemCard.modelData.id === "oled" ? 10
+                                    : (systemCard.modelData.id === "windows11" ? 5
+                                        : (systemCard.modelData.id === "minimal" ? 3 : 10))))
 
                         width: systemFlow.tileWidth
                         implicitHeight: systemCol.implicitHeight + 22
@@ -518,9 +520,23 @@ SettingsSection {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 82
                                 radius: systemCard.sysRadius
-                                color: systemCard.sysBg
-                                border.color: Qt.alpha(systemCard.sysAccent, systemCard.featured ? 0.55 : 0.25)
+                                color: systemCard.modelData.id === "oled" ? "#000000" : systemCard.sysBg
+                                border.color: systemCard.modelData.id === "oled" ? "#26262e"
+                                    : (systemCard.modelData.id === "t3code" ? "#27272a"
+                                        : Qt.alpha(systemCard.sysAccent, systemCard.featured ? 0.55 : 0.25))
                                 border.width: 1
+
+                                // Mini T3 Code icon badge at top-left.
+                                Text {
+                                    anchors.top: parent.top
+                                    anchors.left: parent.left
+                                    anchors.margins: 6
+                                    visible: systemCard.modelData.id === "t3code"
+                                    text: ""
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 10
+                                    color: systemCard.sysAccent
+                                }
 
                                 // Mini bar silhouette.
                                 Rectangle {

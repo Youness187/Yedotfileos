@@ -121,13 +121,15 @@ Item {
         Rectangle {
             anchors.fill: parent
             anchors.margins: -3
-            radius: Theme.isWindows11 ? 6 : Theme.radiusMedium
-            color: Theme.isMaterial3
-                ? (root.active ? Theme.m3SecondaryContainer : Theme.m3SurfaceContainerHigh)
-                : (root.active ? Theme.accentWash : Theme.veilHoverOf(Theme.dockStyle))
-            border.color: Theme.isWindows11 ? (root.active ? Theme.m3OutlineVariant : "transparent")
-                : (root.active ? Qt.alpha(Theme.accent, 0.30)
-                    : (Theme.useSpecularChrome ? Theme.specularLine : "transparent"))
+            radius: (Theme.isWindows11 || Theme.isT3Code || Theme.isOled) ? 6 : Theme.radiusMedium
+            color: Theme.isOled ? "#000000"
+                : (Theme.isMaterial3
+                    ? (root.active ? Theme.m3SecondaryContainer : Theme.m3SurfaceContainerHigh)
+                    : (root.active ? Theme.accentWash : Theme.veilHoverOf(Theme.dockStyle)))
+            border.color: Theme.isOled ? (root.active ? Theme.accent : "#26262e")
+                : (Theme.isWindows11 || Theme.isT3Code ? (root.active ? Theme.m3OutlineVariant : "transparent")
+                    : (root.active ? Qt.alpha(Theme.accent, 0.30)
+                        : (Theme.useSpecularChrome ? Theme.specularLine : "transparent")))
             border.width: 1
             opacity: (root.hovered || root.held || root.active) && !SettingsService.dockMagnify ? 1 : 0
             visible: opacity > 0
@@ -175,11 +177,13 @@ Item {
 
         readonly property int shown: Math.min(3, root.modelData.windows.length)
         readonly property int pillLength: Theme.isMacOS ? 4
-            : (Theme.isWindows11 ? (root.active ? 16 : 6)
-                : (Theme.isMaterial3 ? (root.active ? 14 : 6)
-                    : (root.active ? Math.max(12, Math.round(Theme.dockIcon * 0.28)) : 6)))
+            : (Theme.isT3Code || Theme.isOled ? (root.active ? 10 : 4)
+                : (Theme.isWindows11 ? (root.active ? 16 : 6)
+                    : (Theme.isMaterial3 ? (root.active ? 14 : 6)
+                        : (root.active ? Math.max(12, Math.round(Theme.dockIcon * 0.28)) : 6))))
         readonly property int pillThickness: Theme.isMacOS ? 4
-            : (Theme.isMaterial3 ? 4 : 3)
+            : (Theme.isT3Code || Theme.isOled ? 2
+                : (Theme.isMaterial3 ? 4 : 3))
 
         rows: root.vertical ? dots.shown : 1
         columns: root.vertical ? 1 : dots.shown
@@ -216,7 +220,8 @@ Item {
                 readonly property bool away: root.modelData.windows[index]?.minimized ?? false
                 readonly property bool primary: root.active && pillSlot.index === 0
                 readonly property int segLen: Theme.isMacOS ? 4
-                    : (pillSlot.primary ? dots.pillLength : (Theme.isWindows11 ? 6 : 5))
+                    : (pillSlot.primary ? dots.pillLength
+                        : (Theme.isT3Code || Theme.isOled ? 4 : (Theme.isWindows11 ? 6 : 5)))
 
                 width: root.vertical ? dots.pillThickness : pillSlot.segLen
                 height: root.vertical ? pillSlot.segLen : dots.pillThickness

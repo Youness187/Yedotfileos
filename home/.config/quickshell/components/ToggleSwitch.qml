@@ -25,12 +25,18 @@ Rectangle {
 
     readonly property bool glassy: Theme.styleIn(QsWindow.window) !== "classic"
     readonly property bool m3: Theme.isMaterial3
+    readonly property bool t3: Theme.isT3Code
+    readonly property bool oled: Theme.isOled
     readonly property bool win11: Theme.isWindows11
     readonly property bool mac: Theme.isMacOS
 
     readonly property int thumbW: {
         if (root.m3)
             return root.checked ? 24 : (mouse.pressed || mouse.containsMouse ? 20 : 16)
+        if (root.t3)
+            return 16
+        if (root.oled)
+            return 16
         if (root.win11)
             return mouse.pressed ? 15 : 12
         if (root.mac)
@@ -40,6 +46,8 @@ Rectangle {
     readonly property int thumbH: {
         if (root.m3)
             return root.thumbW
+        if (root.t3 || root.oled)
+            return 16
         if (root.win11)
             return 12
         if (root.mac)
@@ -47,13 +55,13 @@ Rectangle {
         return root.height - 6
     }
     readonly property real pad: root.m3 ? (root.height - root.thumbH) / 2
-        : (root.win11 ? 4 : (root.mac ? 2 : 3))
+        : (root.win11 ? 4 : (root.t3 || root.mac ? 2 : 3))
     readonly property real thumbX: root.checked
         ? root.width - root.thumbW - root.pad
         : (root.m3 && !root.checked ? Math.max(4, (30 - root.thumbW) / 2) : root.pad)
 
-    implicitWidth: root.m3 ? 52 : (root.win11 ? 44 : (root.mac ? 42 : 44))
-    implicitHeight: root.m3 ? 30 : (root.win11 ? 20 : (root.mac ? 24 : 24))
+    implicitWidth: root.m3 ? 52 : (root.t3 ? 38 : (root.oled ? 44 : (root.win11 ? 44 : (root.mac ? 42 : 44))))
+    implicitHeight: root.m3 ? 30 : (root.t3 ? 20 : (root.oled ? 22 : (root.win11 ? 20 : (root.mac ? 24 : 24))))
     radius: height / 2
     opacity: root.enabled ? 1 : 0.45
 
@@ -62,6 +70,10 @@ Rectangle {
     color: {
         if (root.m3)
             return root.checked ? Theme.accent : Theme.m3SurfaceContainerHighest
+        if (root.t3)
+            return root.checked ? Theme.accent : Theme.islandBorder
+        if (root.oled)
+            return root.checked ? Theme.accent : "#000000"
         if (root.win11)
             return root.checked ? Theme.accent : (mouse.containsMouse ? Theme.surfaceHoverIn(QsWindow.window) : "transparent")
         if (root.mac)
@@ -71,6 +83,10 @@ Rectangle {
     border.color: {
         if (root.m3)
             return root.checked ? Theme.accent : Theme.m3Outline
+        if (root.t3)
+            return root.checked ? Theme.accent : Theme.islandBorder
+        if (root.oled)
+            return root.checked ? Theme.accent : "#32323a"
         if (root.win11)
             return root.checked ? Theme.accent : Theme.m3Outline
         if (root.mac)
@@ -109,7 +125,7 @@ Rectangle {
         anchors.leftMargin: parent.radius
         anchors.rightMargin: parent.radius
         height: 1
-        visible: Theme.useSpecularChrome && !root.win11 && !root.mac
+        visible: Theme.useSpecularChrome && !root.win11 && !root.mac && !root.t3 && !root.oled
         color: root.checked ? Qt.rgba(1, 1, 1, 0.28) : Theme.specularLine
 
         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
@@ -134,14 +150,14 @@ Rectangle {
         Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
     }
 
-    // Subtle elevation shadow beneath the raised thumb (non-Fluent).
+    // Subtle elevation shadow beneath the raised thumb (non-Fluent, non-T3, non-OLED).
     Rectangle {
         x: root.thumbX
         y: (root.height - root.thumbH) / 2 + 1
         width: root.thumbW
         height: root.thumbH
         radius: root.thumbH / 2
-        visible: !root.win11 && !root.m3
+        visible: !root.win11 && !root.m3 && !root.t3 && !root.oled
         color: Qt.rgba(0, 0, 0, root.mac ? 0.28 : 0.34)
 
         Behavior on x {
@@ -164,16 +180,20 @@ Rectangle {
         color: {
             if (root.m3)
                 return root.checked ? Theme.accentText : Theme.m3Outline
+            if (root.t3)
+                return root.checked ? Theme.accentText : "#f4f4f5"
+            if (root.oled)
+                return root.checked ? "#000000" : "#ffffff"
             if (root.mac)
                 return "#ffffff"
             if (root.win11)
                 return root.checked ? Theme.accentText : Theme.m3Outline
             return root.checked ? Theme.accentText : Theme.text
         }
-        border.color: (root.m3 || root.win11 || root.mac)
+        border.color: (root.m3 || root.t3 || root.oled || root.win11 || root.mac)
             ? "transparent"
             : (root.checked ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.22))
-        border.width: (root.m3 || root.win11 || root.mac) ? 0 : 1
+        border.width: (root.m3 || root.t3 || root.oled || root.win11 || root.mac) ? 0 : 1
 
         Behavior on x {
             NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing }
@@ -200,7 +220,7 @@ Rectangle {
         // Spatial / Minimal delicate inner dot indicator.
         Rectangle {
             anchors.centerIn: parent
-            visible: !root.m3 && !root.win11 && !root.mac
+            visible: !root.m3 && !root.t3 && !root.oled && !root.win11 && !root.mac
             width: 4
             height: 4
             radius: 2

@@ -25,8 +25,8 @@ ClippingRectangle {
 
     readonly property var moodOrder: ["spatial", "aurora", "frosted", "obsidian"]
     readonly property var quickPalettes: [
-        "adaptive", "m3_expressive_violet", "macos_sequoia", "fluent_dark",
-        "eclipse", "tokyo_night", "nord"
+        "adaptive", "m3_expressive_violet", "t3_code", "oled_pure",
+        "macos_sequoia", "fluent_dark", "eclipse"
     ]
     readonly property var activeSystem:
         ThemeService.designSystemOf(SettingsService.designSystem)

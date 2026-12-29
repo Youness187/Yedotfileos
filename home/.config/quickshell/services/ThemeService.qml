@@ -329,6 +329,8 @@ QtObject {
         SettingsService.set("uiRadius", entry.uiRadius)
         SettingsService.set("uiDensity", entry.uiDensity)
         SettingsService.set("customAccent", "")
+        if (entry.glyphPack)
+            SettingsService.set("glyphPack", entry.glyphPack)
         SettingsService.set("motionScale", entry.motionScale)
         SettingsService.set("motionCurve", entry.motionCurve)
         SettingsService.set("animationPreset", entry.animationPreset)
@@ -346,6 +348,13 @@ QtObject {
             SettingsService.set("dockMargin", entry.dockMargin)
             SettingsService.set("dockIconSize", entry.dockIconSize)
             SettingsService.set("dockGround", entry.dockGround)
+            if (entry.id === "oled") {
+                SettingsService.set("barOpacity", 100)
+                SettingsService.set("dockOpacity", 100)
+                SettingsService.set("barShadow", false)
+                SettingsService.set("dockShadow", false)
+                SettingsService.set("widgetShadow", false)
+            }
         }
         root.setTheme(entry.palette)
         OsdService.requested(entry.icon, Tr.t("Theme system: %1").arg(entry.name), -1)

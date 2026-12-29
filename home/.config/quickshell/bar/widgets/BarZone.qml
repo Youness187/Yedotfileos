@@ -207,7 +207,7 @@ Row {
 
             anchors.fill: parent
             visible: !group.own
-            radius: Theme.isWindows11 ? Theme.radiusMedium
+            radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusMedium
                 : (Theme.isMinimal ? Theme.radiusSmall : height / 2)
             color: group.chromeless ? "transparent" : Theme.islandGround
             border.color: Theme.islandRim

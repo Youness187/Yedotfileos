@@ -115,6 +115,54 @@ QtObject {
             }
         },
         {
+            id: "t3_code",
+            name: "T3 Code Dark",
+            badge: "Zinc IDE",
+            swatches: ["#6366f1", "#38bdf8", "#34d399", "#fb7185"],
+            colors: {
+                background: "#09090b", surface: "#111114", surfaceHover: "#1c1c21",
+                border: "#27272a", text: "#f4f4f5", textMuted: "#a1a1aa",
+                accent: "#6366f1", accentHover: "#818cf8", accentText: "#ffffff",
+                red: "#fb7185", green: "#34d399", yellow: "#fbbf24", blue: "#38bdf8"
+            }
+        },
+        {
+            id: "t3_code_light",
+            name: "T3 Code Light",
+            badge: "Zinc Light",
+            swatches: ["#4f46e5", "#0284c7", "#059669", "#e11d48"],
+            colors: {
+                background: "#fafafa", surface: "#ffffff", surfaceHover: "#f4f4f5",
+                border: "#e4e4e7", text: "#09090b", textMuted: "#71717a",
+                accent: "#4f46e5", accentHover: "#6366f1", accentText: "#ffffff",
+                red: "#e11d48", green: "#059669", yellow: "#d97706", blue: "#0284c7"
+            }
+        },
+        {
+            id: "oled_pure",
+            name: "True OLED Cyan",
+            badge: "Pure #000",
+            swatches: ["#38bdf8", "#30d158", "#ffd60a", "#ff453a"],
+            colors: {
+                background: "#000000", surface: "#000000", surfaceHover: "#0e0e12",
+                border: "#222228", text: "#ffffff", textMuted: "#8e8e96",
+                accent: "#38bdf8", accentHover: "#7dd3fc", accentText: "#000000",
+                red: "#ff453a", green: "#30d158", yellow: "#ffd60a", blue: "#38bdf8"
+            }
+        },
+        {
+            id: "oled_mono",
+            name: "True OLED Mono",
+            badge: "Pure #000",
+            swatches: ["#ffffff", "#a1a1aa", "#30d158", "#ff453a"],
+            colors: {
+                background: "#000000", surface: "#000000", surfaceHover: "#101013",
+                border: "#26262c", text: "#ffffff", textMuted: "#8a8a93",
+                accent: "#ffffff", accentHover: "#d4d4d8", accentText: "#000000",
+                red: "#ff453a", green: "#30d158", yellow: "#ffd60a", blue: "#38bdf8"
+            }
+        },
+        {
             id: "catppuccin_mocha",
             name: "Catppuccin Mocha",
             badge: "Dark Pastel",
