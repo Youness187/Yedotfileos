@@ -58,6 +58,23 @@ QtObject {
           hint: Tr.t("Search applications") }
     ]
 
+    // Tab / Shift+Tab cycles through the modes even though the classic panel
+    // shows only the active mode glyph. Emoji mode uses Tab for its groups.
+    readonly property var modeCycleOrder: [
+        "apps", "files", "calculate", "clipboard", "desk",
+        "pass", "windows", "timer", "emoji"
+    ]
+
+    function stepMode(delta: int): void {
+        const order = root.modeCycleOrder
+        const current = root.modeFor(root.query).id
+        const index = order.indexOf(current)
+        const next = order[(index + delta + order.length) % order.length]
+        const found = root.modes.find(mode => mode.id === next)
+        if (found)
+            root.query = found.prefix
+    }
+
     function modeFor(query: string): var {
         const raw = query ?? ""
         for (const mode of root.modes) {

@@ -432,14 +432,20 @@ ColumnLayout {
                 if (root.grid && !root.passCreating)
                     root.move(1)
             }
-            // Tab steps through the emoji groups; elsewhere it stays in the field.
-            Keys.onTabPressed: {
-                if (root.emojiMode)
+            // Tab steps through the emoji groups; elsewhere it cycles modes.
+            Keys.onTabPressed: event => {
+                if (root.emojiMode && !(event.modifiers & Qt.ControlModifier))
                     EmojiService.stepGroup(1)
+                else
+                    LauncherService.stepMode(1)
+                event.accepted = true
             }
-            Keys.onBacktabPressed: {
-                if (root.emojiMode)
+            Keys.onBacktabPressed: event => {
+                if (root.emojiMode && !(event.modifiers & Qt.ControlModifier))
                     EmojiService.stepGroup(-1)
+                else
+                    LauncherService.stepMode(-1)
+                event.accepted = true
             }
             // Shift+Delete forgets a clipboard entry or arms pass deletion;
             // plain Delete edits the text.
@@ -451,11 +457,15 @@ ColumnLayout {
                     event.accepted = false
                 }
             }
-            // Escape is left to the island except when closing the inline
-            // password form.
+            // Escape closes the inline password form, then clears a non-empty
+            // query; from an empty field it bubbles to the island to close.
             Keys.onEscapePressed: event => {
                 if (root.passCreating) {
                     root.closePassCreate(true)
+                    event.accepted = true
+                } else if (LauncherService.query !== "") {
+                    LauncherService.query = ""
+                    searchField.forceActiveFocus()
                     event.accepted = true
                 } else {
                     event.accepted = false
