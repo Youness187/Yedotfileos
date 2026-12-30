@@ -13,6 +13,7 @@ This fork keeps that core and adds a Fedora-friendly setup, more theme systems, 
 [What it does](#what-it-does) ·
 [Installation](#installation) ·
 [Launcher providers](docs/launcher-providers.md) ·
+[Support matrix](docs/support-matrix.md) ·
 [Components](#components) ·
 [Keys](#keys) ·
 [Support boundaries](#support-boundaries) ·
@@ -41,50 +42,14 @@ The original header comments in many files still point at `github.com/andreumass
 - Reworked `setup` with clearer state tracking, shell-only mode, dry-run, doctor checks and a safer restore path.
 - Replaced the bundled wallpapers and README screenshots with a new set.
 
-### Removed from upstream
+### Scope and changes
 
-- Removed the **Claude**, **Codex**, **Markets**, **GitHub** and **Updates** bar modules.
-- Removed the **games** panel and all bundled mini-games (Snake, Tetris, 2048, Solitaire, etc.).
-- Removed the **pet** feature and **camera** panel.
-- Removed the **desktop widget system** and **edge note deck** entirely (`desktop/`, `deck/`, `DesktopService`, `DeckService`, widget settings, shortcuts, profiles and CLI references — roughly 78 files and 15,000+ lines).
-- Removed the duplicate **Game Mode** control; Game Mode now lives in one place: the session menu.
-- Removed overlapping **Vibe preset** buttons from Studio; the Theme Systems picker is the single full-style chooser.
-- Removed dead translations tied to the deleted modules.
+- **Kept the shell focused:** removed the upstream games, pets, camera, desktop-widget, and edge-note-deck features, along with duplicate or unused controls.
+- **Expanded the visual system:** seven design systems, shell moods, icon packs, curated palettes, theme packs, and a live component gallery.
+- **Improved daily workflows:** per-display layouts, default-app management, wired networking, launcher providers, clipboard and notification controls, and a themed lock screen.
+- **Raised the recovery bar:** dependency health checks, redacted diagnostics, backups, rollback, setup recovery, and CI checks for scripts and QML structure.
 
-### Added and redesigned
-
-- **Theme systems** — seven complete design systems instead of one layout with palette swaps:
-  - **Material 3 Expressive** (playful tonal surfaces, pills, springy motion)
-  - **T3 Code** (Zinc-950 workspace, 1px hairlines, shadcn-style controls)
-  - **True OLED** (true `#000000` surfaces, 1px accent outlines, zero glow)
-  - **macOS Sequoia** (menu bar, magnifying glass dock, white knobs, glide motion)
-  - **Windows 11 Fluent** (Mica-style geometry, underline taskbar indicators, concentric controls)
-  - **Spatial OS** (layered midnight depth, floating capsules, specular hairlines)
-  - **Minimal Mono** (tight OLED canvas, flat edges, numbered bar)
-- **Shell moods** — `spatial`, `aurora`, `frosted`, `obsidian` surface atmospheres layered over the palette.
-- **T3 Code icon pack** — thin-stroke Codicon/outline glyphs, plus the existing `nerd`, `minimal`, `geometric` and `classic` packs.
-- **25 curated palettes** including Material 3 Expressive, macOS, Fluent, T3 Code Dark/Light, True OLED Cyan/Mono and the original Catppuccin, Tokyo Night, Gruvbox, Nord, Rosé Pine and custom palettes.
-- **Studio home** — a redesigned Settings landing page with a live status strip, quick-customise grid and a dismissible Quick Setup checklist.
-- **Theme packs & component gallery** — export, validate, import, apply and remove portable theme packs (`yedotfileosThemePack: 2`), and inspect live interactive primitives and active tokens in **Settings → Appearance → Gallery**.
-- **Command Palette 2.0, custom providers & app aliases** — split-pane launcher with hero search, inspector, primary/secondary mode strip, math conversions, clipboard metadata, file search, `pass` password manager, window switcher, timer, emoji, desk panels and app aliases. JSON and executable script providers are supported; see the [provider format and security notes](docs/launcher-providers.md).
-- **Per-display layouts & wallpapers** — override bar style/visibility, dock visibility and wallpaper independently per connected monitor from **Settings → Monitors** (`displayLayouts`).
-- **Power & Battery Hub** — on-demand sysfs battery health and cycle count readout, active recording idle inhibition, and **Why is my laptop awake?** (`systemd-inhibit`) inspection inside the Power panel.
-- **Default Apps manager** — Settings → Default Apps backed by an XDG MIME / role launcher script:
-  - browser, file manager, terminal, editor, image, video, audio, PDF and mail roles;
-  - writes `~/.config/mimeapps.list` while preserving comments and unrelated entries;
-  - browser links and "Show in folder" follow the selected apps;
-  - upload/save dialog portal backend is shown as a separate **Advanced compatibility** option and explained honestly;
-  - live **Verify defaults** diagnostics;
-  - `SUPER + B`, `SUPER + E` and `SUPER + Return` use the selected defaults.
-- **Wired Ethernet support** in the network module and bar label/icon.
-- **Bluetooth fallback** using `bluetoothctl`/`rfkill`, plus recovery UI and IPC commands.
-- **Lock screen upgrade** — themed Wayland PAM lock screen (`WlSessionLock`) with blurred wallpaper, twin status pills, large clock and frosted auth card.
-- **Desktop essentials** — Smart Focus (auto DND during fullscreen/sharing, timed silence), clipboard pinning and selective wipe, notification actions/history, scheduled wallpaper rotation and night light, GUI window rules, UI scaling (85–130%), High Contrast palette, recorder audio modes and GIF export, VPN quick-toggle, system health checks.
-- **Health, diagnostics & recovery** — `scripts/health.py` (including redacted Markdown **diagnostics bundle** via `bundle` / **Copy diagnostics**), `HealthService`, **Settings → System → Health** with copyable fix commands, **Backup & Recovery** JSON export/import, **Version 2 & Updates** (`main` / `stable` channel, **Run update**, **Copy rollback cmd**), shell watchdog (`yedotfileos-shell`), `./setup recover`, pre-update snapshots with `./setup rollback`, and selective `./setup export` / conflict-previewing `./setup import`.
-- **Automated tests & CI** — pure-stdlib `unittest` suite under `tests/` (`defaults.py`, `health.py` redaction, `monitors.py`, `./setup` CLI, `yedotfileos-shell --status`) and `tests/audit_dead_qml.py` (`qmldir` targets, `SettingsService.Store`/alias parity, orphan QML reporting).
-- **Schema v2 & guided onboarding** — `VERSION` (`2.0.0`), `schemaVersion: 2`, numeric clamping/migrations in `SettingsService`, and a 5-step guided onboarding checklist on Studio.
-- **Reliable controls** — unavailable/error OSD feedback across service-backed controls, launcher target checks, monitor VRR/empty-workspace loop fixes, and safeguard against workspace yanking.
-- **Settings cleanup** — task-based sidebar (`Overview`, `Appearance`, `Bar & Dock`, `Apps & Input`, `System`), search that surfaces matching tab pills, section-level reset, and one canonical control for each duplicated feature.
+See [the v2 changelog](CHANGELOG.md) for the full feature history. This README focuses on what the desktop does and how to use it.
 
 ---
 
@@ -197,8 +162,8 @@ qs ipc call health refresh
 
 ### Requirements
 
-- **Fedora** or **Arch Linux** (rolling). The installer has distro-specific package lists; check the [package lists](packages/) and `./setup doctor` on your target release before installing.
-- **Hyprland 0.55+** with Lua configuration (`~/.config/hypr/*.lua`); 0.56+ recommended
+- **Fedora / Nobara** or **Arch Linux** (rolling). The target and validation status are described in the [support matrix](docs/support-matrix.md); the installer has distro-specific [package lists](packages/).
+- **Hyprland 0.56+** with Lua configuration (`~/.config/hypr/*.lua`)
 - **Quickshell 0.3+**
 - A terminal or console for the initial install
 

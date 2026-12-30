@@ -21,6 +21,15 @@ class TestV2Extensibility(unittest.TestCase):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertIn("2.0.0", changelog)
 
+    def test_support_matrix_matches_documented_minimums(self):
+        matrix = (ROOT / "docs" / "support-matrix.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("| Hyprland | 0.56 or newer |", matrix)
+        self.assertIn("| Quickshell | 0.3 or newer |", matrix)
+        self.assertIn("Hyprland 0.56+", readme)
+        self.assertIn("Quickshell 0.3+", readme)
+        self.assertIn("do not boot a compositor", matrix)
+
     def test_launcher_providers_init_and_list(self):
         with tempfile.TemporaryDirectory(prefix="yedot-prov-") as tmp:
             env = dict(os.environ, XDG_CONFIG_HOME=tmp)

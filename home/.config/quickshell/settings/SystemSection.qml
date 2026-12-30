@@ -549,6 +549,29 @@ SettingsSection {
                             font.pixelSize: Theme.fontSizeLabel
                             color: Theme.textMuted
                         }
+
+                        Text {
+                            Layout.fillWidth: true
+                            visible: HealthService.loaded
+                            text: {
+                                const capability = HealthService.capabilities || {}
+                                const device = capability.batteryDetected
+                                    ? Tr.t("Laptop") : Tr.t("Desktop or battery not detected")
+                                const displays = capability.monitorCount === null
+                                    || capability.monitorCount === undefined
+                                    ? Tr.t("display count unavailable")
+                                    : Tr.t("%1 display(s)").arg(capability.monitorCount)
+                                const gpus = Array.isArray(capability.gpuVendors)
+                                    && capability.gpuVendors.length > 0
+                                    ? capability.gpuVendors.join(" + ")
+                                    : Tr.t("GPU unknown")
+                                return `${device} · ${displays} · ${gpus}`
+                            }
+                            wrapMode: Text.Wrap
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeLabel
+                            color: Theme.textMuted
+                        }
                     }
 
                     Rectangle {

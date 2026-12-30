@@ -21,6 +21,7 @@ Singleton {
     readonly property string script: Quickshell.shellPath("scripts/health.py")
 
     property var checks: []
+    property var capabilities: ({})
     property var summary: ({ ok: 0, warn: 0, missing: 0, total: 0 })
     property string distro: ""
     property bool loading: false
@@ -111,6 +112,8 @@ Singleton {
             return
         }
         root.checks = data.checks
+        root.capabilities = data.capabilities && typeof data.capabilities === "object"
+            ? data.capabilities : ({})
         const counts = data.summary
         root.summary = counts && typeof counts === "object"
             ? {
