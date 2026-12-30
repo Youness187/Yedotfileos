@@ -117,7 +117,7 @@ QtObject {
     function emptyText(modeId: string, query: string): string {
         switch (modeId) {
         case "calculate":
-            return Tr.t("Try 12 * 34, 15% of 240, sqrt(144), 0xff + 1")
+            return Tr.t("Try 12 * 34, 15% of 240, 10 km to miles, 100 usd to eur, btc price")
         case "desk":
             return Tr.t("Nothing on the desk by that name")
         case "windows":
@@ -167,7 +167,25 @@ QtObject {
     property string fileTerm: ""
     property bool fileSearching: false
 
+    readonly property string calcScript:
+        Quickshell.shellPath("scripts/launcher_calc.py")
+    property var calcResult: null
+    property string calcTerm: ""
+    property string calcMode: ""
+    property string calcPendingTerm: ""
+    property string calcPendingMode: ""
+    property string calcActiveTerm: ""
+    property string calcActiveMode: ""
+    property bool calcLoading: false
+    property int calcSeq: 0
+    property var lastCalcAnswer: null
+
     onQueryChanged: {
+        root.updateFileSearch()
+        root.updateCalcSearch()
+    }
+
+    function updateFileSearch(): void {
         if (root.modeFor(root.query).id !== "files") {
             root.fileDebounce.stop()
             root.fileSearching = false
@@ -184,6 +202,106 @@ QtObject {
             return
         }
         root.fileDebounce.restart()
+    }
+
+    function updateCalcSearch(): void {
+        const modeId = root.modeFor(root.query).id
+        const raw = root.termFor(root.query)
+        const isCalcMode = modeId === "calculate"
+        const isPlainCalc = modeId === "apps"
+            && !root.parseSearchBang(raw)
+            && root.looksLikeMath(raw)
+
+        if ((!isCalcMode && !isPlainCalc) || raw === "") {
+            root.calcDebounce.stop()
+            root.calcProcess.running = false
+            root.calcLoading = false
+            root.calcPendingTerm = ""
+            root.calcPendingMode = ""
+            if (root.calcResult !== null || root.calcTerm !== "") {
+                root.calcTerm = ""
+                root.calcMode = ""
+                root.calcResult = null
+            }
+            return
+        }
+
+        if (root.calcTerm === raw && root.calcMode === modeId && root.calcResult !== null) {
+            root.calcDebounce.stop()
+            root.calcLoading = false
+            return
+        }
+
+        root.calcPendingTerm = raw
+        root.calcPendingMode = modeId
+        root.calcDebounce.interval = root.looksLikeNetworkCalc(raw) ? 220 : 45
+        root.calcDebounce.restart()
+    }
+
+    readonly property Timer calcDebounce: Timer {
+        interval: 45
+        onTriggered: root.runCalc()
+    }
+
+    function runCalc(): void {
+        const modeId = root.modeFor(root.query).id
+        const raw = root.termFor(root.query)
+        if (raw === "" || raw !== root.calcPendingTerm || modeId !== root.calcPendingMode)
+            return
+        root.calcSeq = root.calcSeq + 1
+        const reqId = root.calcSeq
+        root.calcActiveTerm = raw
+        root.calcActiveMode = modeId
+        root.calcLoading = true
+        root.calcProcess.running = false
+        const args = [
+            "python3",
+            root.calcScript,
+            "eval",
+            "--mode", modeId === "calculate" ? "calc" : "plain",
+            "--req-id", String(reqId)
+        ]
+        if (typeof root.lastCalcAnswer === "number" && Number.isFinite(root.lastCalcAnswer))
+            args.push("--ans", String(root.lastCalcAnswer))
+        args.push("--", raw)
+        root.calcProcess.command = args
+        root.calcProcess.running = true
+    }
+
+    readonly property Process calcProcess: Process {
+        onExited: {
+            if (!root.calcProcess.running)
+                root.calcLoading = false
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const trimmed = (text ?? "").trim()
+                if (trimmed === "") {
+                    if (!root.calcProcess.running)
+                        root.calcLoading = false
+                    return
+                }
+                let data = null
+                try {
+                    data = JSON.parse(trimmed)
+                } catch (error) {
+                    console.warn("Cannot parse launcher calc result:", error)
+                    if (!root.calcProcess.running)
+                        root.calcLoading = false
+                    return
+                }
+                if (!data || data.reqId !== root.calcSeq)
+                    return
+                const modeId = root.modeFor(root.query).id
+                const raw = root.termFor(root.query)
+                if (raw !== root.calcActiveTerm || modeId !== root.calcActiveMode)
+                    return
+                root.calcLoading = false
+                root.calcTerm = raw
+                root.calcMode = modeId
+                root.calcResult = data
+            }
+        }
     }
 
     readonly property Timer fileDebounce: Timer {
@@ -396,7 +514,31 @@ QtObject {
     })
 
     readonly property var mathFuncLead:
-        /^(sqrt|cbrt|abs|round|floor|ceil|sin|cos|tan|asin|acos|atan|log|log10|log2|ln|exp|pow|min|max)\s*\(/i
+        /^(sqrt|cbrt|abs|round|floor|ceil|trunc|sign|sin|cos|tan|asin|acos|atan|atan2|sind|cosd|tand|asind|acosd|atand|sinh|cosh|tanh|asinh|acosh|atanh|log|log10|log2|ln|exp|pow|hypot|min|max|sum|mean|avg|median|stddev|pstdev|stdev|variance|gcd|lcm|fact|factorial|ncr|comb|choose|npr|perm|deg|degrees|rad|radians|mod|xor)\s*\(/i
+
+    // Known fiat/crypto tickers and aliases for plain-mode quote/pair detection
+    // and network debounce classification.
+    readonly property var calcMoneyTokens: ({
+        aud: true, bgn: true, brl: true, cad: true, chf: true, cny: true, czk: true,
+        dkk: true, eur: true, gbp: true, hkd: true, huf: true, idr: true, ils: true,
+        inr: true, isk: true, jpy: true, krw: true, mxn: true, myr: true, nok: true,
+        nzd: true, php: true, pln: true, ron: true, sek: true, sgd: true, thb: true,
+        "try": true, usd: true, zar: true,
+        dollar: true, dollars: true, euro: true, euros: true, pound: true, pounds: true,
+        quid: true, sterling: true, yen: true, won: true, rupee: true, rupees: true,
+        franc: true, francs: true, yuan: true, rmb: true, peso: true, pesos: true,
+        btc: true, bitcoin: true, xbt: true, eth: true, ethereum: true, ether: true,
+        sol: true, solana: true, usdt: true, tether: true, usdc: true, bnb: true,
+        xrp: true, ripple: true, ada: true, cardano: true, doge: true, dogecoin: true,
+        dot: true, polkadot: true, avax: true, avalanche: true, pol: true, matic: true,
+        polygon: true, ltc: true, litecoin: true, bch: true, link: true, chainlink: true,
+        uni: true, uniswap: true, atom: true, cosmos: true, xlm: true, stellar: true,
+        xmr: true, monero: true, trx: true, tron: true, sui: true, apt: true, aptos: true,
+        arb: true, arbitrum: true, op: true, optimism: true, near: true, shib: true,
+        pepe: true, ton: true, toncoin: true, aave: true, fil: true, filecoin: true,
+        icp: true, hbar: true, hedera: true, vet: true, vechain: true, algo: true,
+        algorand: true, etc: true, zec: true, zcash: true, dash: true, dai: true
+    })
 
     property var applications: []
     property var providers: []
@@ -558,16 +700,96 @@ QtObject {
         root.refreshProviders()
     }
 
+    function isMoneyToken(token: string): bool {
+        const clean = String(token ?? "").trim().toLowerCase()
+        if (clean === "")
+            return false
+        if (/^(?:us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|[$€£¥₩₹])$/.test(clean))
+            return true
+        return root.calcMoneyTokens[clean] === true
+    }
+
+    function looksLikeConversion(raw: string): bool {
+        return /^(?:(?:us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|[$€£¥₩₹])\s*)?(?:[+-]?[\d.(]|(?:pi|tau|phi|e|ans|π|τ|φ)\b).+?(?:\s+(?:to|in|as)\s+|\s*(?:->|→)\s*)[a-zA-Z°µ$€£¥₩₹][a-zA-Z0-9°µ\/^²³._\s-]*$/i.test(raw)
+    }
+
+    function looksLikeQuoteOrPair(raw: string): bool {
+        const priceLead = raw.match(/^(?:price(?:\s+of)?\s+([a-zA-Z0-9$€£¥₩₹]+)(?:\s+(?:in\s+)?([a-zA-Z$€£¥₩₹]+))?|([a-zA-Z0-9$€£¥₩₹]+)\s+price(?:\s+(?:in\s+)?([a-zA-Z$€£¥₩₹]+))?)$/i)
+        if (priceLead) {
+            const asset = priceLead[1] || priceLead[3] || ""
+            return root.isMoneyToken(asset)
+        }
+        const pair = raw.match(/^([a-zA-Z$€£¥₩₹]{1,12})\s+([a-zA-Z$€£¥₩₹]{1,12})$/)
+        if (pair && root.isMoneyToken(pair[1]) && root.isMoneyToken(pair[2]))
+            return true
+        const leadSym = raw.match(/^(us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|[$€£¥₩₹])\s*[\d,._+\-*/() ]+\s+([a-zA-Z$€£¥₩₹]{1,12})$/i)
+        if (leadSym && root.isMoneyToken(leadSym[2]))
+            return true
+        const amtPair = raw.match(/^[+-]?[\d,._]+\s+([a-zA-Z$€£¥₩₹]{1,12})\s+([a-zA-Z$€£¥₩₹]{1,12})$/)
+        if (amtPair && root.isMoneyToken(amtPair[1]) && root.isMoneyToken(amtPair[2]))
+            return true
+        return false
+    }
+
+    function looksLikeNetworkCalc(raw: string): bool {
+        const text = String(raw ?? "").trim()
+        if (text === "")
+            return false
+        if (/[$€£¥₩₹]/.test(text) || /\bprice\b/i.test(text))
+            return true
+        const words = text.toLowerCase().match(/[a-z]{2,12}/g)
+        if (!words)
+            return false
+        for (const w of words) {
+            if (root.calcMoneyTokens[w] === true)
+                return true
+        }
+        return false
+    }
+
     function looksLikeMath(raw: string): bool {
         if (raw === "")
             return false
+        if (root.looksLikeConversion(raw) || root.looksLikeQuoteOrPair(raw))
+            return true
         if (/\d\s*%\s*of\s*-?\d/i.test(raw))
             return true
         if (root.mathFuncLead.test(raw))
             return true
-        if (/^0[xb][0-9a-f]+/i.test(raw))
+        if (/^0[xbo][0-9a-f_]+/i.test(raw))
             return true
-        return /\d/.test(raw) && /[+\-*/^%×÷−]/.test(raw)
+        if (/\d\s*!/.test(raw) || /^√/.test(raw))
+            return true
+        if (/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*(?:pi|tau|phi|π|τ|φ|e\b|\(|[a-z]+\()/i.test(raw))
+            return true
+        if (/^\s*\([^)]*\d/.test(raw))
+            return true
+        if (/\b(?:pi|tau|phi)\b|[πτφ]/i.test(raw) && /[+\-*/^%×÷−()]/.test(raw))
+            return true
+        if (typeof root.lastCalcAnswer === "number" && /\bans\b/i.test(raw))
+            return true
+        return /\d/.test(raw)
+            && /[+\-*/^%×÷−&|<>~]/.test(raw)
+            && !/^[a-zA-Z][a-zA-Z0-9_-]*-[a-zA-Z0-9_-]*$/.test(raw)
+    }
+
+    // Direct search bangs in plain mode: `g <query>` (web) and `yt <query>` (YouTube).
+    // The space + non-empty query is required so app names starting with `g` or `y`
+    // continue searching applications normally.
+    function parseSearchBang(raw: string): var {
+        const text = String(raw ?? "").trim()
+        const match = text.match(/^(g|yt)\s+(.+)$/i)
+        if (!match)
+            return null
+        const query = match[2].trim()
+        if (query === "")
+            return null
+        const bang = match[1].toLowerCase()
+        return {
+            bang: bang,
+            kind: bang === "yt" ? "youtube" : "web",
+            query: query
+        }
     }
 
     function search(query: string): var {
@@ -594,7 +816,19 @@ QtObject {
             return root.pass(raw)
         }
 
-        // A sum typed without the calculator's prefix, first.
+        const bang = root.parseSearchBang(raw)
+        if (bang) {
+            const primaryRow = bang.kind === "youtube"
+                ? root.youtubeSearchRow(bang.query)
+                : root.webSearchRow(bang.query)
+            const aliasMatch = root.aliasMatches(term)
+            const appRows = root.rank(term).filter(app => !aliasMatch.appIds[app.id])
+            const providerRows = root.matchProviders(term)
+            const extraFallbacks = root.fallbacks(raw, bang.kind, bang.query)
+            return [primaryRow].concat(aliasMatch.rows, appRows, providerRows, extraFallbacks)
+        }
+
+        // A sum, unit/currency conversion, or quote typed without the calculator's prefix, first.
         const sum = root.looksLikeMath(raw) ? root.calculate(raw, false) : []
         const aliasMatch = root.aliasMatches(term)
         const appRows = root.rank(term).filter(app => !aliasMatch.appIds[app.id])
@@ -702,25 +936,49 @@ QtObject {
     // background or in a terminal that stays open. Each row carries its
     // `argv`, not a function, which a model would drop on the way to a click.
     readonly property string defaultSearchUrl: "https://www.google.com/search?q="
+    readonly property string youtubeSearchUrl: "https://www.youtube.com/results?search_query="
 
     // Optional scheme, a dotted host, optional port and path, no spaces.
     readonly property var addressPattern: /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/
 
-    function fallbacks(text: string): var {
+    function webSearchRow(query: string): var {
+        const searchUrl = SettingsService.launcherSearchUrl || root.defaultSearchUrl
+        const searchHost = (searchUrl.match(/^https?:\/\/([^\/?#]+)/) ?? [])[1] ?? ""
+        return {
+            kind: "command",
+            id: "web",
+            icon: "󰜏",
+            name: Tr.t("Search the web for “%1”").arg(query),
+            subtitle: searchHost || Tr.t("Web search"),
+            argv: ["xdg-open", searchUrl + encodeURIComponent(query)]
+        }
+    }
+
+    function youtubeSearchRow(query: string): var {
+        return {
+            kind: "command",
+            id: "youtube",
+            icon: "󰗃",
+            name: Tr.t("Search YouTube for “%1”").arg(query),
+            subtitle: "youtube.com",
+            argv: ["xdg-open", root.youtubeSearchUrl + encodeURIComponent(query)]
+        }
+    }
+
+    function fallbacks(text: string, skipId = "", searchQueryOverride = ""): var {
         const query = text.trim()
         if (query === "")
             return []
-        const searchUrl = SettingsService.launcherSearchUrl || root.defaultSearchUrl
-        const searchHost = (searchUrl.match(/^https?:\/\/([^\/?#]+)/) ?? [])[1] ?? ""
+        const searchQuery = (searchQueryOverride || query).trim()
         const rows = []
         if (root.addressPattern.test(query))
             rows.push({ kind: "command", id: "open", icon: "󰖟",
                         name: Tr.t("Open %1").arg(query), subtitle: Tr.t("In the browser"),
                         argv: ["xdg-open", /^https?:\/\//.test(query) ? query : `https://${query}`] })
-        rows.push({ kind: "command", id: "web", icon: "󰜏",
-                    name: Tr.t("Search the web for “%1”").arg(query),
-                    subtitle: searchHost || Tr.t("Web search"),
-                    argv: ["xdg-open", searchUrl + encodeURIComponent(query)] })
+        if (skipId !== "web")
+            rows.push(root.webSearchRow(searchQuery))
+        if (skipId !== "youtube")
+            rows.push(root.youtubeSearchRow(searchQuery))
         rows.push({ kind: "command", id: "run", icon: "󰆍",
                     name: Tr.t("Run %1").arg(query), subtitle: Tr.t("As a command, in the background"),
                     argv: ["sh", "-c", query] })
@@ -777,21 +1035,84 @@ QtObject {
     function calculate(expression: string, showBases: bool): var {
         if (expression === "")
             return []
-        const value = root.evaluate(expression)
-        if (value === null)
+        const expectedMode = showBases ? "calculate" : "apps"
+        if (root.calcTerm === expression && root.calcMode === expectedMode && root.calcResult !== null) {
+            const res = root.calcResult
+            if (res.ok === true) {
+                const num = typeof res.numericValue === "number" && Number.isFinite(res.numericValue)
+                    ? res.numericValue : null
+                let subtitle = String(res.subtitle ?? "")
+                if (subtitle === "") {
+                    const parts = [String(res.expression || expression)]
+                    if (showBases && res.bases) {
+                        if (res.bases.hex) parts.push(String(res.bases.hex))
+                        if (res.bases.bin) parts.push(String(res.bases.bin))
+                    }
+                    parts.push(Tr.t("Enter copies it"))
+                    subtitle = parts.join("  ·  ")
+                }
+                const formatted = String(res.formatted ?? "")
+                return [{
+                    kind: "calculation",
+                    id: String(res.category || "calc"),
+                    icon: "󰃬",
+                    name: formatted,
+                    subtitle: subtitle,
+                    expression: String(res.expression || expression),
+                    numericValue: num,
+                    copyText: String(res.copyText ?? formatted)
+                }]
+            }
+            if (!showBases)
+                return []
+            const code = String(res.errorCode ?? "")
+            if (code === "offline" || code === "unknown_currency"
+                    || code === "unit_mismatch" || code === "math") {
+                return [{
+                    kind: "calculation",
+                    id: "calc-info",
+                    icon: "󰃬",
+                    name: String(res.error || Tr.t("Could not evaluate expression")),
+                    subtitle: String(res.hint || expression),
+                    expression: expression,
+                    numericValue: null,
+                    copyable: false
+                }]
+            }
             return []
-        const parts = [expression]
-        if (showBases && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff) {
-            parts.push(`0x${value.toString(16)}`)
-            if (value <= 0xffff)
-                parts.push(`0b${value.toString(2)}`)
         }
-        parts.push(Tr.t("Enter copies it"))
-        return [{
-            kind: "calculation", id: "", icon: "󰃬",
-            name: `${value}`, subtitle: parts.join("  ·  "),
-            expression: expression, numericValue: value
-        }]
+
+        // Fast synchronous preview for basic arithmetic while `launcher_calc.py` runs.
+        const value = root.evaluate(expression)
+        if (value !== null) {
+            const parts = [expression]
+            if (showBases && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff) {
+                parts.push(`0x${value.toString(16)}`)
+                if (value <= 0xffff)
+                    parts.push(`0b${value.toString(2)}`)
+            }
+            parts.push(Tr.t("Enter copies it"))
+            return [{
+                kind: "calculation", id: "", icon: "󰃬",
+                name: `${value}`, subtitle: parts.join("  ·  "),
+                expression: expression, numericValue: value,
+                copyText: `${value}`
+            }]
+        }
+
+        if (showBases && root.calcLoading && root.looksLikeNetworkCalc(expression)) {
+            return [{
+                kind: "calculation",
+                id: "calc-info",
+                icon: "󰃬",
+                name: Tr.t("Fetching rates…"),
+                subtitle: expression,
+                expression: expression,
+                numericValue: null,
+                copyable: false
+            }]
+        }
+        return []
     }
 
     function evaluate(expression: string): var {
@@ -1070,8 +1391,14 @@ QtObject {
         else if (entry.kind === "window")
             HyprlandService.focusWindow(entry.id)
         else if (entry.kind === "calculation") {
-            root.copy(entry.name)
-            OsdService.requested("󰃬", Tr.t("Copied %1").arg(entry.name), -1)
+            if (entry.copyable === false || entry.id === "calc-info")
+                return
+            const toCopy = entry.copyText !== undefined && String(entry.copyText) !== ""
+                ? String(entry.copyText) : String(entry.name)
+            if (typeof entry.numericValue === "number" && Number.isFinite(entry.numericValue))
+                root.lastCalcAnswer = entry.numericValue
+            root.copy(toCopy)
+            OsdService.requested("󰃬", Tr.t("Copied %1").arg(toCopy), -1)
         }
         else if (entry.kind === "clip") {
             ClipboardService.copy(entry.id)
