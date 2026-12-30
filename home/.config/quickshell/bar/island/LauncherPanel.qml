@@ -269,6 +269,9 @@ ColumnLayout {
     function run(entry: var): void {
         if (!entry || entry.kind === "pass-info")
             return
+        if (entry.kind === "calculation"
+                && (entry.copyable === false || entry.id === "calc-info"))
+            return
         if (entry.kind === "panel") {
             if (entry.panel === "")
                 root.settingsRequested()
