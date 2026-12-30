@@ -7,9 +7,12 @@
 // │                                                                          │
 // ╰──────────────────────────────────────────────────────────────────────────╯
 
+import QtCore
 import QtQuick
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 
 import "../theme"
 import "../services"
@@ -27,6 +30,179 @@ SettingsSection {
     signal panelRequested(string panel)
 
     Component.onCompleted: FontService.load()
+
+    // ── THEME PACK IMPORT / EXPORT ──────────────────────────────────────────
+
+    property string pendingPackPayload: ""
+    property bool packExportHandled: false
+    property bool packImportHandled: false
+
+    readonly property url documents:
+        StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
+    readonly property bool packBusy: packWriter.running || packReader.running
+    readonly property var savedThemePacks:
+        Array.from(SettingsService.themePacks ?? [])
+
+    readonly property string writePackPy:
+        "import json, os, sys, tempfile\n"
+        + "path = sys.argv[1]\n"
+        + "tmp = ''\n"
+        + "try:\n"
+        + "    raw = sys.stdin.readline()\n"
+        + "    if not raw:\n"
+        + "        raise ValueError('No theme pack payload received')\n"
+        + "    data = json.loads(raw)\n"
+        + "    parent = os.path.dirname(os.path.abspath(path))\n"
+        + "    os.makedirs(parent, exist_ok=True)\n"
+        + "    fd, tmp = tempfile.mkstemp(prefix='.yedotfileos-pack-', suffix='.json', dir=parent)\n"
+        + "    with os.fdopen(fd, 'w', encoding='utf-8') as handle:\n"
+        + "        json.dump(data, handle, indent=2)\n"
+        + "        handle.write('\\n')\n"
+        + "    os.replace(tmp, path)\n"
+        + "    tmp = ''\n"
+        + "    print(json.dumps({'ok': True}))\n"
+        + "except Exception as exc:\n"
+        + "    if tmp and os.path.exists(tmp):\n"
+        + "        try:\n"
+        + "            os.unlink(tmp)\n"
+        + "        except OSError:\n"
+        + "            pass\n"
+        + "    print(json.dumps({'ok': False, 'error': str(exc)}))\n"
+
+    readonly property string readPackPy:
+        "import json, sys\n"
+        + "try:\n"
+        + "    with open(sys.argv[1], encoding='utf-8') as handle:\n"
+        + "        doc = json.load(handle)\n"
+        + "    print(json.dumps({'ok': True, 'doc': doc}))\n"
+        + "except Exception as exc:\n"
+        + "    print(json.dumps({'ok': False, 'error': str(exc)}))\n"
+
+    function localPath(url: var): string {
+        const text = String(url)
+        return text.startsWith("file://") ? decodeURIComponent(text.slice(7)) : text
+    }
+
+    function startPackExport(path: string): void {
+        if (path === "" || packWriter.running)
+            return
+        const file = /\.json$/i.test(path) ? path : `${path}.json`
+        const name = packNameInput.text.trim()
+        root.packExportHandled = false
+        root.pendingPackPayload = JSON.stringify(
+            ThemeService.exportThemePack(name, "", ""))
+        packWriter.stdinEnabled = true
+        packWriter.command = ["python3", "-c", root.writePackPy, file]
+        packWriter.running = true
+    }
+
+    function startPackImport(path: string): void {
+        if (path === "" || packReader.running)
+            return
+        root.packImportHandled = false
+        packReader.command = ["python3", "-c", root.readPackPy, path]
+        packReader.running = true
+    }
+
+    Process {
+        id: packWriter
+        stdinEnabled: false
+        onStarted: {
+            if (root.pendingPackPayload !== "") {
+                packWriter.write(root.pendingPackPayload + "\n")
+                root.pendingPackPayload = ""
+                packWriter.stdinEnabled = false
+            }
+        }
+        stdout: StdioCollector {
+            id: packWriterOut
+            onStreamFinished: {
+                root.packExportHandled = true
+                let data = null
+                try {
+                    data = JSON.parse(packWriterOut.text.trim())
+                } catch (error) {
+                    OsdService.requested("󰀦", Tr.t("Could not export theme pack"), -1)
+                    return
+                }
+                if (data && data.ok) {
+                    OsdService.requested("󰈝", Tr.t("Theme pack exported"), -1)
+                } else {
+                    const msg = data && data.error
+                        ? String(data.error) : Tr.t("Could not export theme pack")
+                    OsdService.requested("󰀦", msg, -1)
+                }
+            }
+        }
+        onExited: (exitCode, exitStatus) => {
+            root.pendingPackPayload = ""
+            packWriter.stdinEnabled = false
+            if (!root.packExportHandled && exitCode !== 0)
+                OsdService.requested("󰀦", Tr.t("Could not export theme pack"), -1)
+        }
+    }
+
+    Process {
+        id: packReader
+        stdout: StdioCollector {
+            id: packReaderOut
+            onStreamFinished: {
+                root.packImportHandled = true
+                let data = null
+                try {
+                    data = JSON.parse(packReaderOut.text.trim())
+                } catch (error) {
+                    OsdService.requested("󰀦", Tr.t("Could not read theme pack"), -1)
+                    return
+                }
+                if (!data || !data.ok) {
+                    const msg = data && data.error
+                        ? String(data.error) : Tr.t("Could not read theme pack")
+                    OsdService.requested("󰀦", msg, -1)
+                    return
+                }
+                const res = ThemeService.importThemePack(data.doc, true)
+                if (!res || !res.ok) {
+                    const err = res && res.error
+                        ? String(res.error) : Tr.t("Invalid theme pack")
+                    OsdService.requested("󰀦", err, -1)
+                }
+            }
+        }
+        onExited: (exitCode, exitStatus) => {
+            if (!root.packImportHandled && exitCode !== 0)
+                OsdService.requested("󰀦", Tr.t("Could not read theme pack"), -1)
+        }
+    }
+
+    FileDialog {
+        id: packExportDialog
+        title: Tr.t("Export theme pack")
+        fileMode: FileDialog.SaveFile
+        currentFolder: root.documents
+        defaultSuffix: "json"
+        nameFilters: [Tr.t("Theme packs (*.json)")]
+        onAccepted: root.startPackExport(root.localPath(packExportDialog.selectedFile))
+    }
+
+    FileDialog {
+        id: packImportDialog
+        title: Tr.t("Import theme pack")
+        fileMode: FileDialog.OpenFile
+        currentFolder: root.documents
+        nameFilters: [Tr.t("Theme packs (*.json)")]
+        onAccepted: root.startPackImport(root.localPath(packImportDialog.selectedFile))
+    }
+
+    // ── GALLERY INTERACTIVE STATE ───────────────────────────────────────────
+
+    property string gallerySegment: "two"
+    property bool galleryToggleOn: true
+    property bool galleryToggleOff: false
+    property real gallerySlider: 65
+    property bool galleryTileActive: true
+    property string galleryText: "yedotfileos v2.0.0"
+    property bool galleryIconActive: false
 
     readonly property var accentChips: [
         { hex: "",        label: Tr.t("Follow palette") },
@@ -430,6 +606,116 @@ SettingsSection {
                     enabled: WallpaperService.wallpapers.length > 1
                     implicitHeight: 30
                     onClicked: WallpaperService.rotateNow()
+                }
+            }
+        }
+
+        // Portable theme pack bundles (.json).
+        SettingGroup {
+            title: Tr.t("Theme packs")
+            note: Tr.t("Export your active design system, palette and layout as a shareable v2 JSON pack, or import one.")
+            hint: Tr.t("Imported packs are validated before saving and applied right away. Saved packs remain available to reapply or remove.")
+
+            SettingRow {
+                label: Tr.t("Pack name")
+                reading: Tr.t("Optional name used when exporting")
+
+                RowLayout {
+                    spacing: 8
+
+                    Rectangle {
+                        Layout.preferredWidth: 170
+                        Layout.preferredHeight: 30
+                        radius: Theme.radiusSmall
+                        color: Theme.island
+                        border.color: packNameInput.activeFocus
+                            ? Theme.accent : Theme.borderIn(QsWindow.window)
+                        border.width: 1
+
+                        Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                        TextInput {
+                            id: packNameInput
+                            anchors.fill: parent
+                            anchors.leftMargin: 9
+                            anchors.rightMargin: 9
+                            verticalAlignment: TextInput.AlignVCenter
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: Theme.text
+                            selectByMouse: true
+                            selectionColor: Theme.accent
+                            selectedTextColor: Theme.accentText
+                            clip: true
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: packNameInput.text === ""
+                                text: Tr.t(Theme.activeName)
+                                font: packNameInput.font
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+
+                    PillButton {
+                        text: Tr.t("Export pack…")
+                        icon: "󰈝"
+                        enabled: !root.packBusy
+                        implicitHeight: 30
+                        onClicked: packExportDialog.open()
+                    }
+
+                    PillButton {
+                        text: Tr.t("Import pack…")
+                        icon: "󰋺"
+                        active: true
+                        enabled: !root.packBusy
+                        implicitHeight: 30
+                        onClicked: packImportDialog.open()
+                    }
+                }
+            }
+
+            SettingRow {
+                visible: root.savedThemePacks.length === 0
+                label: Tr.t("No saved packs")
+                reading: Tr.t("Import a .json theme pack to keep it here")
+            }
+
+            Repeater {
+                model: root.savedThemePacks
+
+                SettingRow {
+                    id: packRow
+
+                    required property var modelData
+
+                    label: String(packRow.modelData.name || packRow.modelData.id)
+                    reading: [
+                        packRow.modelData.author || "",
+                        packRow.modelData.designSystem || "",
+                        packRow.modelData.palette || "",
+                        packRow.modelData.shellMood || ""
+                    ].filter(part => part !== "").join(" · ")
+
+                    RowLayout {
+                        spacing: 6
+
+                        PillButton {
+                            text: Tr.t("Apply")
+                            active: true
+                            implicitHeight: 26
+                            onClicked: ThemeService.applyThemePack(String(packRow.modelData.id))
+                        }
+
+                        PillButton {
+                            text: Tr.t("Remove")
+                            icon: "󰅖"
+                            implicitHeight: 26
+                            onClicked: ThemeService.removeThemePack(String(packRow.modelData.id))
+                        }
+                    }
                 }
             }
         }
@@ -1105,6 +1391,336 @@ SettingsSection {
                     }))
                     current: SettingsService.motionCurve
                     onSelected: id => SettingsService.set("motionCurve", id)
+                }
+            }
+        }
+    }
+
+    // ── COMPONENT GALLERY ───────────────────────────────────────────────────
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: root.spacing
+        visible: root.tab === "gallery"
+
+        SettingGroup {
+            title: Tr.t("Active tokens")
+            note: Tr.t("Live design system identity and geometry tokens driving every component below.")
+
+            SettingRow {
+                label: Tr.t("Design system")
+                reading: Tr.t(Theme.activeName)
+
+                Text {
+                    text: Theme.designSystem
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontSizeSmall
+                    font.weight: Font.DemiBold
+                    color: Theme.accent
+                }
+            }
+
+            SettingBlock {
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 4
+                    columnSpacing: 8
+                    rowSpacing: 8
+
+                    Repeater {
+                        model: [
+                            { key: "radiusSmall",       val: `${Theme.activeTokens.radiusSmall} px` },
+                            { key: "radiusMedium",      val: `${Theme.activeTokens.radiusMedium} px` },
+                            { key: "radiusLarge",       val: `${Theme.activeTokens.radiusLarge} px` },
+                            { key: "tileInactiveRadius", val: `${Theme.activeTokens.tileInactiveRadius} px` },
+                            { key: "solidFillActive",   val: String(Boolean(Theme.activeTokens.solidFillActive)) },
+                            { key: "useSpecularChrome", val: String(Boolean(Theme.activeTokens.useSpecularChrome)) },
+                            { key: "useAmbientGlow",    val: String(Boolean(Theme.activeTokens.useAmbientGlow)) }
+                        ]
+
+                        Rectangle {
+                            id: tokenTile
+
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            implicitHeight: tokenCol.implicitHeight + 14
+                            radius: Theme.radiusSmall
+                            color: Theme.island
+                            border.color: Theme.borderIn(QsWindow.window)
+                            border.width: 1
+
+                            ColumnLayout {
+                                id: tokenCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 2
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: tokenTile.modelData.key
+                                    elide: Text.ElideRight
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
+                                    color: Theme.textMuted
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: tokenTile.modelData.val
+                                    elide: Text.ElideRight
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.weight: Font.DemiBold
+                                    color: Theme.text
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingGroup {
+            title: Tr.t("Component gallery")
+            note: Tr.t("Interactive specimens of core yedotfileos v2.0.0 primitives in the active theme.")
+
+            SettingRow {
+                label: Tr.t("PillButton")
+                reading: Tr.t("Default · active · disabled")
+
+                RowLayout {
+                    spacing: 8
+
+                    PillButton {
+                        text: Tr.t("Default")
+                        icon: "󰏘"
+                    }
+
+                    PillButton {
+                        text: Tr.t("Active")
+                        icon: "󰄬"
+                        active: true
+                    }
+
+                    PillButton {
+                        text: Tr.t("Disabled")
+                        enabled: false
+                    }
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("SegmentedControl")
+                reading: Tr.t("Selected: %1").arg(root.gallerySegment)
+
+                SegmentedControl {
+                    options: [
+                        { id: "one", label: Tr.t("One") },
+                        { id: "two", label: Tr.t("Two") },
+                        { id: "three", label: Tr.t("Three") }
+                    ]
+                    current: root.gallerySegment
+                    onSelected: id => root.gallerySegment = id
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("ToggleSwitch")
+                reading: Tr.t("On and off states")
+
+                RowLayout {
+                    spacing: 12
+
+                    ToggleSwitch {
+                        checked: root.galleryToggleOn
+                        onToggled: checked => root.galleryToggleOn = checked
+                    }
+
+                    ToggleSwitch {
+                        checked: root.galleryToggleOff
+                        onToggled: checked => root.galleryToggleOff = checked
+                    }
+                }
+            }
+
+            SettingSlider {
+                label: Tr.t("SettingSlider")
+                value: root.gallerySlider
+                from: 0
+                to: 100
+                unit: "%"
+                onMoved: value => root.gallerySlider = value
+            }
+
+            SettingRow {
+                label: Tr.t("IconButton & Swatch")
+                reading: Tr.t("Square actions and 2×2 palette preview")
+
+                RowLayout {
+                    spacing: 12
+
+                    IconButton {
+                        icon: "󰏘"
+                        onClicked: root.galleryIconActive = !root.galleryIconActive
+                    }
+
+                    IconButton {
+                        icon: "󰄬"
+                        active: !root.galleryIconActive
+                        onClicked: root.galleryIconActive = !root.galleryIconActive
+                    }
+
+                    ColorSwatch {
+                        swatchSize: 11
+                        swatchRadius: 3
+                        colors: [Theme.background, Theme.surface, Theme.accent, Theme.text]
+                    }
+
+                    RingIndicator {
+                        implicitWidth: 32
+                        implicitHeight: 32
+                        progress: root.gallerySlider / 100
+                        thickness: 3
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: `${Math.round(root.gallerySlider)}`
+                            font.family: Theme.fontMono
+                            font.pixelSize: 9
+                            font.weight: Font.DemiBold
+                            color: Theme.text
+                        }
+                    }
+                }
+            }
+
+            SettingBlock {
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 3
+                    columnSpacing: 10
+                    rowSpacing: 10
+
+                    QuickTile {
+                        Layout.fillWidth: true
+                        implicitHeight: 62
+                        icon: "󰖩"
+                        label: Tr.t("Active tile")
+                        detail: root.galleryTileActive ? Tr.t("Connected") : Tr.t("Paused")
+                        active: root.galleryTileActive
+                        onToggled: root.galleryTileActive = !root.galleryTileActive
+                    }
+
+                    QuickTile {
+                        Layout.fillWidth: true
+                        implicitHeight: 62
+                        icon: "󰂯"
+                        label: Tr.t("Inactive tile")
+                        detail: Tr.t("Tap to toggle")
+                        active: !root.galleryTileActive
+                        onToggled: root.galleryTileActive = !root.galleryTileActive
+                    }
+
+                    QuickTile {
+                        Layout.fillWidth: true
+                        implicitHeight: 62
+                        icon: "󰀦"
+                        label: Tr.t("Unavailable")
+                        detail: Tr.t("Offline")
+                        unavailableReason: Tr.t("Hardware absent")
+                        available: false
+                    }
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Text input")
+                reading: Tr.t("%1 chars").arg(root.galleryText.length)
+
+                Rectangle {
+                    Layout.preferredWidth: 220
+                    Layout.preferredHeight: 30
+                    radius: Theme.radiusSmall
+                    color: Theme.island
+                    border.color: galleryInput.activeFocus
+                        ? Theme.accent : Theme.borderIn(QsWindow.window)
+                    border.width: 1
+
+                    Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                    TextInput {
+                        id: galleryInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 9
+                        anchors.rightMargin: 9
+                        verticalAlignment: TextInput.AlignVCenter
+                        text: root.galleryText
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.text
+                        selectByMouse: true
+                        selectionColor: Theme.accent
+                        selectedTextColor: Theme.accentText
+                        clip: true
+                        onTextEdited: root.galleryText = galleryInput.text
+                    }
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Status pills")
+                reading: Tr.t("Fixed semantic status indicators")
+
+                RowLayout {
+                    spacing: 8
+
+                    Repeater {
+                        model: [
+                            { label: Tr.t("Ready"),   tone: Theme.indicatorGood },
+                            { label: Tr.t("Warning"), tone: Theme.indicatorWarn },
+                            { label: Tr.t("Missing"), tone: Theme.indicatorBad }
+                        ]
+
+                        Rectangle {
+                            id: statusPill
+
+                            required property var modelData
+
+                            implicitWidth: pillRow.implicitWidth + 14
+                            implicitHeight: 24
+                            radius: Theme.radiusPill
+                            color: Qt.alpha(statusPill.modelData.tone, 0.14)
+                            border.color: Qt.alpha(statusPill.modelData.tone, 0.45)
+                            border.width: 1
+
+                            Row {
+                                id: pillRow
+                                anchors.centerIn: parent
+                                spacing: 5
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 6
+                                    height: 6
+                                    radius: 3
+                                    color: statusPill.modelData.tone
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: statusPill.modelData.label
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
+                                    font.weight: Font.DemiBold
+                                    color: statusPill.modelData.tone
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

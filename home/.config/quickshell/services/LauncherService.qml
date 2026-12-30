@@ -398,6 +398,80 @@ QtObject {
         /^(sqrt|cbrt|abs|round|floor|ceil|sin|cos|tan|asin|acos|atan|log|log10|log2|ln|exp|pow|min|max)\s*\(/i
 
     property var applications: []
+    property var providers: []
+    property var providerItems: []
+    property string providersDirectory: ""
+
+    readonly property string providersScript:
+        Quickshell.shellPath("scripts/launcher_providers.py")
+    property bool providersPending: false
+
+    function refreshProviders(): void {
+        if (root.providersProcess.running) {
+            root.providersPending = true
+            return
+        }
+        root.providersProcess.running = true
+    }
+
+    function createSampleProvider(): void {
+        if (root.sampleProviderProcess.running)
+            return
+        root.sampleProviderProcess.running = true
+    }
+
+    readonly property Process providersProcess: Process {
+        command: ["python3", root.providersScript, "list"]
+        running: true
+        onExited: {
+            if (root.providersPending) {
+                root.providersPending = false
+                root.refreshProviders()
+            }
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text || text.trim() === "")
+                    return
+                try {
+                    const data = JSON.parse(text)
+                    if (!data || !data.ok)
+                        return
+                    root.providersDirectory = String(data.directory ?? "")
+                    root.providers = Array.isArray(data.providers) ? data.providers : []
+                    root.providerItems = Array.isArray(data.items) ? data.items : []
+                } catch (error) {
+                    console.warn("Cannot parse launcher providers:", error)
+                }
+            }
+        }
+    }
+
+    readonly property Process sampleProviderProcess: Process {
+        command: ["python3", root.providersScript, "init-example"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const data = JSON.parse(text.trim())
+                    if (data && data.ok) {
+                        OsdService.requested(
+                            "󰃀",
+                            data.created
+                                ? Tr.t("Created sample bookmarks provider")
+                                : Tr.t("Sample bookmarks provider already exists"),
+                            -1)
+                        root.refreshProviders()
+                    } else {
+                        const err = data && data.error
+                            ? String(data.error) : Tr.t("Could not create sample provider")
+                        OsdService.requested("󰀦", err, -1)
+                    }
+                } catch (error) {
+                    OsdService.requested("󰀦", Tr.t("Could not create sample provider"), -1)
+                }
+            }
+        }
+    }
 
     // ── LAUNCH HISTORY ──────────────────────────────────────────────────────
     //
@@ -480,6 +554,7 @@ QtObject {
 
     function refresh(): void {
         root.applicationsProcess.running = true
+        root.refreshProviders()
     }
 
     function looksLikeMath(raw: string): bool {
@@ -520,8 +595,103 @@ QtObject {
 
         // A sum typed without the calculator's prefix, first.
         const sum = root.looksLikeMath(raw) ? root.calculate(raw, false) : []
-        const applications = sum.concat(root.rank(term))
-        return applications.concat(root.fallbacks(raw))
+        const aliasMatch = root.aliasMatches(term)
+        const appRows = root.rank(term).filter(app => !aliasMatch.appIds[app.id])
+        const providerRows = root.matchProviders(term)
+        return sum.concat(aliasMatch.rows, appRows, providerRows, root.fallbacks(raw))
+    }
+
+    function aliasMatches(term: string): var {
+        const rows = []
+        const appIds = {}
+        const map = SettingsService.launcherAliases
+        if (!term || !map || typeof map !== "object")
+            return { rows: rows, appIds: appIds }
+
+        const hits = []
+        for (const key of Object.keys(map)) {
+            const rawKey = String(key ?? "").trim()
+            const rawTarget = String(map[key] ?? "").trim()
+            if (rawKey === "" || rawTarget === "")
+                continue
+            const keyLower = rawKey.toLowerCase()
+            if (keyLower === term)
+                hits.push({ alias: rawKey, target: rawTarget, rank: 0 })
+            else if (keyLower.startsWith(term))
+                hits.push({ alias: rawKey, target: rawTarget, rank: 1 })
+        }
+
+        hits.sort((a, b) => {
+            if (a.rank !== b.rank)
+                return a.rank - b.rank
+            return a.alias.localeCompare(b.alias, undefined, { sensitivity: "base" })
+        })
+
+        for (const hit of hits) {
+            const targetLower = hit.target.toLowerCase()
+            const app = root.applications.find(item => {
+                const idLower = String(item.id ?? "").toLowerCase()
+                const nameLower = String(item.name ?? "").toLowerCase()
+                return idLower === targetLower
+                    || idLower === `${targetLower}.desktop`
+                    || nameLower === targetLower
+            })
+            if (app) {
+                if (appIds[app.id])
+                    continue
+                appIds[app.id] = true
+                rows.push(Object.assign({}, app, {
+                    subtitle: Tr.t("Alias %1 · %2").arg(hit.alias).arg(app.subtitle || app.name),
+                    aliasKey: hit.alias
+                }))
+            } else {
+                rows.push({
+                    kind: "command",
+                    id: `alias:${hit.alias}`,
+                    icon: "󰆍",
+                    name: hit.alias,
+                    subtitle: Tr.t("Alias → %1").arg(hit.target),
+                    argv: ["sh", "-c", hit.target],
+                    aliasKey: hit.alias
+                })
+            }
+        }
+        return { rows: rows, appIds: appIds }
+    }
+
+    function matchProviders(term: string): var {
+        if (!term || !root.providerItems || root.providerItems.length === 0)
+            return []
+        const lead = []
+        const rest = []
+        for (const item of root.providerItems) {
+            if (!item || !item.name)
+                continue
+            const nameLower = String(item.name).toLowerCase()
+            const subLower = String(item.subtitle ?? "").toLowerCase()
+            const provLower = String(item.providerName ?? "").toLowerCase()
+            const kwLower = Array.isArray(item.keywords)
+                ? item.keywords.join(" ").toLowerCase()
+                : String(item.keywords ?? "").toLowerCase()
+            if (nameLower.startsWith(term))
+                lead.push(item)
+            else if (nameLower.includes(term) || subLower.includes(term)
+                     || kwLower.includes(term) || provLower.includes(term))
+                rest.push(item)
+        }
+        return lead.concat(rest).map(item => ({
+            kind: "provider",
+            id: String(item.id || `${item.providerId || "provider"}:${item.name}`),
+            icon: String(item.icon || "󰃀"),
+            name: String(item.name),
+            subtitle: item.subtitle
+                ? `${item.providerName || Tr.t("Provider")} · ${item.subtitle}`
+                : String(item.providerName || Tr.t("Provider")),
+            exec: String(item.exec || ""),
+            url: String(item.url || ""),
+            copy: String(item.copy || ""),
+            providerName: String(item.providerName || "")
+        }))
     }
 
     // ── FALLBACK ROWS ───────────────────────────────────────────────────────
@@ -923,6 +1093,21 @@ QtObject {
             PassService.copyPassword(entry.passName ?? entry.id)
         else if (entry.kind === "pass-init")
             PassService.initInTerminal()
+        else if (entry.kind === "provider") {
+            const label = String(entry.name || entry.providerName || Tr.t("item"))
+            if (entry.url && String(entry.url).trim() !== "") {
+                Quickshell.execDetached(["xdg-open", String(entry.url).trim()])
+                OsdService.requested(entry.icon || "󰖟", Tr.t("Opening %1…").arg(label), -1)
+            } else if (entry.exec && String(entry.exec).trim() !== "") {
+                Quickshell.execDetached(["sh", "-c", String(entry.exec)])
+                OsdService.requested(entry.icon || "󰆍", Tr.t("Running %1…").arg(label), -1)
+            } else if (entry.copy && String(entry.copy) !== "") {
+                root.copy(String(entry.copy))
+                OsdService.requested(entry.icon || "󰅍", Tr.t("Copied %1").arg(label), -1)
+            } else {
+                OsdService.requested("󰀦", Tr.t("Provider item has no action: %1").arg(label), -1)
+            }
+        }
         else if (entry.kind === "session")
             SessionService.run(entry.id)
         else if (entry.kind === "command") {

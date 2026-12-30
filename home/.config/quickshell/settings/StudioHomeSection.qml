@@ -35,6 +35,24 @@ SettingsSection {
         ThemeService.designSystemOf(SettingsService.designSystem)
         ?? SettingsService.designSystems[0]
 
+    readonly property bool setupKeyboardReady:
+        KeyboardService.layout !== ""
+        || Boolean(SettingsService.keyboard && SettingsService.keyboard["input:kb_layout"])
+    readonly property string setupKeyboardReading:
+        KeyboardService.layout !== ""
+            ? `${KeyboardService.shortCode} · ${KeyboardService.layout}`
+            : (SettingsService.keyboard && SettingsService.keyboard["input:kb_layout"]
+                ? String(SettingsService.keyboard["input:kb_layout"])
+                : Tr.t("Configure layout and repeat"))
+    readonly property int setupDisplayLayoutCount:
+        Object.keys(SettingsService.displayLayouts ?? ({})).length
+    readonly property bool setupDisplaysReady: MonitorService.monitors.length > 0
+    readonly property string setupDisplaysReading:
+        root.setupDisplayLayoutCount > 0
+            ? Tr.t("%1 connected · %2 custom layout(s)")
+                .arg(MonitorService.monitors.length)
+                .arg(root.setupDisplayLayoutCount)
+            : Tr.t("%1 connected").arg(MonitorService.monitors.length)
     readonly property string setupBrowserName:
         DefaultsService.roleOf("browser")?.currentApp?.name || Tr.t("Not set")
     readonly property string setupFilesName:
@@ -42,9 +60,18 @@ SettingsSection {
     readonly property bool setupDefaultsReady:
         Boolean(DefaultsService.roleOf("browser")?.currentApp?.name)
         && Boolean(DefaultsService.roleOf("files")?.currentApp?.name)
+    readonly property bool setupThemeReady:
+        Boolean(SettingsService.designSystem) && Theme.activeName !== ""
     readonly property int healthIssues: HealthService.loaded
         ? Number(HealthService.summary.warn ?? 0) + Number(HealthService.summary.missing ?? 0)
         : 0
+    readonly property bool setupHealthReady: HealthService.loaded && root.healthIssues === 0
+    readonly property int setupReadyCount:
+        (root.setupKeyboardReady ? 1 : 0)
+        + (root.setupDisplaysReady ? 1 : 0)
+        + (root.setupDefaultsReady ? 1 : 0)
+        + (root.setupThemeReady ? 1 : 0)
+        + (root.setupHealthReady ? 1 : 0)
     readonly property string setupHealthReading: HealthService.loaded
         ? (root.healthIssues === 0
             ? Tr.t("All %1 checks OK").arg(HealthService.summary.total ?? 0)
@@ -431,7 +458,7 @@ SettingsSection {
 
                     Text {
                         Layout.fillWidth: true
-                        text: Tr.t("Configure the essentials for your desk")
+                        text: Tr.t("Follow the 5 essentials for Yedotfileos v2.0.0")
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeLabel
@@ -439,8 +466,48 @@ SettingsSection {
                     }
                 }
 
+                Rectangle {
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: progressBadgeRow.implicitWidth + 16
+                    implicitHeight: 24
+                    radius: Theme.radiusPill
+                    color: Qt.alpha(
+                        root.setupReadyCount === 5 ? Theme.indicatorGood : Theme.accent,
+                        0.14)
+                    border.color: Qt.alpha(
+                        root.setupReadyCount === 5 ? Theme.indicatorGood : Theme.accent,
+                        0.45)
+                    border.width: 1
+
+                    Row {
+                        id: progressBadgeRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: root.setupReadyCount === 5
+                                ? Theme.indicatorGood : Theme.accent
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Tr.t("%1 / 5 ready").arg(root.setupReadyCount)
+                            font.family: Theme.fontMono
+                            font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
+                            font.weight: Font.DemiBold
+                            color: root.setupReadyCount === 5
+                                ? Theme.indicatorGood : Theme.accent
+                        }
+                    }
+                }
+
                 PillButton {
-                    text: Tr.t("Dismiss")
+                    text: Tr.t("Finish setup")
+                    active: root.setupReadyCount === 5
                     implicitHeight: 26
                     onClicked: SettingsService.set("onboardingDismissed", true)
                 }
@@ -453,39 +520,25 @@ SettingsSection {
             }
 
             SetupRow {
-                icon: IconService.glyph("nav.appearance", "󰏘")
-                label: Tr.t("Theme & Look")
-                reading: `${root.activeSystem.shortLabel} · ${Tr.t(Theme.activeName)}`
-                statusColor: Theme.green
-                statusLabel: Tr.t("Ready")
+                icon: IconService.glyph("nav.input", "󰍽")
+                label: Tr.t("1. Keyboard & Input")
+                reading: root.setupKeyboardReading
+                statusColor: root.setupKeyboardReady ? Theme.indicatorGood : Theme.indicatorWarn
+                statusLabel: root.setupKeyboardReady ? Tr.t("Ready") : Tr.t("Needs setup")
 
                 PillButton {
                     text: Tr.t("Open")
                     implicitHeight: 26
-                    onClicked: root.openTab("appearance", "wallpaper")
-                }
-            }
-
-            SetupRow {
-                icon: IconService.glyph("nav.defaults", "󰣆")
-                label: Tr.t("Default Browser & Files")
-                reading: `${root.setupBrowserName} · ${root.setupFilesName}`
-                statusColor: root.setupDefaultsReady ? Theme.green : Theme.yellow
-                statusLabel: root.setupDefaultsReady ? Tr.t("Set") : Tr.t("Needs setup")
-
-                PillButton {
-                    text: Tr.t("Open")
-                    implicitHeight: 26
-                    onClicked: root.openTab("defaults", "")
+                    onClicked: root.openTab("input", "keyboard")
                 }
             }
 
             SetupRow {
                 icon: IconService.glyph("nav.monitors", "󰍹")
-                label: Tr.t("Displays")
-                reading: Tr.t("%1 connected").arg(MonitorService.monitors.length)
-                statusColor: MonitorService.monitors.length > 0 ? Theme.green : Theme.yellow
-                statusLabel: MonitorService.monitors.length > 0 ? Tr.t("Ready") : Tr.t("Pending")
+                label: Tr.t("2. Displays & Per-Monitor Layout")
+                reading: root.setupDisplaysReading
+                statusColor: root.setupDisplaysReady ? Theme.indicatorGood : Theme.indicatorWarn
+                statusLabel: root.setupDisplaysReady ? Tr.t("Ready") : Tr.t("Pending")
 
                 PillButton {
                     text: Tr.t("Open")
@@ -495,16 +548,44 @@ SettingsSection {
             }
 
             SetupRow {
+                icon: IconService.glyph("nav.defaults", "󰣆")
+                label: Tr.t("3. Default Browser & File Manager")
+                reading: `${root.setupBrowserName} · ${root.setupFilesName}`
+                statusColor: root.setupDefaultsReady ? Theme.indicatorGood : Theme.indicatorWarn
+                statusLabel: root.setupDefaultsReady ? Tr.t("Ready") : Tr.t("Needs setup")
+
+                PillButton {
+                    text: Tr.t("Open")
+                    implicitHeight: 26
+                    onClicked: root.openTab("defaults", "")
+                }
+            }
+
+            SetupRow {
+                icon: IconService.glyph("nav.appearance", "󰏘")
+                label: Tr.t("4. Theme & Design System")
+                reading: `${root.activeSystem.shortLabel} · ${Tr.t(Theme.activeName)}`
+                statusColor: root.setupThemeReady ? Theme.indicatorGood : Theme.indicatorWarn
+                statusLabel: root.setupThemeReady ? Tr.t("Ready") : Tr.t("Needs setup")
+
+                PillButton {
+                    text: Tr.t("Open")
+                    implicitHeight: 26
+                    onClicked: root.openTab("appearance", "wallpaper")
+                }
+            }
+
+            SetupRow {
                 icon: IconService.glyph("nav.keys", "󰌌")
-                label: Tr.t("Keys & Feature Health")
+                label: Tr.t("5. Keybindings & Feature Health")
                 reading: root.setupHealthReading
                 statusColor: !HealthService.loaded
                     ? Theme.textMuted
-                    : (root.healthIssues === 0 ? Theme.green : Theme.yellow)
+                    : (root.healthIssues === 0 ? Theme.indicatorGood : Theme.indicatorWarn)
                 statusLabel: !HealthService.loaded
                     ? Tr.t("Unchecked")
                     : (root.healthIssues === 0
-                        ? Tr.t("%1 OK").arg(HealthService.summary.ok ?? 0)
+                        ? Tr.t("Ready")
                         : Tr.t("%1 to review").arg(root.healthIssues))
 
                 RowLayout {
