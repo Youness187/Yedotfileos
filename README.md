@@ -12,6 +12,7 @@ This fork keeps that core and adds a Fedora-friendly setup, more theme systems, 
 [Fork changes](#what-changed-in-this-fork) ·
 [What it does](#what-it-does) ·
 [Installation](#installation) ·
+[Launcher providers](docs/launcher-providers.md) ·
 [Components](#components) ·
 [Keys](#keys) ·
 [Support boundaries](#support-boundaries) ·
@@ -65,7 +66,7 @@ The original header comments in many files still point at `github.com/andreumass
 - **25 curated palettes** including Material 3 Expressive, macOS, Fluent, T3 Code Dark/Light, True OLED Cyan/Mono and the original Catppuccin, Tokyo Night, Gruvbox, Nord, Rosé Pine and custom palettes.
 - **Studio home** — a redesigned Settings landing page with a live status strip, quick-customise grid and a dismissible Quick Setup checklist.
 - **Theme packs & component gallery** — export, validate, import, apply and remove portable theme packs (`yedotfileosThemePack: 2`), and inspect live interactive primitives and active tokens in **Settings → Appearance → Gallery**.
-- **Command Palette 2.0, custom providers & app aliases** — split-pane launcher with hero search, inspector, primary/secondary mode strip, math conversions, clipboard metadata, file search, `pass` password manager, window switcher, timer, emoji, desk panels, **app aliases**, and extensible JSON/script providers under `~/.config/yedotfileos/providers/` (`scripts/launcher_providers.py`).
+- **Command Palette 2.0, custom providers & app aliases** — split-pane launcher with hero search, inspector, primary/secondary mode strip, math conversions, clipboard metadata, file search, `pass` password manager, window switcher, timer, emoji, desk panels and app aliases. JSON and executable script providers are supported; see the [provider format and security notes](docs/launcher-providers.md).
 - **Per-display layouts & wallpapers** — override bar style/visibility, dock visibility and wallpaper independently per connected monitor from **Settings → Monitors** (`displayLayouts`).
 - **Power & Battery Hub** — on-demand sysfs battery health and cycle count readout, active recording idle inhibition, and **Why is my laptop awake?** (`systemd-inhibit`) inspection inside the Power panel.
 - **Default Apps manager** — Settings → Default Apps backed by an XDG MIME / role launcher script:
@@ -196,7 +197,7 @@ qs ipc call health refresh
 
 ### Requirements
 
-- **Fedora 42–44 / Nobara** or **Arch Linux** (rolling)
+- **Fedora** or **Arch Linux** (rolling). The installer has distro-specific package lists; check the [package lists](packages/) and `./setup doctor` on your target release before installing.
 - **Hyprland 0.55+** with Lua configuration (`~/.config/hypr/*.lua`); 0.56+ recommended
 - **Quickshell 0.3+**
 - A terminal or console for the initial install
