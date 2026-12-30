@@ -112,6 +112,16 @@ class DesignSystemsTest(unittest.TestCase):
         self.assertGreaterEqual(contrast("#38bdf8", "#000000"), 4.5)
         self.assertGreaterEqual(contrast("#000000", "#38bdf8"), 4.5)
 
+    def test_studio_theme_card_radius_expression_is_closed(self):
+        studio = read_qml("settings/StudioHomeSection.qml")
+        radius = re.search(
+            r"readonly property int sysRadius:(.*?)\n\s*width: systemFlow\.tileWidth",
+            studio,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(radius)
+        self.assertEqual(radius.group(1).count("("), radius.group(1).count(")"))
+
 
 if __name__ == "__main__":
     unittest.main()

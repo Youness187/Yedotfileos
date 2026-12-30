@@ -709,7 +709,7 @@ SettingsSection {
                         readonly property color sysText: systemCard.palColors?.text ?? Theme.text
                         readonly property int sysRadius: systemCard.modelData.id === "material3" ? 16
                             : (systemCard.modelData.id === "t3code" ? 6
-                                : (systemCard.modelData.id === "oled" ? 5 : 10)
+                                : (systemCard.modelData.id === "oled" ? 5 : 10))
 
                         width: systemFlow.tileWidth
                         implicitHeight: systemCol.implicitHeight + 22
