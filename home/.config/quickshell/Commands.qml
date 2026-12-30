@@ -856,6 +856,11 @@ Scope {
                     label: role.label,
                     currentId: role.currentId,
                     currentName: role.currentApp ? role.currentApp.name : ""
+                })),
+                fileChooser: DefaultsService.fileChooser.current ?? "",
+                portals: (DefaultsService.fileChooser.portals ?? []).map(p => ({
+                    id: p.id,
+                    label: p.label
                 }))
             })
         }
@@ -879,6 +884,14 @@ Scope {
                 return root.fail(`unknown role "${role}"`)
             DefaultsService.launch(roleKey)
             return root.ok({ role: roleKey, launched: true })
+        }
+
+        function portal(id: string): string {
+            const target = (id || "").trim().toLowerCase()
+            if (!target)
+                return root.fail("defaults portal needs <portalId>")
+            DefaultsService.setFileChooser(target)
+            return root.ok({ portal: target, asked: "set-portal" })
         }
     }
 

@@ -3,18 +3,23 @@
 # ╭──────────────────────────────────────────────────────────────────────────╮
 # │                                                                          │
 # │   D E F A U L T S                                                        │
-# │   default applications · xdg mime handlers, terminal and launchers       │
+# │   default applications · xdg mime, kde, dbus filemanager1 and portals    │
 # │                                                                          │
 # │   github.com/andreumassanet/impasto                                      │
 # │                                                                          │
 # ╰──────────────────────────────────────────────────────────────────────────╯
 
-"""Discover, inspect, update, and launch default desktop applications.
+"""Discover, sync, launch, and serve default desktop applications.
 
-Reads desktop entries in XDG + Flatpak precedence order, manages MIME type
-associations in ~/.config/mimeapps.list without clobbering unrelated sections
-or comments, stores non-MIME defaults (like the terminal) in
-$XDG_STATE_HOME/quickshell/default-apps.json, and launches the active app.
+- Syncs MIME associations across ~/.config/mimeapps.list (and
+  hyprland-mimeapps.list if present), xdg-mime, gio mime, xdg-settings, and
+  ~/.config/kdeglobals ([General] BrowserApplication=).
+- Installs a user D-Bus override for org.freedesktop.FileManager1 so browser
+  "Show in folder" / ShowItems / ShowFolders opens the chosen file manager
+  instead of hardcoded Nautilus.
+- Manages org.freedesktop.impl.portal.FileChooser in
+  ~/.config/xdg-desktop-portal/hyprland-portals.conf so browser file upload
+  and save dialogs use the chosen portal backend.
 """
 
 import configparser
@@ -26,6 +31,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from urllib.parse import unquote, urlparse
 
 XDG_CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
 XDG_STATE_HOME = os.environ.get("XDG_STATE_HOME") or os.path.expanduser(
@@ -39,11 +45,40 @@ FLATPAK_DIRS = (
 )
 
 MIMEAPPS_PATH = os.path.join(XDG_CONFIG_HOME, "mimeapps.list")
+HYPR_MIMEAPPS_PATH = os.path.join(XDG_CONFIG_HOME, "hyprland-mimeapps.list")
+KDEGLOBALS_PATH = os.path.join(XDG_CONFIG_HOME, "kdeglobals")
+DBUS_SERVICE_PATH = os.path.join(
+    XDG_DATA_HOME, "dbus-1", "services", "org.freedesktop.FileManager1.service"
+)
+PORTAL_DIRS = tuple(
+    os.path.join(root, "xdg-desktop-portal", "portals")
+    for root in dict.fromkeys((XDG_DATA_HOME, *XDG_DATA_DIRS.split(":")))
+    if root
+)
+SYS_PORTAL_CONF = "/usr/share/xdg-desktop-portal/hyprland-portals.conf"
+USER_PORTAL_CONF = os.path.join(
+    XDG_CONFIG_HOME, "xdg-desktop-portal", "hyprland-portals.conf"
+)
+
 STATE_DIR = os.path.join(XDG_STATE_HOME, "quickshell")
 STATE_PATH = os.path.join(STATE_DIR, "default-apps.json")
 
 FIELD_CODE_RE = re.compile(r"(?<!%)%[fFuUdDnNickvm]")
 SECTION_RE = re.compile(r"^\s*\[([^\]]+)\]\s*$")
+
+BROWSER_MIMES = (
+    "x-scheme-handler/http",
+    "x-scheme-handler/https",
+    "x-scheme-handler/about",
+    "x-scheme-handler/unknown",
+    "text/html",
+    "application/xhtml+xml",
+    "application/x-extension-htm",
+    "application/x-extension-html",
+    "application/x-extension-shtml",
+    "application/x-extension-xhtml",
+    "application/x-extension-xht",
+)
 
 ROLES = (
     {
@@ -52,13 +87,9 @@ ROLES = (
         "icon": "󰖟",
         "description": "Links, web searches and SUPER + B",
         "group": "core",
-        "mimes": (
-            "x-scheme-handler/http",
-            "x-scheme-handler/https",
-            "text/html",
-            "application/xhtml+xml",
-        ),
+        "mimes": BROWSER_MIMES,
         "categories": ("WebBrowser",),
+        "category_only": False,
         "fallback": "firefox.desktop",
         "launch_fallback": ("xdg-open", "about:blank"),
     },
@@ -66,10 +97,11 @@ ROLES = (
         "id": "files",
         "label": "File Manager",
         "icon": "󰉋",
-        "description": "Folders, downloads and SUPER + E",
+        "description": "Folders, browser Show in Folder and SUPER + E",
         "group": "core",
         "mimes": ("inode/directory",),
         "categories": ("FileManager",),
+        "category_only": True,
         "fallback": "org.gnome.Nautilus.desktop",
         "launch_fallback": ("nautilus", "--new-window"),
     },
@@ -81,6 +113,7 @@ ROLES = (
         "group": "core",
         "mimes": (),
         "categories": ("TerminalEmulator",),
+        "category_only": False,
         "fallback": "kitty.desktop",
         "launch_fallback": ("kitty",),
     },
@@ -98,6 +131,7 @@ ROLES = (
             "text/x-shellscript",
         ),
         "categories": ("TextEditor", "IDE"),
+        "category_only": False,
         "fallback": "",
         "launch_fallback": (),
     },
@@ -117,6 +151,7 @@ ROLES = (
             "image/avif",
         ),
         "categories": ("Viewer", "Photography"),
+        "category_only": False,
         "fallback": "",
         "launch_fallback": (),
     },
@@ -134,6 +169,7 @@ ROLES = (
             "video/x-msvideo",
         ),
         "categories": ("Video", "AudioVideo"),
+        "category_only": False,
         "fallback": "",
         "launch_fallback": (),
     },
@@ -152,6 +188,7 @@ ROLES = (
             "audio/x-opus+ogg",
         ),
         "categories": ("Audio", "Music"),
+        "category_only": False,
         "fallback": "",
         "launch_fallback": (),
     },
@@ -163,6 +200,7 @@ ROLES = (
         "group": "media",
         "mimes": ("application/pdf",),
         "categories": (),
+        "category_only": False,
         "fallback": "",
         "launch_fallback": (),
     },
@@ -174,12 +212,60 @@ ROLES = (
         "group": "media",
         "mimes": ("x-scheme-handler/mailto",),
         "categories": ("Email",),
+        "category_only": False,
         "fallback": "",
         "launch_fallback": (),
     },
 )
 
 ROLES_BY_ID = {role["id"]: role for role in ROLES}
+
+PORTAL_META = {
+    "gtk": (
+        "GTK File Chooser",
+        "Classic GTK open/save dialog used across Wayland browsers",
+        "󰉋",
+    ),
+    "gnome": (
+        "GNOME / Nautilus Dialog",
+        "Modern libadwaita picker backed by GNOME Files",
+        "󰀻",
+    ),
+    "kde": (
+        "KDE / Dolphin Dialog",
+        "Native KDE Plasma / Dolphin open and save dialog",
+        "󰖯",
+    ),
+    "lxqt": (
+        "LXQt / PCManFM-Qt Dialog",
+        "Lightweight Qt dialog powered by PCManFM-Qt",
+        "󰉋",
+    ),
+    "termfilechooser": (
+        "Terminal Chooser (yazi/lf)",
+        "Opens a terminal file manager for uploads and saves",
+        "󰞷",
+    ),
+}
+
+FILEMANAGER1_XML = """
+<node>
+  <interface name="org.freedesktop.FileManager1">
+    <method name="ShowFolders">
+      <arg type="as" name="URIs" direction="in"/>
+      <arg type="s" name="StartupId" direction="in"/>
+    </method>
+    <method name="ShowItems">
+      <arg type="as" name="URIs" direction="in"/>
+      <arg type="s" name="StartupId" direction="in"/>
+    </method>
+    <method name="ShowItemProperties">
+      <arg type="as" name="URIs" direction="in"/>
+      <arg type="s" name="StartupId" direction="in"/>
+    </method>
+  </interface>
+</node>
+"""
 
 
 def application_dirs():
@@ -312,86 +398,123 @@ def save_state(role_id, desktop_id):
     atomic_write(STATE_PATH, json.dumps(state, indent=2) + "\n")
 
 
-def read_mimeapps_defaults():
-    defaults = {}
-    if not os.path.isfile(MIMEAPPS_PATH):
-        return defaults
+def read_ini_section(path, section_name):
+    values = {}
+    if not os.path.isfile(path):
+        return values
     try:
-        with open(MIMEAPPS_PATH, "r", encoding="utf-8") as handle:
+        with open(path, "r", encoding="utf-8") as handle:
             lines = handle.readlines()
     except OSError:
-        return defaults
+        return values
 
-    in_defaults = False
+    in_section = False
     for raw in lines:
         stripped = raw.strip()
         if not stripped or stripped.startswith("#") or stripped.startswith(";"):
             continue
         match = SECTION_RE.match(raw)
         if match:
-            in_defaults = match.group(1).strip() == "Default Applications"
+            in_section = match.group(1).strip() == section_name
             continue
-        if in_defaults and "=" in raw:
+        if in_section and "=" in raw:
             key, val = raw.split("=", 1)
-            entries = split_semicolon(val)
-            if entries:
-                defaults[key.strip()] = entries[0]
-    return defaults
+            values[key.strip()] = val.strip()
+    return values
+
+
+def update_ini_section(path, section_name, updates, seed_defaults=None):
+    """Merge key/value updates into one INI section while preserving comments."""
+    if os.path.isfile(path):
+        with open(path, "r", encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    else:
+        lines = []
+
+    target_keys = set(updates.keys())
+    written = set()
+    output = []
+    in_section = False
+    saw_section = False
+
+    def flush_missing():
+        if seed_defaults:
+            for key, val in seed_defaults.items():
+                if key not in written and key not in target_keys:
+                    output.append(f"{key}={val}")
+                    written.add(key)
+        for key, val in updates.items():
+            if key not in written:
+                output.append(f"{key}={val}")
+                written.add(key)
+
+    for line in lines:
+        match = SECTION_RE.match(line)
+        if match:
+            if in_section:
+                flush_missing()
+            current_name = match.group(1).strip()
+            in_section = current_name == section_name
+            if in_section:
+                saw_section = True
+            output.append(line)
+            continue
+        if in_section and "=" in line and not line.lstrip().startswith(("#", ";")):
+            key = line.split("=", 1)[0].strip()
+            if key in target_keys:
+                if key not in written:
+                    output.append(f"{key}={updates[key]}")
+                    written.add(key)
+                continue
+            written.add(key)
+        output.append(line)
+
+    if in_section:
+        flush_missing()
+    elif not saw_section:
+        if output and output[-1].strip() != "":
+            output.append("")
+        output.append(f"[{section_name}]")
+        flush_missing()
+
+    atomic_write(path, "\n".join(output) + "\n")
+
+
+def read_mimeapps_defaults():
+    raw_map = read_ini_section(MIMEAPPS_PATH, "Default Applications")
+    out = {}
+    for key, val in raw_map.items():
+        entries = split_semicolon(val)
+        if entries:
+            out[key] = entries[0]
+    return out
 
 
 def update_mimeapps(mimes, desktop_id):
     if not mimes:
         return
-    if os.path.isfile(MIMEAPPS_PATH):
-        with open(MIMEAPPS_PATH, "r", encoding="utf-8") as handle:
-            lines = handle.read().splitlines()
-    else:
-        lines = []
-
-    target_set = set(mimes)
-    written = set()
-    output = []
-    in_defaults = False
-    saw_defaults = False
-
-    def flush_missing():
-        for mime in mimes:
-            if mime not in written:
-                output.append(f"{mime}={desktop_id}")
-                written.add(mime)
-
-    for line in lines:
-        match = SECTION_RE.match(line)
-        if match:
-            if in_defaults:
-                flush_missing()
-            section_name = match.group(1).strip()
-            in_defaults = section_name == "Default Applications"
-            if in_defaults:
-                saw_defaults = True
-            output.append(line)
-            continue
-        if in_defaults and "=" in line and not line.lstrip().startswith(("#", ";")):
-            key = line.split("=", 1)[0].strip()
-            if key in target_set:
-                if key not in written:
-                    output.append(f"{key}={desktop_id}")
-                    written.add(key)
-                continue
-        output.append(line)
-
-    if in_defaults:
-        flush_missing()
-    elif not saw_defaults:
-        if output and output[-1].strip() != "":
-            output.append("")
-        output.append("[Default Applications]")
-        flush_missing()
-
-    atomic_write(MIMEAPPS_PATH, "\n".join(output) + "\n")
+    updates = {mime: desktop_id for mime in mimes}
+    update_ini_section(MIMEAPPS_PATH, "Default Applications", updates)
+    if os.path.isfile(HYPR_MIMEAPPS_PATH):
+        update_ini_section(HYPR_MIMEAPPS_PATH, "Default Applications", updates)
 
 
-def run_query(cmd):
+def update_kdeglobals_browser(desktop_id):
+    update_ini_section(KDEGLOBALS_PATH, "General", {"BrowserApplication": desktop_id})
+
+
+def write_dbus_filemanager_service():
+    script_path = os.path.abspath(__file__)
+    py_bin = sys.executable or shutil.which("python3") or "/usr/bin/python3"
+    content = (
+        "[D-BUS Service]\n"
+        "Name=org.freedesktop.FileManager1\n"
+        f"Exec={shlex.quote(py_bin)} {shlex.quote(script_path)} dbus-filemanager\n"
+    )
+    atomic_write(DBUS_SERVICE_PATH, content)
+
+
+def run_best_effort(cmd, timeout=3):
     if not shutil.which(cmd[0]):
         return ""
     try:
@@ -399,7 +522,7 @@ def run_query(cmd):
             cmd,
             capture_output=True,
             text=True,
-            timeout=2,
+            timeout=timeout,
             check=False,
         )
         if result.returncode == 0:
@@ -409,18 +532,127 @@ def run_query(cmd):
     return ""
 
 
+def run_query(cmd):
+    return run_best_effort(cmd, timeout=2)
+
+
+def installed_file_choosers():
+    found = {}
+    for portal_dir in PORTAL_DIRS:
+        if not os.path.isdir(portal_dir):
+            continue
+        try:
+            filenames = sorted(os.listdir(portal_dir))
+        except OSError:
+            continue
+        for filename in filenames:
+            if not filename.endswith(".portal"):
+                continue
+            portal_id = filename[:-7]
+            if portal_id in found:
+                continue
+            full_path = os.path.join(portal_dir, filename)
+            props = read_ini_section(full_path, "portal")
+            interfaces = split_semicolon(props.get("Interfaces", ""))
+            if "org.freedesktop.impl.portal.FileChooser" not in interfaces:
+                continue
+            meta = PORTAL_META.get(
+                portal_id,
+                (
+                    f"{portal_id.upper()} File Chooser",
+                    f"Portal backend {portal_id}.portal",
+                    "󰉋",
+                ),
+            )
+            found[portal_id] = {
+                "id": portal_id,
+                "label": meta[0],
+                "description": meta[1],
+                "icon": meta[2],
+            }
+    return list(found.values())
+
+
+def current_portal_default_chain():
+    user_pref = read_ini_section(USER_PORTAL_CONF, "preferred")
+    if user_pref.get("default"):
+        return user_pref["default"]
+    sys_pref = read_ini_section(SYS_PORTAL_CONF, "preferred")
+    return sys_pref.get("default") or "hyprland;gtk"
+
+
+def list_file_choosers():
+    portals = installed_file_choosers()
+    portal_ids = {p["id"] for p in portals}
+    user_pref = read_ini_section(USER_PORTAL_CONF, "preferred")
+    current = ""
+    explicit = split_semicolon(
+        user_pref.get("org.freedesktop.impl.portal.FileChooser", "")
+    )
+    if explicit:
+        current = explicit[0]
+    else:
+        for candidate in split_semicolon(current_portal_default_chain()):
+            if candidate in portal_ids:
+                current = candidate
+                break
+    return {
+        "current": current,
+        "portals": portals,
+        "configPath": USER_PORTAL_CONF,
+    }
+
+
+def apply_file_chooser(portal_id, restart=True):
+    portals = installed_file_choosers()
+    by_id = {p["id"]: p for p in portals}
+    if portal_id not in by_id:
+        return None
+    update_ini_section(
+        USER_PORTAL_CONF,
+        "preferred",
+        {"org.freedesktop.impl.portal.FileChooser": portal_id},
+        seed_defaults={"default": current_portal_default_chain()},
+    )
+    if restart:
+        run_best_effort(["systemctl", "--user", "restart", "xdg-desktop-portal"], 4)
+    return by_id[portal_id]
+
+
+def auto_pair_portal(desktop_id):
+    low = (desktop_id or "").lower()
+    available = {p["id"] for p in installed_file_choosers()}
+    if "dolphin" in low and "kde" in available:
+        return "kde"
+    if "nautilus" in low:
+        if "gnome" in available:
+            return "gnome"
+        if "gtk" in available:
+            return "gtk"
+    if "pcmanfm-qt" in low and "lxqt" in available:
+        return "lxqt"
+    if any(name in low for name in ("yazi", "lf", "ranger")):
+        if "termfilechooser" in available:
+            return "termfilechooser"
+    return ""
+
+
 def candidates_for(role, apps, current_id):
     role_cats = set(role["categories"])
     role_mimes = set(role["mimes"])
+    cat_only = role.get("category_only", False)
     picked = []
     for app in apps.values():
         app_cats = set(app["categories"])
         app_mimes = set(app["mimeTypes"])
-        is_match = (
-            bool(role_cats & app_cats)
-            or bool(role_mimes & app_mimes)
-            or app["id"] == current_id
-        )
+        if cat_only:
+            is_match = bool(role_cats & app_cats) or app["id"] == current_id
+        else:
+            is_match = (
+                bool(role_cats & app_cats)
+                or bool(role_mimes & app_mimes)
+                or app["id"] == current_id
+            )
         if is_match:
             picked.append(app)
     picked.sort(key=lambda item: item["name"].lower())
@@ -464,6 +696,61 @@ def resolve_current(role, apps, mime_defaults, state):
     return fallback if not apps else ""
 
 
+def uri_to_path(uri):
+    raw = str(uri or "").strip()
+    if not raw:
+        return ""
+    if raw.startswith("file://"):
+        parsed = urlparse(raw)
+        return unquote(parsed.path or "")
+    return raw
+
+
+def unique_parent_dirs(paths):
+    seen = set()
+    dirs = []
+    for path in paths:
+        target = path if os.path.isdir(path) else (os.path.dirname(path) or "/")
+        if target not in seen:
+            seen.add(target)
+            dirs.append(target)
+    return dirs
+
+
+def build_file_manager_argv(app, paths, select_items=False):
+    """Build argv for opening folders or selecting items in any file manager."""
+    cleaned = [p for p in paths if p]
+    if not cleaned:
+        cleaned = [os.path.expanduser("~")]
+    app_id = (app or {}).get("id", "").lower()
+    raw_exec = (app or {}).get("exec", "")
+    parts = shlex.split(raw_exec) if raw_exec else []
+    bin_name = os.path.basename(parts[0]).lower() if parts else ""
+    is_terminal = bool((app or {}).get("terminal", False))
+
+    if select_items:
+        if "dolphin" in app_id or bin_name == "dolphin":
+            return ["dolphin", "--select", *cleaned]
+        if "nautilus" in app_id or bin_name == "nautilus":
+            return ["nautilus", "--select", *cleaned]
+        if "nemo" in app_id or bin_name == "nemo":
+            return ["nemo", *cleaned]
+        targets = unique_parent_dirs(cleaned)
+        if "thunar" in app_id or bin_name == "thunar":
+            return ["thunar", *targets]
+    else:
+        targets = cleaned
+
+    if parts:
+        if is_terminal:
+            term = shutil.which("kitty") or "xterm"
+            return [term, *parts, *targets]
+        return [*parts, *targets]
+    if app_id:
+        return ["gtk-launch", app_id]
+    return ["xdg-open", targets[0]]
+
+
 def cmd_list():
     apps = list_applications()
     mime_defaults = read_mimeapps_defaults()
@@ -493,6 +780,7 @@ def cmd_list():
                 "roles": roles_out,
                 "allApps": all_apps,
                 "mimeappsPath": MIMEAPPS_PATH,
+                "fileChooser": list_file_choosers(),
             }
         )
     )
@@ -518,26 +806,65 @@ def cmd_set(role_id, desktop_id):
 
     if role["mimes"]:
         update_mimeapps(role["mimes"], desktop_id)
-    if role_id == "browser" and shutil.which("xdg-settings"):
-        try:
-            subprocess.run(
-                ["xdg-settings", "set", "default-web-browser", desktop_id],
-                capture_output=True,
-                text=True,
-                timeout=3,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError):
-            pass
+        run_best_effort(["xdg-mime", "default", desktop_id, *role["mimes"]])
+        for mime in role["mimes"]:
+            run_best_effort(["gio", "mime", mime, desktop_id], timeout=2)
+
+    paired_portal = ""
+    if role_id == "browser":
+        run_best_effort(["xdg-settings", "set", "default-web-browser", desktop_id])
+        update_kdeglobals_browser(desktop_id)
+    elif role_id == "files":
+        write_dbus_filemanager_service()
+        if desktop_id != "org.gnome.Nautilus.desktop":
+            run_best_effort(["nautilus", "-q"], timeout=2)
+        run_best_effort(
+            [
+                "busctl",
+                "--user",
+                "call",
+                "org.freedesktop.DBus",
+                "/org/freedesktop/DBus",
+                "org.freedesktop.DBus",
+                "ReloadConfig",
+            ],
+            timeout=2,
+        )
+        paired_portal = auto_pair_portal(desktop_id)
+        if paired_portal:
+            apply_file_chooser(paired_portal, restart=True)
+
     save_state(role_id, desktop_id)
+    payload = {
+        "ok": True,
+        "role": role_id,
+        "label": role["label"],
+        "desktopId": desktop_id,
+        "app": apps[desktop_id],
+    }
+    if paired_portal:
+        payload["portal"] = paired_portal
+    print(json.dumps(payload))
+    return 0
+
+
+def cmd_set_portal(portal_id):
+    target = (portal_id or "").strip().lower()
+    if not target:
+        print(json.dumps({"ok": False, "error": "Empty portal id"}))
+        return 1
+    applied = apply_file_chooser(target, restart=True)
+    if not applied:
+        print(json.dumps({"ok": False, "error": f"Portal not installed: {target}"}))
+        return 1
     print(
         json.dumps(
             {
                 "ok": True,
-                "role": role_id,
-                "label": role["label"],
-                "desktopId": desktop_id,
-                "app": apps[desktop_id],
+                "kind": "portal",
+                "portal": target,
+                "label": applied["label"],
+                "configPath": USER_PORTAL_CONF,
             }
         )
     )
@@ -552,6 +879,85 @@ def spawn_detached(argv):
         stderr=subprocess.DEVNULL,
         start_new_session=True,
     )
+
+
+def open_paths_in_file_manager(uris, select_items=False):
+    apps = list_applications()
+    mime_defaults = read_mimeapps_defaults()
+    state = load_state()
+    role = ROLES_BY_ID["files"]
+    desktop_id = resolve_current(role, apps, mime_defaults, state)
+    app = apps.get(desktop_id)
+    paths = [uri_to_path(uri) for uri in uris if uri]
+    argv = build_file_manager_argv(app, paths, select_items=select_items)
+    if argv:
+        spawn_detached(argv)
+
+
+def cmd_dbus_filemanager():
+    import gi
+
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio, GLib
+
+    loop = GLib.MainLoop()
+    idle_source = {"id": 0}
+
+    def quit_idle():
+        idle_source["id"] = 0
+        loop.quit()
+        return False
+
+    def reset_idle():
+        if idle_source["id"]:
+            GLib.source_remove(idle_source["id"])
+        idle_source["id"] = GLib.timeout_add_seconds(60, quit_idle)
+
+    def on_method_call(
+        _connection, _sender, _path, _interface, method_name, parameters, invocation
+    ):
+        reset_idle()
+        try:
+            uris, _startup_id = parameters.unpack()
+            if method_name == "ShowItems":
+                open_paths_in_file_manager(uris, select_items=True)
+            elif method_name in ("ShowFolders", "ShowItemProperties"):
+                open_paths_in_file_manager(uris, select_items=False)
+            invocation.return_value(None)
+        except Exception as error:
+            invocation.return_dbus_error(
+                "org.freedesktop.DBus.Error.Failed", str(error)
+            )
+
+    node_info = Gio.DBusNodeInfo.new_for_xml(FILEMANAGER1_XML)
+    iface_info = node_info.lookup_interface("org.freedesktop.FileManager1")
+
+    def on_bus_acquired(connection, _name):
+        connection.register_object(
+            "/org/freedesktop/FileManager1",
+            iface_info,
+            on_method_call,
+            None,
+            None,
+        )
+        reset_idle()
+
+    def on_name_lost(_connection, _name):
+        loop.quit()
+
+    owner_id = Gio.bus_own_name(
+        Gio.BusType.SESSION,
+        "org.freedesktop.FileManager1",
+        Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT | Gio.BusNameOwnerFlags.REPLACE,
+        on_bus_acquired,
+        None,
+        on_name_lost,
+    )
+    try:
+        loop.run()
+    finally:
+        Gio.bus_unown_name(owner_id)
+    return 0
 
 
 def cmd_launch(role_id):
@@ -641,10 +1047,15 @@ def main(argv):
     action = argv[1]
     if action == "set" and len(argv) >= 4:
         return cmd_set(argv[2], argv[3])
+    if action == "set-portal" and len(argv) >= 3:
+        return cmd_set_portal(argv[2])
     if action == "launch" and len(argv) >= 3:
         return cmd_launch(argv[2])
+    if action == "dbus-filemanager":
+        return cmd_dbus_filemanager()
     sys.stderr.write(
-        "Usage: defaults.py [list] | set <role> <desktop_id> | launch <role>\n"
+        "Usage: defaults.py [list] | set <role> <desktop_id> "
+        "| set-portal <portal_id> | launch <role> | dbus-filemanager\n"
     )
     return 1
 

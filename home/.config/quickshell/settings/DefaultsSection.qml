@@ -76,6 +76,120 @@ SettingsSection {
         }
     }
 
+    // ── FILE UPLOAD & SAVE DIALOG (XDG-DESKTOP-PORTAL) ──────────────────────
+
+    SettingGroup {
+        title: Tr.t("File upload & save dialog")
+        note: Tr.t("Controls the picker shown when browsers upload or save files (xdg-desktop-portal). Opening a folder from a browser always uses your File Manager above via D-Bus.")
+        hint: Tr.t("Only installed portal backends appear here. Install xdg-desktop-portal-kde for the Dolphin upload dialog or xdg-desktop-portal-termfilechooser for yazi/lf.")
+
+        SettingBlock {
+            Flow {
+                id: portalFlow
+
+                Layout.fillWidth: true
+                spacing: 10
+
+                readonly property var portals: DefaultsService.fileChooser.portals ?? []
+                readonly property string currentPortal:
+                    DefaultsService.fileChooser.current ?? ""
+                readonly property int columns: portalFlow.width >= 540 ? 3 : 2
+                readonly property int tileWidth: Math.max(
+                    180,
+                    Math.floor((portalFlow.width - (portalFlow.columns - 1) * portalFlow.spacing)
+                        / portalFlow.columns))
+
+                Repeater {
+                    model: portalFlow.portals
+
+                    delegate: Rectangle {
+                        id: portalCard
+
+                        required property var modelData
+                        readonly property bool active:
+                            portalFlow.currentPortal === (portalCard.modelData.id ?? "")
+
+                        width: portalFlow.tileWidth
+                        implicitHeight: portalCol.implicitHeight + 20
+                        radius: Theme.isT3Code ? 6 : Theme.radiusMedium
+                        color: portalCard.active
+                            ? (Theme.isOled ? "#000000"
+                                : (Theme.isMaterial3 ? Theme.m3SecondaryContainer : Theme.accentWash))
+                            : (portalMouse.containsMouse
+                                ? Theme.surfaceHoverIn(QsWindow.window) : Theme.island)
+                        border.color: portalCard.active || portalMouse.containsMouse
+                            ? Theme.accent : Theme.borderIn(QsWindow.window)
+                        border.width: portalCard.active ? 1.5 : 1
+
+                        Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                        MouseArea {
+                            id: portalMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: !DefaultsService.busy
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: DefaultsService.setFileChooser(portalCard.modelData.id ?? "")
+                        }
+
+                        RowLayout {
+                            id: portalCol
+
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 11
+                            spacing: 10
+
+                            Rectangle {
+                                Layout.preferredWidth: 32
+                                Layout.preferredHeight: 32
+                                Layout.alignment: Qt.AlignVCenter
+                                radius: Theme.isT3Code ? 6 : Theme.radiusSmall
+                                color: portalCard.active ? Theme.accent : Theme.surfaceHoverIn(QsWindow.window)
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: portalCard.modelData.icon ?? "󰉋"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 15
+                                    color: portalCard.active ? Theme.accentText : Theme.accent
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: Tr.t(portalCard.modelData.label ?? "")
+                                    elide: Text.ElideRight
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.weight: Font.DemiBold
+                                    color: portalCard.active ? Theme.accent : Theme.text
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: Tr.t(portalCard.modelData.description ?? "")
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 2
+                                    elide: Text.ElideRight
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
+                                    color: Theme.textMuted
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // ── MEDIA & DOCUMENTS ───────────────────────────────────────────────────
 
     SettingGroup {
@@ -96,7 +210,7 @@ SettingsSection {
 
     SettingGroup {
         title: Tr.t("Associations")
-        note: Tr.t("Changes apply immediately to XDG openers and Hyprland SUPER + B / E / Return.")
+        note: Tr.t("Syncs mimeapps.list, xdg-mime, gio mime, kdeglobals, D-Bus FileManager1 and xdg-desktop-portal.")
 
         SettingRow {
             label: Tr.t("MIME config file")
@@ -109,6 +223,11 @@ SettingsSection {
                 implicitHeight: 30
                 onClicked: DefaultsService.refresh()
             }
+        }
+
+        SettingRow {
+            label: Tr.t("Portal config file")
+            reading: DefaultsService.fileChooser.configPath ?? ""
         }
 
         SettingRow {

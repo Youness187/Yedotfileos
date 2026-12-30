@@ -62,6 +62,7 @@ singleton PackagesService    1.0 services/PackagesService.qml
 singleton ProfileService     1.0 services/ProfileService.qml
 singleton IconService        1.0 services/IconService.qml
 singleton DefaultsService    1.0 services/DefaultsService.qml
+singleton HealthService      1.0 services/HealthService.qml
 
 Card             1.0 components/Card.qml
 ColorSwatch      1.0 components/ColorSwatch.qml

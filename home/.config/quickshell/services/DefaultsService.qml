@@ -24,6 +24,11 @@ Singleton {
     property var roles: []
     property var allApps: []
     property string mimeappsPath: "~/.config/mimeapps.list"
+    property var fileChooser: ({
+        current: "",
+        portals: [],
+        configPath: "~/.config/xdg-desktop-portal/hyprland-portals.conf"
+    })
     property bool loading: false
     property bool busy: false
     property string lastError: ""
@@ -60,6 +65,15 @@ Singleton {
         root.setProcess.running = true
     }
 
+    function setFileChooser(portalId: string): void {
+        if (!portalId || root.setProcess.running)
+            return
+        root.busy = true
+        root.lastError = ""
+        root.setProcess.command = ["python3", root.script, "set-portal", portalId]
+        root.setProcess.running = true
+    }
+
     function launch(roleId: string): void {
         if (!roleId)
             return
@@ -81,6 +95,8 @@ Singleton {
                     root.allApps = parsed.allApps
                 if (typeof parsed.mimeappsPath === "string" && parsed.mimeappsPath !== "")
                     root.mimeappsPath = parsed.mimeappsPath
+                if (parsed.fileChooser && typeof parsed.fileChooser === "object")
+                    root.fileChooser = parsed.fileChooser
             }
         }
     }
@@ -96,10 +112,15 @@ Singleton {
                 if (!parsed)
                     return
                 if (parsed.ok) {
-                    const roleLabel = parsed.label || parsed.role || ""
-                    const appName = parsed.app?.name || parsed.desktopId || ""
                     root.lastError = ""
-                    OsdService.requested("󰄬", `Default ${roleLabel}: ${appName}`, -1)
+                    if (parsed.kind === "portal") {
+                        const portalLabel = parsed.label || parsed.portal || ""
+                        OsdService.requested("󰄬", `File upload dialog: ${portalLabel}`, -1)
+                    } else {
+                        const roleLabel = parsed.label || parsed.role || ""
+                        const appName = parsed.app?.name || parsed.desktopId || ""
+                        OsdService.requested("󰄬", `Default ${roleLabel}: ${appName}`, -1)
+                    }
                 } else {
                     root.lastError = parsed.error || "Could not update default app"
                     OsdService.requested("󰀦", root.lastError, -1)

@@ -177,6 +177,8 @@ Singleton {
     readonly property alias launcherLayout: config.launcherLayout
     readonly property alias launcherFeedback: config.launcherFeedback
     readonly property alias launcherPreview: config.launcherPreview
+    readonly property alias launcherAllModes: config.launcherAllModes
+    readonly property alias onboardingDismissed: config.onboardingDismissed
     readonly property alias windowRules: config.windowRules
     readonly property alias language: config.language
 
@@ -671,7 +673,8 @@ Singleton {
         "barHidden", "desktopHidden",
         "gameMode", "powerTileProfile", "brightnessBelowFloor", "themeTargets", "calendarLinks",
         "wallpaperFavourites", "wallpaperRotateMinutes", "wallpaperRotateFavourites",
-        "recorderAudio", "recorderAudioMode", "captureShape", "captureKind"
+        "recorderAudio", "recorderAudioMode", "captureShape", "captureKind",
+        "onboardingDismissed"
     ]
 
     // A Store never read from disk: its initialisers are the defaults.
@@ -755,6 +758,61 @@ Singleton {
     // Resets the active profile to defaults; machine keys are kept.
     function reset(): void {
         root.adopt({})
+    }
+
+    // Resets only the specified stored keys to their defaults.
+    function resetKeys(keys: var): int {
+        if (!root.arrived || !keys)
+            return 0
+        let count = 0
+        for (const key of keys) {
+            if (root.storedKeys.indexOf(key) < 0)
+                continue
+            const fallback = root.pristine[key]
+            if (fallback === undefined)
+                continue
+            config[key] = root.copy(fallback)
+            count++
+        }
+        return count
+    }
+
+    // Exports every stored setting (profile + machine) as a portable JSON object.
+    function exportSnapshot(): var {
+        const settings = {}
+        for (const key of root.storedKeys)
+            settings[key] = root.copy(config[key])
+        return {
+            yedotfileosSettings: 1,
+            exportedAt: new Date().toISOString(),
+            settings: settings
+        }
+    }
+
+    // Imports a full snapshot exported by `exportSnapshot()` or a raw key map.
+    function importSnapshot(doc: var): var {
+        if (!root.arrived)
+            return { ok: false, error: "Settings not loaded yet" }
+        const source = doc && typeof doc === "object"
+            && doc.settings && typeof doc.settings === "object"
+            ? doc.settings : doc
+        if (!source || typeof source !== "object")
+            return { ok: false, error: "No valid settings found in file" }
+        let count = 0
+        const pending = {}
+        for (const key of root.storedKeys) {
+            if (!Object.prototype.hasOwnProperty.call(source, key))
+                continue
+            if (!root.accepts(key, source[key]))
+                continue
+            pending[key] = root.copy(source[key])
+            count++
+        }
+        if (count === 0)
+            return { ok: false, error: "No valid settings found in file" }
+        for (const key of Object.keys(pending))
+            config[key] = pending[key]
+        return { ok: true, count: count }
     }
 
     // A new desk types in the machine's layout, the one systemd-localed wrote
@@ -1319,7 +1377,9 @@ Singleton {
         property int iconScale: 100
         property string launcherLayout: "list"
         property bool launcherFeedback: true
-        property bool launcherPreview: true
+        property bool launcherPreview: false
+        property bool launcherAllModes: false
+        property bool onboardingDismissed: false
 
         // GUI-managed Hyprland window rules written by compositor.py.
         property var windowRules: []

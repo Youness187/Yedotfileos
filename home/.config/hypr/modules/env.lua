@@ -20,6 +20,10 @@ hl.env("XCURSOR_THEME",    "Bibata-Modern-Classic")
 -- · Quickshell draws from its own Theme.qml and is unaffected.
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
+-- · prefer the desktop portal for GTK native open/save dialogs, so browsers
+-- · and GTK apps use the file chooser selected in Settings → Default Apps.
+hl.env("GTK_USE_PORTAL", "1")
+
 -- · user folders from user-dirs.dirs, since their names are localised. Parsed
 -- · directly because `xdg-user-dir` returns $HOME for an unset key.
 local home   = os.getenv("HOME")
