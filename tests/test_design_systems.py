@@ -122,6 +122,25 @@ class DesignSystemsTest(unittest.TestCase):
         self.assertIsNotNone(radius)
         self.assertEqual(radius.group(1).count("("), radius.group(1).count(")"))
 
+    def test_network_icon_uses_state_glyphs_and_selected_pack(self):
+        network = read_qml("services/NetworkService.qml")
+        icons = read_qml("services/IconService.qml")
+        for slot in (
+            "mod.network.wired",
+            "mod.network.wifi",
+            "mod.network.off",
+            "mod.network.searching",
+        ):
+            self.assertIn(f'"{slot}"', network)
+            self.assertEqual(icons.count(f'"{slot}":'), 5)
+        self.assertIn('IconService.glyph("mod.network", fallback)', network)
+        self.assertIn('id: "mod.network.wired", label: "Wired network"', icons)
+        self.assertIn('pack["mod.network.wired"] ?? pack["mod.network"]', icons)
+        self.assertIn("papirus-icon-theme", (ROOT / "packages" / "pacman.txt").read_text())
+        self.assertIn("adwaita-icon-theme", (ROOT / "packages" / "pacman.txt").read_text())
+        self.assertIn("papirus-icon-theme", (ROOT / "packages" / "dnf.txt").read_text())
+        self.assertIn("adwaita-icon-theme", (ROOT / "packages" / "dnf.txt").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()
