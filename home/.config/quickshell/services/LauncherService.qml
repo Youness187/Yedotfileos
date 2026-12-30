@@ -522,25 +522,43 @@ QtObject {
     // Known fiat/crypto tickers and aliases for plain-mode quote/pair detection
     // and network debounce classification.
     readonly property var calcMoneyTokens: ({
-        aud: true, bgn: true, brl: true, cad: true, chf: true, cny: true, czk: true,
-        dkk: true, eur: true, gbp: true, hkd: true, huf: true, idr: true, ils: true,
-        inr: true, isk: true, jpy: true, krw: true, mxn: true, myr: true, nok: true,
-        nzd: true, php: true, pln: true, ron: true, sek: true, sgd: true, thb: true,
-        "try": true, usd: true, zar: true,
-        dollar: true, dollars: true, euro: true, euros: true, pound: true, pounds: true,
-        quid: true, sterling: true, yen: true, won: true, rupee: true, rupees: true,
-        franc: true, francs: true, yuan: true, rmb: true, peso: true, pesos: true,
-        btc: true, bitcoin: true, xbt: true, eth: true, ethereum: true, ether: true,
-        sol: true, solana: true, usdt: true, tether: true, usdc: true, bnb: true,
-        xrp: true, ripple: true, ada: true, cardano: true, doge: true, dogecoin: true,
-        dot: true, polkadot: true, avax: true, avalanche: true, pol: true, matic: true,
-        polygon: true, ltc: true, litecoin: true, bch: true, link: true, chainlink: true,
-        uni: true, uniswap: true, atom: true, cosmos: true, xlm: true, stellar: true,
-        xmr: true, monero: true, trx: true, tron: true, sui: true, apt: true, aptos: true,
-        arb: true, arbitrum: true, op: true, optimism: true, near: true, shib: true,
-        pepe: true, ton: true, toncoin: true, aave: true, fil: true, filecoin: true,
-        icp: true, hbar: true, hedera: true, vet: true, vechain: true, algo: true,
-        algorand: true, etc: true, zec: true, zcash: true, dash: true, dai: true
+        aave: true, ada: true, aed: true, afn: true, algo: true, algorand: true, all: true, amd: true,
+        ang: true, aoa: true, apt: true, aptos: true, arb: true, arbitrum: true, ars: true, atom: true,
+        aud: true, avalanche: true, avax: true, awg: true, azn: true, baht: true, balboa: true, bam: true,
+        bbd: true, bch: true, bdt: true, bgn: true, bhd: true, bif: true, birr: true, bitcoin: true,
+        bmd: true, bnb: true, bnd: true, bob: true, bolivar: true, brl: true, bsd: true, btc: true,
+        btn: true, bwp: true, byn: true, bzd: true, cad: true, cardano: true, cdf: true, cedi: true,
+        chainlink: true, chf: true, clf: true, clp: true, cnh: true, cny: true, colon: true, cop: true,
+        cordoba: true, cosmos: true, crc: true, cup: true, cve: true, czk: true, dai: true, dash: true,
+        dh: true, dirham: true, dirhams: true, djf: true, dkk: true, doge: true, dogecoin: true, dollar: true,
+        dollars: true, dong: true, dop: true, dot: true, dram: true, dzd: true, egp: true, ern: true,
+        etb: true, etc: true, eth: true, ether: true, ethereum: true, eur: true, euro: true, euros: true,
+        fil: true, filecoin: true, fjd: true, fkp: true, fok: true, forint: true, franc: true, francs: true,
+        gbp: true, gel: true, ggp: true, ghs: true, gip: true, gmd: true, gnf: true, gtq: true,
+        guarani: true, gyd: true, hbar: true, hedera: true, hkd: true, hnl: true, hrk: true, hryvnia: true,
+        htg: true, huf: true, icp: true, idr: true, ils: true, imp: true, inr: true, iqd: true,
+        irr: true, isk: true, jep: true, jmd: true, jod: true, jpy: true, kes: true, kgs: true,
+        khr: true, kid: true, kmf: true, koruna: true, krona: true, kronor: true, krw: true, kwd: true,
+        kyat: true, kyd: true, kzt: true, lak: true, lari: true, lbp: true, lempira: true, link: true,
+        lira: true, litecoin: true, lkr: true, lrd: true, lsl: true, ltc: true, lyd: true, mad: true,
+        manat: true, matic: true, mdl: true, mga: true, mkd: true, mmk: true, mnt: true, monero: true,
+        mop: true, mru: true, mur: true, mvr: true, mwk: true, mxn: true, myr: true, mzn: true,
+        nad: true, naira: true, near: true, ngn: true, nio: true, nok: true, npr: true, nzd: true,
+        omr: true, op: true, optimism: true, pab: true, pen: true, pepe: true, peso: true, pesos: true,
+        pgk: true, php: true, pkr: true, pln: true, pol: true, polkadot: true, polygon: true, pound: true,
+        pounds: true, pyg: true, qar: true, quetzal: true, quid: true, rand: true, reais: true, real: true,
+        ripple: true, riyal: true, riyals: true, rmb: true, ron: true, rouble: true, rsd: true, rub: true,
+        ruble: true, rubles: true, rufiyaa: true, rupee: true, rupees: true, rwf: true, sar: true, sbd: true,
+        scr: true, sdg: true, sek: true, sgd: true, shekel: true, shekels: true, shib: true, shp: true,
+        sle: true, sll: true, sol: true, solana: true, som: true, somoni: true, sos: true, srd: true,
+        ssp: true, stellar: true, sterling: true, stn: true, sui: true, syp: true, szl: true, taka: true,
+        tenge: true, tether: true, thb: true, tjs: true, tmt: true, tnd: true, ton: true, toncoin: true,
+        top: true, tron: true, trx: true, "try": true, ttd: true, tvd: true, twd: true, tzs: true,
+        uah: true, ugx: true, uni: true, uniswap: true, usd: true, usdc: true, usdt: true, uyu: true,
+        uzs: true, vechain: true, ves: true, vet: true, vnd: true, vuv: true, won: true, wst: true,
+        xaf: true, xbt: true, xcd: true, xcg: true, xdr: true, xlm: true, xmr: true, xof: true,
+        xpf: true, xrp: true, yen: true, yer: true, yuan: true, zar: true, zcash: true, zec: true,
+        zloty: true, zmw: true, zwg: true, zwl: true
     })
 
     property var applications: []
@@ -707,28 +725,28 @@ QtObject {
         const clean = String(token ?? "").trim().toLowerCase()
         if (clean === "")
             return false
-        if (/^(?:us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|[$€£¥₩₹])$/.test(clean))
+        if (/^(?:us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|r\$|[$€£¥₩₹₺₪₦₴₸₫₽])$/.test(clean))
             return true
         return root.calcMoneyTokens[clean] === true
     }
 
     function looksLikeConversion(raw: string): bool {
-        return /^(?:(?:us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|[$€£¥₩₹])\s*)?(?:[+-]?[\d.(]|(?:pi|tau|phi|e|ans|π|τ|φ)\b).+?(?:\s+(?:to|in|as)\s+|\s*(?:->|→)\s*)[a-zA-Z°µ$€£¥₩₹][a-zA-Z0-9°µ\/^²³._\s-]*$/i.test(raw)
+        return /^(?:(?:us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|r\$|[$€£¥₩₹₺₪₦₴₸₫₽])\s*)?(?:[+-]?[\d.(]|(?:pi|tau|phi|e|ans|π|τ|φ)\b).+?(?:\s+(?:to|in|as)\s+|\s*(?:->|→)\s*)[a-zA-Z°µ$€£¥₩₹₺₪₦₴₸₫₽][a-zA-Z0-9°µ\/^²³._\s-]*$/i.test(raw)
     }
 
     function looksLikeQuoteOrPair(raw: string): bool {
-        const priceLead = raw.match(/^(?:price(?:\s+of)?\s+([a-zA-Z0-9$€£¥₩₹]+)(?:\s+(?:in\s+)?([a-zA-Z$€£¥₩₹]+))?|([a-zA-Z0-9$€£¥₩₹]+)\s+price(?:\s+(?:in\s+)?([a-zA-Z$€£¥₩₹]+))?)$/i)
+        const priceLead = raw.match(/^(?:price(?:\s+of)?\s+([a-zA-Z0-9$€£¥₩₹₺₪₦₴₸₫₽]+)(?:\s+(?:in\s+)?([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]+))?|([a-zA-Z0-9$€£¥₩₹₺₪₦₴₸₫₽]+)\s+price(?:\s+(?:in\s+)?([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]+))?)$/i)
         if (priceLead) {
             const asset = priceLead[1] || priceLead[3] || ""
             return root.isMoneyToken(asset)
         }
-        const pair = raw.match(/^([a-zA-Z$€£¥₩₹]{1,12})\s+([a-zA-Z$€£¥₩₹]{1,12})$/)
+        const pair = raw.match(/^([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]{1,12})\s+([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]{1,12})$/)
         if (pair && root.isMoneyToken(pair[1]) && root.isMoneyToken(pair[2]))
             return true
-        const leadSym = raw.match(/^(us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|[$€£¥₩₹])\s*[\d,._+\-*/() ]+\s+([a-zA-Z$€£¥₩₹]{1,12})$/i)
+        const leadSym = raw.match(/^(us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|r\$|[$€£¥₩₹₺₪₦₴₸₫₽])\s*[\d,._+\-*/() ]+\s+([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]{1,12})$/i)
         if (leadSym && root.isMoneyToken(leadSym[2]))
             return true
-        const amtPair = raw.match(/^[+-]?[\d,._]+\s+([a-zA-Z$€£¥₩₹]{1,12})\s+([a-zA-Z$€£¥₩₹]{1,12})$/)
+        const amtPair = raw.match(/^[+-]?[\d,._]+\s+([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]{1,12})\s+([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]{1,12})$/)
         if (amtPair && root.isMoneyToken(amtPair[1]) && root.isMoneyToken(amtPair[2]))
             return true
         return false
@@ -738,7 +756,7 @@ QtObject {
         const text = String(raw ?? "").trim()
         if (text === "")
             return false
-        if (/[$€£¥₩₹]/.test(text) || /\bprice\b/i.test(text))
+        if (/[$€£¥₩₹₺₪₦₴₸₫₽]/.test(text) || /\bprice\b/i.test(text))
             return true
         const words = text.toLowerCase().match(/[a-z]{2,12}/g)
         if (!words)

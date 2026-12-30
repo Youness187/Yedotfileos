@@ -505,6 +505,17 @@ def _extract_qml_property_expr(source: str, prop_name: str) -> str:
 
 
 class TestLauncherServiceSearchAndBangs(unittest.TestCase):
+    def test_qml_money_tokens_cover_all_fiat_codes_and_aliases(self):
+        source = LAUNCHER_SERVICE.read_text(encoding="utf-8")
+        expr = _extract_qml_property_expr(source, "calcMoneyTokens")
+        tokens = set(re.findall(r'(?:"([^"]+)"|([a-z][a-z0-9]*))\s*:\s*true', expr))
+        present = {quoted or bare for quoted, bare in tokens}
+        for code in calc.FIAT_CODES:
+            self.assertIn(code.lower(), present, f"missing fiat token {code}")
+        for alias in calc.FIAT_ALIASES:
+            if " " not in alias and alias.isalpha():
+                self.assertIn(alias.lower(), present, f"missing fiat alias {alias}")
+
     def test_qml_wiring_and_layout_untouched(self):
         source = LAUNCHER_SERVICE.read_text(encoding="utf-8")
         # Async helper wiring
@@ -636,6 +647,12 @@ const out = {{
     addressSearch: normRows(root.search("example.com")),
     looksLikeMath: {{
         fiat: root.looksLikeMath("100 usd to eur"),
+        mad_fiat: root.looksLikeMath("100 mad to eur"),
+        mad_inverse: root.looksLikeMath("100 usd to mad"),
+        gulf_fiat: root.looksLikeMath("100 aed to sar"),
+        lira_symbol: root.looksLikeMath("₺100 to eur"),
+        dirham_quote: root.looksLikeMath("dirham price"),
+        mad_pair: root.looksLikeMath("mad eur"),
         crypto: root.looksLikeMath("0.25 btc to usd"),
         quote: root.looksLikeMath("btc price"),
         pair: root.looksLikeMath("btc eur"),
@@ -656,7 +673,9 @@ const out = {{
     }},
     looksLikeNetwork: {{
         fiat: root.looksLikeNetworkCalc("100 usd to eur"),
+        mad: root.looksLikeNetworkCalc("100 mad to eur"),
         crypto: root.looksLikeNetworkCalc("eth price"),
+        symbol: root.looksLikeNetworkCalc("₺100 to eur"),
         unit: root.looksLikeNetworkCalc("10 km to miles"),
         math: root.looksLikeNetworkCalc("2 + 2"),
     }},
@@ -774,6 +793,12 @@ console.log(JSON.stringify(out));
         # Plain-mode detection
         for key in (
             "fiat",
+            "mad_fiat",
+            "mad_inverse",
+            "gulf_fiat",
+            "lira_symbol",
+            "dirham_quote",
+            "mad_pair",
             "crypto",
             "quote",
             "pair",
@@ -805,6 +830,8 @@ console.log(JSON.stringify(out));
 
         # Network classification
         self.assertTrue(data["looksLikeNetwork"]["fiat"])
+        self.assertTrue(data["looksLikeNetwork"]["mad"])
+        self.assertTrue(data["looksLikeNetwork"]["symbol"])
         self.assertTrue(data["looksLikeNetwork"]["crypto"])
         self.assertFalse(data["looksLikeNetwork"]["unit"])
         self.assertFalse(data["looksLikeNetwork"]["math"])
