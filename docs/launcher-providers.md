@@ -11,6 +11,7 @@ Create `~/.config/yedotfileos/providers/bookmarks.json`:
 
 ```json
 {
+  "schemaVersion": 1,
   "name": "Bookmarks",
   "icon": "󰃀",
   "items": [
@@ -32,7 +33,7 @@ Create `~/.config/yedotfileos/providers/bookmarks.json`:
 }
 ```
 
-Each item needs a `name` and one action: `exec`, `url`, or `copy`. `subtitle`,
+Each item needs a `name` and exactly one action: `exec`, `url`, or `copy`. `subtitle`,
 `icon`, and `keywords` are optional. `keywords` can be a list or a string.
 Invalid files and items without an action are skipped. Provider ids come from
 the filename without `.json`.
@@ -65,15 +66,26 @@ Only install or enable scripts you trust. The timeout limits how long the
 provider listing command can block; it does not sandbox the script or limit
 what an action does when selected.
 
+## Validate providers
+
+Run the validator to check static JSON files. It reports malformed providers
+and exits nonzero if any JSON provider is invalid. It does not execute script
+providers:
+
+```bash
+python3 ~/.config/quickshell/scripts/launcher_providers.py validate
+```
+
 ## Compatibility
 
-The provider JSON shape is currently versionless. Keep provider files local
-and simple; there is no guarantee that future releases will preserve
-undocumented fields. Yedotfileos ignores unknown fields and skips malformed
-providers instead of failing the whole launcher scan.
+JSON providers use `schemaVersion: 1`; the field may be omitted for backward
+compatibility. Unknown fields are ignored. The launcher skips malformed
+providers instead of failing the whole scan, while `validate` reports the
+problem before you troubleshoot the UI.
 
 The bundled example can be created from the shell with:
 
 ```bash
 python3 ~/.config/quickshell/scripts/launcher_providers.py init-example
+python3 ~/.config/quickshell/scripts/launcher_providers.py validate
 ```

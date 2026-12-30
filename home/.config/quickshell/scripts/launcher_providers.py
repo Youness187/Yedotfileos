@@ -13,6 +13,9 @@
 
 Supports static ``*.json`` provider files and optional executable ``*.sh`` or
 ``*.py`` scripts invoked with ``--list`` (1.5s timeout).
+
+JSON providers may declare ``schemaVersion: 1``. ``validate`` checks JSON
+providers without running user scripts.
 """
 
 import json
@@ -24,6 +27,7 @@ SCRIPT_EXTENSIONS = (".sh", ".py")
 SCRIPT_TIMEOUT_SECONDS = 1.5
 
 SAMPLE_BOOKMARKS = {
+    "schemaVersion": 1,
     "name": "Bookmarks",
     "icon": "󰃀",
     "items": [
@@ -57,6 +61,71 @@ SAMPLE_BOOKMARKS = {
         },
     ],
 }
+
+
+def validate_json_document(doc):
+    """Return validation errors for a static provider document."""
+    errors = []
+    if not isinstance(doc, dict):
+        return ["provider must be a JSON object"]
+    version = doc.get("schemaVersion", 1)
+    if type(version) is not int or version != 1:
+        errors.append("schemaVersion must be 1")
+    if "name" in doc and not isinstance(doc["name"], str):
+        errors.append("name must be a string")
+    if "icon" in doc and not isinstance(doc["icon"], str):
+        errors.append("icon must be a string")
+    raw_items = doc.get("items")
+    if not isinstance(raw_items, list) or not raw_items:
+        errors.append("items must be a non-empty array")
+        return errors
+    for index, item in enumerate(raw_items):
+        prefix = f"items[{index}]"
+        if not isinstance(item, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        if not isinstance(item.get("name"), str) or not item["name"].strip():
+            errors.append(f"{prefix}.name must be a non-empty string")
+        actions = [key for key in ("exec", "url", "copy") if item.get(key)]
+        if len(actions) != 1:
+            errors.append(f"{prefix} must define exactly one of exec, url, or copy")
+        for key in ("exec", "url", "copy", "subtitle", "icon"):
+            if key in item and not isinstance(item[key], str):
+                errors.append(f"{prefix}.{key} must be a string")
+        if "keywords" in item and not isinstance(item["keywords"], (str, list)):
+            errors.append(f"{prefix}.keywords must be a string or array")
+        elif isinstance(item.get("keywords"), list) and not all(
+            isinstance(word, str) for word in item["keywords"]
+        ):
+            errors.append(f"{prefix}.keywords entries must be strings")
+    return errors
+
+
+def cmd_validate():
+    directory = providers_dir()
+    results = []
+    if not os.path.isdir(directory):
+        return {"ok": True, "directory": directory, "providers": []}
+    for filename in sorted(os.listdir(directory)):
+        if filename.startswith(".") or not filename.lower().endswith(".json"):
+            continue
+        path = os.path.join(directory, filename)
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as handle:
+                doc = json.load(handle)
+            errors = validate_json_document(doc)
+        except (OSError, UnicodeError) as exc:
+            errors = [f"cannot read file: {exc}"]
+        except json.JSONDecodeError as exc:
+            errors = [f"invalid JSON at line {exc.lineno}, column {exc.colno}"]
+        results.append({"file": filename, "ok": not errors, "errors": errors})
+    return {
+        "ok": all(provider["ok"] for provider in results),
+        "directory": directory,
+        "providers": results,
+    }
 
 
 def providers_dir():
@@ -227,7 +296,11 @@ def main(argv):
         result = cmd_init_example()
         print(json.dumps(result))
         return 0 if result.get("ok") else 1
-    msg = {"ok": False, "error": "Usage: launcher_providers.py <list|init-example>"}
+    if action == "validate":
+        result = cmd_validate()
+        print(json.dumps(result))
+        return 0 if result["ok"] else 1
+    msg = {"ok": False, "error": "Usage: launcher_providers.py <list|validate|init-example>"}
     print(json.dumps(msg))
     return 1
 
