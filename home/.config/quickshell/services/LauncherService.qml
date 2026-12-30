@@ -276,15 +276,15 @@ QtObject {
     }
 
     // Panel metrics, shared with the layout so the height math stays in sync.
-    readonly property int fieldHeight: 46
+    readonly property int fieldHeight: Math.round((SettingsService.launcherCompact ? 44 : 46) * Theme.density)
     readonly property int modeBarHeight: 30
     readonly property int hintBarHeight: 24
     readonly property int shelfHeight: 78
     readonly property int inspectorWidth: 268
     readonly property int paneSpacing: 14
-    readonly property int rowHeight: Math.round(52 * Theme.density)
-    readonly property int rowSpacing: 4
-    readonly property int gap: 10
+    readonly property int rowHeight: Math.round((SettingsService.launcherCompact ? 40 : 52) * Theme.density)
+    readonly property int rowSpacing: SettingsService.launcherCompact ? 2 : 4
+    readonly property int gap: SettingsService.launcherCompact ? 6 : 10
 
     // Top up to 7 apps for the empty-query Quick-Launch App Shelf. Always
     // ranked by frecency + dock-pin bonus, and never depends on `query`,
@@ -306,7 +306,7 @@ QtObject {
         return list.slice(0, 7)
     }
 
-    readonly property bool showsShelf: root.modeFor(root.query).id === "apps"
+    readonly property bool showsShelf: !SettingsService.launcherCompact && root.modeFor(root.query).id === "apps"
         && root.termFor(root.query) === "" && root.quickApps.length > 0
 
     readonly property int appColumns: 4
@@ -317,10 +317,10 @@ QtObject {
     // The emoji mode's row of groups, under the mode strip.
     readonly property int stripHeight: 30
     readonly property bool showsStrip: root.modeFor(root.query).id === "emoji"
-    readonly property bool showsHintBar: true
+    readonly property bool showsHintBar: !SettingsService.launcherCompact
 
     readonly property int panelWidth:
-        Math.round((SettingsService.launcherPreview ? 780 : 680) * Theme.islandPanelScale)
+        Math.round((SettingsService.launcherPreview ? 780 : (SettingsService.launcherCompact ? 600 : 680)) * Theme.islandPanelScale)
 
     readonly property int resultsPaneWidth: SettingsService.launcherPreview
         ? root.panelWidth - 2 * Theme.panelPadding - root.inspectorWidth - root.paneSpacing
@@ -332,9 +332,11 @@ QtObject {
     readonly property int emojiColumns:
         Math.max(4, Math.floor(root.resultsPaneWidth / root.emojiCell))
 
-    // Field, mode bar, optional quick-launch shelf or emoji strip, divider, hint bar, gaps.
-    readonly property int chromeHeight: root.fieldHeight + root.modeBarHeight
-        + 3 * root.gap + 1
+    // Field, optional classic chrome, emoji groups, shelf and hint bar.
+    readonly property int chromeHeight: root.fieldHeight
+        + (SettingsService.launcherCompact ? 0 : root.modeBarHeight)
+        + (SettingsService.launcherCompact ? (root.showsStrip ? 2 : 1) : 3) * root.gap
+        + (SettingsService.launcherCompact ? 0 : 1)
         + (root.showsShelf ? root.shelfHeight + root.gap : 0)
         + (root.showsStrip ? root.stripHeight + root.gap : 0)
         + (root.showsHintBar ? root.hintBarHeight + root.gap : 0)
@@ -366,7 +368,8 @@ QtObject {
     // Fixed height with a scrolling list, or (`launcherFits`) sized to the
     // results up to `maxResults` rows.
     readonly property int panelHeight:
-        SettingsService.launcherFits ? root.heightFor(root.rows) : Math.round(620 * Theme.islandPanelScale)
+        SettingsService.launcherFits ? root.heightFor(root.rows)
+            : Math.round((SettingsService.launcherCompact ? 500 : 620) * Theme.islandPanelScale)
 
     // Whitelisted math identifiers mapped to JS `Math` equivalents.
     readonly property var mathSymbols: ({

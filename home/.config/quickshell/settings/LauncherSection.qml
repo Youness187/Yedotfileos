@@ -87,9 +87,23 @@ SettingsSection {
         }
 
         SettingRow {
+            label: Tr.t("Compact command palette")
+            reading: SettingsService.launcherCompact
+                ? Tr.t("Minimal field and one-line results")
+                : Tr.t("Classic launcher chrome")
+
+            ToggleSwitch {
+                checked: SettingsService.launcherCompact
+                onToggled: checked => SettingsService.set("launcherCompact", checked)
+            }
+        }
+
+        SettingRow {
             label: Tr.t("App view")
             reading: SettingsService.launcherLayout === "grid"
-                ? Tr.t("Four-column icon grid") : Tr.t("Detailed list with subtitles")
+                ? Tr.t("Four-column icon grid")
+                : (SettingsService.launcherCompact
+                    ? Tr.t("One-line app list") : Tr.t("Detailed list with subtitles"))
 
             SegmentedControl {
                 options: [

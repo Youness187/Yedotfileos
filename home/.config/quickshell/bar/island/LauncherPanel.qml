@@ -437,12 +437,15 @@ ColumnLayout {
                 // Crisp mode badge chip.
                 Rectangle {
                     Layout.alignment: Qt.AlignVCenter
-                    implicitHeight: 28
+                    visible: !SettingsService.launcherCompact || root.mode.id !== "apps"
+                    implicitHeight: SettingsService.launcherCompact ? 22 : 28
                     implicitWidth: modeBadgeRow.implicitWidth + (root.mode.id === "apps" ? 14 : 18)
                     radius: Theme.radiusSmall
-                    color: Theme.accentWash
-                    border.color: Qt.alpha(Theme.accent, 0.35)
-                    border.width: 1
+                    color: SettingsService.launcherCompact
+                        ? Theme.surfaceHoverIn(QsWindow.window) : Theme.accentWash
+                    border.color: SettingsService.launcherCompact
+                        ? Theme.borderIn(QsWindow.window) : Qt.alpha(Theme.accent, 0.35)
+                    border.width: SettingsService.launcherCompact ? 0 : 1
 
                     Row {
                         id: modeBadgeRow
@@ -454,7 +457,7 @@ ColumnLayout {
                             text: root.mode.icon
                             font.family: Theme.fontMono
                             font.pixelSize: Math.round(15 * Theme.iconScale)
-                            color: Theme.accent
+                            color: SettingsService.launcherCompact ? Theme.textMuted : Theme.accent
 
                             Behavior on text { enabled: false }
                         }
@@ -466,7 +469,7 @@ ColumnLayout {
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeLabel
                             font.weight: Font.DemiBold
-                            color: Theme.accent
+                            color: SettingsService.launcherCompact ? Theme.textMuted : Theme.accent
                         }
                     }
                 }
@@ -606,7 +609,9 @@ ColumnLayout {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.mode.id === "apps"
-                            ? Tr.t("Search apps, math, files, or commands…")
+                            ? (SettingsService.launcherCompact
+                                ? Tr.t("Search apps, math, web, YouTube…")
+                                : Tr.t("Search apps, math, files, or commands…"))
                             : root.mode.hint
                         visible: searchField.text === ""
                         color: Theme.textMuted
@@ -630,7 +635,7 @@ ColumnLayout {
 
                 // Result count badge.
                 Rectangle {
-                    visible: !root.passCreating && root.results.length > 0 && !root.emojiMode
+                    visible: !SettingsService.launcherCompact && !root.passCreating && root.results.length > 0 && !root.emojiMode
                     implicitWidth: countText.implicitWidth + 14
                     implicitHeight: 22
                     radius: Theme.radiusPill
@@ -650,7 +655,7 @@ ColumnLayout {
 
                 // List / Grid view toggle in Apps mode.
                 IconButton {
-                    visible: root.mode.id === "apps" && !root.passCreating
+                    visible: !SettingsService.launcherCompact && root.mode.id === "apps" && !root.passCreating
                     implicitWidth: 28
                     implicitHeight: 28
                     icon: root.appGrid ? "󰍜" : "󰀻"
@@ -663,7 +668,7 @@ ColumnLayout {
 
                 // Preview / Live Inspector toggle.
                 IconButton {
-                    visible: !root.passCreating
+                    visible: !SettingsService.launcherCompact && !root.passCreating
                     implicitWidth: 28
                     implicitHeight: 28
                     icon: SettingsService.launcherPreview ? "󰈈" : "󰈉"
@@ -744,6 +749,7 @@ ColumnLayout {
     // ── MODE STRIP ──────────────────────────────────────────────────────────
 
     RowLayout {
+        visible: !SettingsService.launcherCompact
         Layout.fillWidth: true
         Layout.fillHeight: false
         Layout.preferredHeight: LauncherService.modeBarHeight
@@ -926,6 +932,7 @@ ColumnLayout {
         Layout.preferredHeight: 1
         Layout.minimumHeight: 1
         Layout.maximumHeight: 1
+        visible: !SettingsService.launcherCompact
         color: Theme.borderIn(QsWindow.window)
     }
 
@@ -937,7 +944,7 @@ ColumnLayout {
         Layout.preferredHeight: LauncherService.shelfHeight
         Layout.minimumHeight: LauncherService.shelfHeight
         Layout.maximumHeight: LauncherService.shelfHeight
-        visible: !root.passCreating && LauncherService.showsShelf
+        visible: !SettingsService.launcherCompact && !root.passCreating && LauncherService.showsShelf
 
         ColumnLayout {
             anchors.fill: parent
@@ -1659,8 +1666,9 @@ ColumnLayout {
                         height: LauncherService.rowHeight
                         radius: Theme.radiusSmall
                         color: row.selected ? Theme.surfaceHoverIn(QsWindow.window) : "transparent"
-                        border.color: row.selected ? Qt.alpha(Theme.accent, 0.45) : "transparent"
-                        border.width: Math.max(1, Theme.borderWidth)
+                        border.color: row.selected && !SettingsService.launcherCompact
+                            ? Qt.alpha(Theme.accent, 0.32) : "transparent"
+                        border.width: SettingsService.launcherCompact ? 0 : Math.max(1, Theme.borderWidth)
 
                         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                         Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -1673,7 +1681,7 @@ ColumnLayout {
                             width: 3
                             height: parent.height - 16
                             radius: 2
-                            visible: row.selected
+                            visible: row.selected && !SettingsService.launcherCompact
                             color: Theme.accent
                         }
 
@@ -1691,9 +1699,9 @@ ColumnLayout {
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 12
-                            spacing: 12
+                            anchors.leftMargin: SettingsService.launcherCompact ? 8 : 14
+                            anchors.rightMargin: SettingsService.launcherCompact ? 8 : 12
+                            spacing: SettingsService.launcherCompact ? 10 : 12
 
                             Item {
                                 id: badge
@@ -1704,8 +1712,8 @@ ColumnLayout {
                                 readonly property string picture: row.modelData.picture ?? ""
                                 readonly property string glyph: row.modelData.glyph ?? ""
 
-                                Layout.preferredWidth: 30
-                                Layout.preferredHeight: 30
+                                Layout.preferredWidth: SettingsService.launcherCompact ? 26 : 30
+                                Layout.preferredHeight: SettingsService.launcherCompact ? 26 : 30
                                 Layout.alignment: Qt.AlignVCenter
 
                                 Image {
@@ -1765,6 +1773,7 @@ ColumnLayout {
 
                             ColumnLayout {
                                 Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
                                 spacing: Theme.textGap
 
                                 Text {
@@ -1785,7 +1794,7 @@ ColumnLayout {
                                     text: row.isDeleteArmed
                                         ? Tr.t("Click delete again or press Shift+Del to confirm")
                                         : row.modelData.subtitle
-                                    visible: text !== ""
+                                    visible: text !== "" && (!SettingsService.launcherCompact || !row.isApp)
                                     elide: Text.ElideRight
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Theme.fontSizeLabel

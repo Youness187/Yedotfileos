@@ -105,6 +105,7 @@ Singleton {
     readonly property alias wallpaperRotateMinutes: config.wallpaperRotateMinutes
     readonly property alias wallpaperRotateFavourites: config.wallpaperRotateFavourites
     readonly property alias launcherResults: config.launcherResults
+    readonly property alias launcherCompact: config.launcherCompact
     readonly property alias launcherOrder: config.launcherOrder
     readonly property alias launcherSearchUrl: config.launcherSearchUrl
     readonly property alias launcherFits: config.launcherFits
@@ -1357,6 +1358,8 @@ Singleton {
         property var appIconOverrides: ({})
         property int iconScale: 100
         property string launcherLayout: "list"
+        // Command-palette presentation; classic keeps the original chrome.
+        property bool launcherCompact: true
         property bool launcherFeedback: true
         property bool launcherPreview: false
         property bool launcherAllModes: false
