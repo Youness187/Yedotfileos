@@ -577,6 +577,14 @@ SettingsSection {
                         implicitHeight: 30
                         onClicked: HealthService.refresh()
                     }
+
+                    PillButton {
+                        text: HealthService.bundling ? Tr.t("Copying…") : Tr.t("Copy diagnostics")
+                        icon: "󰅍"
+                        enabled: !HealthService.bundling
+                        implicitHeight: 30
+                        onClicked: HealthService.copyDiagnostics()
+                    }
                 }
             }
         }
@@ -738,6 +746,64 @@ SettingsSection {
                         icon: "󰏘"
                         implicitHeight: 30
                         onClicked: root.panelRequested("appearance")
+                    }
+                }
+            }
+        }
+
+        SettingGroup {
+            title: Tr.t("Version 2 & Updates")
+            note: Tr.t("Release version, update channel, and rollback.")
+            hint: Tr.t("./setup update snapshots shell state and saves the last good commit before pulling, so ./setup rollback can restore it.")
+
+            SettingRow {
+                label: Tr.t("Release")
+
+                Text {
+                    text: "Yedotfileos v2.0.0"
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontSizeLabel
+                    font.weight: Font.Medium
+                    color: Theme.text
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Update channel")
+                reading: Tr.t("Track main for latest commits or stable for tagged releases")
+
+                SegmentedControl {
+                    options: [
+                        { id: "main", label: "main" },
+                        { id: "stable", label: "stable" }
+                    ]
+                    current: SettingsService.updateChannel
+                    onSelected: id => SettingsService.set("updateChannel", id)
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Update & rollback")
+                reading: Tr.t("Snapshots state automatically before pulling updates")
+
+                RowLayout {
+                    spacing: 8
+
+                    PillButton {
+                        text: Tr.t("Run update")
+                        icon: "󰚰"
+                        implicitHeight: 30
+                        onClicked: Quickshell.execDetached([
+                            "kitty", "--hold", "sh", "-c",
+                            'repo="$(sed -n 3p "${XDG_STATE_HOME:-$HOME/.local/state}/yedotfileos/version" 2>/dev/null)"; [ -d "$repo" ] || repo="$HOME/yedotfileos"; [ -d "$repo" ] || repo="$HOME/impasto"; cd "$repo" && ./setup update'
+                        ])
+                    }
+
+                    PillButton {
+                        text: Tr.t("Copy rollback cmd")
+                        icon: "󰅍"
+                        implicitHeight: 30
+                        onClicked: HealthService.copyFix("./setup rollback")
                     }
                 }
             }

@@ -15,7 +15,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("XDG_SESSION_DESKTOP=Hyprland dbus-update-activation-environment --systemd "
         .. "WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE "
         .. "&& systemctl --user restart xdg-desktop-portal-hyprland xdg-desktop-portal")
-    hl.exec_cmd("qs -d")        -- · bar and notifications (quickshell)
+    hl.exec_cmd("if command -v yedotfileos-shell >/dev/null 2>&1; then yedotfileos-shell; else qs -d; fi") -- · bar and notifications (quickshell)
     hl.exec_cmd("awww-daemon")  -- · wallpaper
 end)
 

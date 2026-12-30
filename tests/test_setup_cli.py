@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Isolated CLI tests for ./setup and home/.local/bin/yedotfileos-shell."""
+
+import json
+import os
+import pathlib
+import subprocess
+import tarfile
+import tempfile
+import unittest
+
+
+REPO = pathlib.Path(__file__).resolve().parents[1]
+SETUP = REPO / "setup"
+SHELL_WRAPPER = REPO / "home" / ".local" / "bin" / "yedotfileos-shell"
+
+
+class SetupCliTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="yedotfileos-setup-")
+        root = pathlib.Path(self.tmp.name)
+        self.home = root / "home"
+        self.state = root / "state"
+        self.config = root / "config"
+        self.data = root / "data"
+        self.qs_state = self.state / "quickshell"
+        self.yd_state = self.state / "yedotfileos"
+        self.hypr_custom = self.config / "hypr" / "custom"
+        for folder in (
+            self.home,
+            self.qs_state,
+            self.yd_state,
+            self.hypr_custom,
+            self.data,
+        ):
+            folder.mkdir(parents=True, exist_ok=True)
+
+        (self.qs_state / "settings.json").write_text(
+            '{"schemaVersion": 2, "uiScale": 110}\n', encoding="utf-8"
+        )
+        (self.qs_state / "notes.json").write_text('["keep me"]\n', encoding="utf-8")
+        (self.hypr_custom / "keybinds.lua").write_text("-- custom\n", encoding="utf-8")
+
+        self.env = dict(os.environ)
+        self.env.update(
+            {
+                "HOME": str(self.home),
+                "XDG_STATE_HOME": str(self.state),
+                "XDG_CONFIG_HOME": str(self.config),
+                "XDG_DATA_HOME": str(self.data),
+                "NO_COLOR": "1",
+            }
+        )
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_setup(self, *args):
+        return subprocess.run(
+            ["bash", str(SETUP), *args],
+            cwd=str(REPO),
+            env=self.env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+
+    def test_recover_dry_run_and_real_move(self):
+        settings = self.qs_state / "settings.json"
+        notes = self.qs_state / "notes.json"
+
+        dry = self.run_setup("recover", "--dry-run")
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertIn("would move", dry.stdout)
+        self.assertTrue(settings.is_file())
+
+        real = self.run_setup("recover")
+        self.assertEqual(real.returncode, 0, real.stderr)
+        self.assertFalse(settings.exists())
+        self.assertTrue(notes.is_file())
+        moved = list(self.qs_state.glob("settings.json.recovery-*"))
+        self.assertEqual(len(moved), 1)
+
+    def test_export_only_settings_and_import_preview_and_roundtrip(self):
+        archive = self.home / "settings-only.tar.gz"
+        exp = self.run_setup("export", "--only-settings", str(archive))
+        self.assertEqual(exp.returncode, 0, exp.stderr)
+        self.assertTrue(archive.is_file())
+
+        with tarfile.open(archive, "r:gz") as tf:
+            names = sorted(m.name for m in tf.getmembers() if m.isfile())
+        self.assertEqual(names, ["quickshell/settings.json"])
+
+        # Existing file -> [overwrite] preview without touching modified file.
+        settings = self.qs_state / "settings.json"
+        settings.write_text('{"uiScale": 95}\n', encoding="utf-8")
+        preview_overwrite = self.run_setup("import", "--dry-run", str(archive))
+        self.assertEqual(preview_overwrite.returncode, 0, preview_overwrite.stderr)
+        self.assertIn("[overwrite]", preview_overwrite.stdout)
+        self.assertIn("quickshell/settings.json", preview_overwrite.stdout)
+        self.assertEqual(settings.read_text(encoding="utf-8"), '{"uiScale": 95}\n')
+
+        # Missing file -> [new] preview.
+        settings.unlink()
+        preview_new = self.run_setup("import", "--dry-run", str(archive))
+        self.assertEqual(preview_new.returncode, 0, preview_new.stderr)
+        self.assertIn("[new]", preview_new.stdout)
+        self.assertFalse(settings.exists())
+
+        # Round-trip restore recovers original content.
+        restored = self.run_setup("import", str(archive))
+        self.assertEqual(restored.returncode, 0, restored.stderr)
+        self.assertEqual(
+            json.loads(settings.read_text(encoding="utf-8"))["uiScale"], 110
+        )
+
+    def test_rollback_dry_run_with_and_without_snapshot(self):
+        empty = self.run_setup("rollback", "--dry-run")
+        self.assertEqual(empty.returncode, 0, empty.stderr)
+        self.assertIn("no pre-update snapshot", empty.stdout)
+
+        snapshot = self.yd_state / "pre-update-20261230-120000.tar.gz"
+        exp = self.run_setup("export", "--only-settings", str(snapshot))
+        self.assertEqual(exp.returncode, 0, exp.stderr)
+        (self.yd_state / "last-good-commit").write_text(
+            "deadbeefcafebabe\n", encoding="utf-8"
+        )
+
+        rb = self.run_setup("rollback", "--dry-run")
+        self.assertEqual(rb.returncode, 0, rb.stderr)
+        self.assertIn("pre-update-20261230-120000.tar.gz", rb.stdout)
+        self.assertIn("[overwrite]", rb.stdout)
+        self.assertIn("deadbeefcafebabe", rb.stdout)
+
+    def test_shell_watchdog_status(self):
+        (self.qs_state / "crash.log").write_text("1000 exit=1\n", encoding="utf-8")
+        proc = subprocess.run(
+            ["bash", str(SHELL_WRAPPER), "--status"],
+            env=self.env,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        status = json.loads(proc.stdout)
+        self.assertIn("running", status)
+        self.assertIn("pid", status)
+        self.assertEqual(status["recentCrashes"], 0)
+        self.assertEqual(status["totalCrashes"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

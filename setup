@@ -30,6 +30,9 @@ NOCONFIRM=0
 WATCH=0
 RESTORE=0
 FILES_ARGS=()
+ONLY_SETTINGS=0
+ONLY_HYPR=0
+INCLUDE_APPS=0
 QUIET=0
 HELPER=
 SKIP_PACKAGES=0
@@ -228,9 +231,11 @@ Usage: ./setup <command> [options]
   recover     move settings.json aside into a timestamped backup for safe
               recovery (never touches notes, tasks, profiles, or custom/)
   export      back up shell state and ~/.config/hypr/custom into a .tar.gz:
-              export [archive.tar.gz]
-  import      restore a backup created by export (validates paths first):
-              import <archive.tar.gz>
+              export [--only-settings | --only-hypr] [--include-apps] [archive.tar.gz]
+  import      restore a backup created by export (validates paths and previews
+              [new]/[overwrite] conflicts on --dry-run): import <archive.tar.gz>
+  rollback    restore the newest pre-update snapshot and print the saved
+              last-good-commit SHA (supports --dry-run)
   check       the syntax checks CI runs
   help        this
 
@@ -257,6 +262,9 @@ Options:
   -w, --watch         sync: copy again every time a file under home/ is saved
   --restore           install, update, sync, system: put back the installed
                       files that were deleted here
+  --only-settings     export: include only quickshell/settings.json
+  --only-hypr         export: include only ~/.config/hypr/custom
+  --include-apps      export: also include kitty, nvim, starship.toml, yazi, btop
 
 What lands in $HOME and / is a copy. A file edited in place is kept, and the
 repository's version is written beside it as <name>.new; a file deleted here
@@ -701,9 +709,17 @@ reboot_notice() {
 
 # ── VERBS ───────────────────────────────────────────────────────────────────
 
-# The version this checkout is: a release tag, or the tag and the commits
-# since it (with -dirty when the working tree has edits).
+# The version this checkout is: VERSION file when present, otherwise a release
+# tag or commit (with -dirty when the working tree has edits).
 version() {
+    if [[ -f $REPO/VERSION ]]; then
+        local v
+        v=$(tr -d '[:space:]' < "$REPO/VERSION")
+        if [[ -n $v ]]; then
+            printf 'v%s\n' "${v#v}"
+            return 0
+        fi
+    fi
     git -C "$REPO" describe --tags --always --dirty 2>/dev/null || echo unknown
 }
 
@@ -1329,6 +1345,33 @@ verb_install() {
 }
 
 verb_update() {
+    local qs_state=${XDG_STATE_HOME:-$HOME/.local/state}/quickshell
+    local hypr_custom=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/custom
+    section snapshot
+    if [[ -d $qs_state || -d $hypr_custom ]]; then
+        local stamp snapshot n=1
+        stamp=$(date +%Y%m%d-%H%M%S)
+        snapshot="$STATE/pre-update-${stamp}.tar.gz"
+        while [[ -e $snapshot ]]; do
+            snapshot="$STATE/pre-update-${stamp}.${n}.tar.gz"
+            n=$(( n + 1 ))
+        done
+        export_archive "$snapshot" 0 0 0
+    else
+        say 'skipped  no existing state to snapshot'
+    fi
+    local head_sha=
+    head_sha=$(git -C "$REPO" rev-parse HEAD 2>/dev/null || true)
+    if [[ -n $head_sha ]]; then
+        if (( DRY )); then
+            say "would save last-good-commit $head_sha → $STATE/last-good-commit"
+        else
+            mkdir -p "$STATE"
+            printf '%s\n' "$head_sha" > "$STATE/last-good-commit"
+            say "saved    last-good-commit $head_sha"
+        fi
+    fi
+
     section git
     local before arg
     before=$(version)
@@ -1829,31 +1872,36 @@ verb_doctor() {
     return 0
 }
 
-verb_export() {
-    (( ${#FILES_ARGS[@]} <= 1 )) || fail 'export takes at most one archive path'
-    local archive=${FILES_ARGS[0]:-$HOME/yedotfileos-backup-$(date +%Y%m%d-%H%M%S).tar.gz}
+export_archive() {
+    local archive=$1 only_settings=$2 only_hypr=$3 include_apps=$4
     local qs_state=${XDG_STATE_HOME:-$HOME/.local/state}/quickshell
-    local hypr_custom=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/custom
-    section export
-    python3 - "$archive" "$qs_state" "$hypr_custom" "$DRY" <<'PYTHON'
+    local xdg_config=${XDG_CONFIG_HOME:-$HOME/.config}
+    local hypr_custom=$xdg_config/hypr/custom
+    python3 - "$archive" "$qs_state" "$xdg_config" "$hypr_custom" \
+        "$only_settings" "$only_hypr" "$include_apps" "$DRY" <<'PYTHON'
 import fnmatch
 import os
 import sys
 import tarfile
 import tempfile
 
-archive, qs_state, hypr_custom, dry = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
-sources = []
-if os.path.isdir(qs_state):
-    sources.append((qs_state, "quickshell"))
-if os.path.isdir(hypr_custom):
-    sources.append((hypr_custom, "hypr/custom"))
-
-if not sources:
-    print("setup: nothing to export (neither quickshell state nor hypr/custom exists)", file=sys.stderr)
-    sys.exit(1)
+(
+    archive,
+    qs_state,
+    xdg_config,
+    hypr_custom,
+    only_settings_raw,
+    only_hypr_raw,
+    include_apps_raw,
+    dry_raw,
+) = sys.argv[1:9]
+only_settings = only_settings_raw == "1"
+only_hypr = only_hypr_raw == "1"
+include_apps = include_apps_raw == "1"
+dry = dry_raw == "1"
 
 TOP_EXCLUDES = ("clipboard", "notification-pictures", "cursor-src")
+APP_ITEMS = ("kitty", "nvim", "starship.toml", "yazi", "btop")
 
 def excluded(prefix, rel):
     if prefix != "quickshell":
@@ -1868,24 +1916,74 @@ def excluded(prefix, rel):
     return fnmatch.fnmatch(name, "*.lock") or fnmatch.fnmatch(name, "*.part")
 
 entries = []
-for src_root, prefix in sources:
-    for root, dirs, files in os.walk(src_root):
-        rel_root = os.path.relpath(root, src_root)
-        rel_root = "" if rel_root == "." else rel_root.replace(os.sep, "/")
-        dirs[:] = sorted(
-            d for d in dirs
-            if not excluded(prefix, f"{rel_root}/{d}" if rel_root else d)
-        )
-        for fname in sorted(files):
-            rel = f"{rel_root}/{fname}" if rel_root else fname
-            if excluded(prefix, rel):
-                continue
-            entries.append((os.path.join(root, fname), f"{prefix}/{rel}"))
+included_labels = []
+
+if only_settings:
+    settings_path = os.path.join(qs_state, "settings.json")
+    if os.path.isfile(settings_path):
+        entries.append((settings_path, "quickshell/settings.json"))
+        included_labels.append("quickshell/settings.json")
+    elif not include_apps:
+        print(f"setup: settings.json not found at {settings_path}", file=sys.stderr)
+        sys.exit(1)
+elif only_hypr:
+    if os.path.isdir(hypr_custom):
+        included_labels.append("hypr/custom/")
+        for root, dirs, files in os.walk(hypr_custom):
+            rel_root = os.path.relpath(root, hypr_custom)
+            rel_root = "" if rel_root == "." else rel_root.replace(os.sep, "/")
+            dirs.sort()
+            for fname in sorted(files):
+                rel = f"{rel_root}/{fname}" if rel_root else fname
+                entries.append((os.path.join(root, fname), f"hypr/custom/{rel}"))
+    elif not include_apps:
+        print(f"setup: hypr/custom not found at {hypr_custom}", file=sys.stderr)
+        sys.exit(1)
+else:
+    sources = []
+    if os.path.isdir(qs_state):
+        sources.append((qs_state, "quickshell"))
+    if os.path.isdir(hypr_custom):
+        sources.append((hypr_custom, "hypr/custom"))
+    for src_root, prefix in sources:
+        included_labels.append(f"{prefix}/")
+        for root, dirs, files in os.walk(src_root):
+            rel_root = os.path.relpath(root, src_root)
+            rel_root = "" if rel_root == "." else rel_root.replace(os.sep, "/")
+            dirs[:] = sorted(
+                d for d in dirs
+                if not excluded(prefix, f"{rel_root}/{d}" if rel_root else d)
+            )
+            for fname in sorted(files):
+                rel = f"{rel_root}/{fname}" if rel_root else fname
+                if excluded(prefix, rel):
+                    continue
+                entries.append((os.path.join(root, fname), f"{prefix}/{rel}"))
+
+if include_apps:
+    for item in APP_ITEMS:
+        src = os.path.join(xdg_config, item)
+        if os.path.isfile(src):
+            entries.append((src, f"apps/{item}"))
+            included_labels.append(f"apps/{item}")
+        elif os.path.isdir(src):
+            included_labels.append(f"apps/{item}/")
+            for root, dirs, files in os.walk(src):
+                rel_root = os.path.relpath(root, src)
+                rel_root = "" if rel_root == "." else rel_root.replace(os.sep, "/")
+                dirs.sort()
+                for fname in sorted(files):
+                    rel = f"{rel_root}/{fname}" if rel_root else fname
+                    entries.append((os.path.join(root, fname), f"apps/{item}/{rel}"))
+
+if not entries and not included_labels:
+    print("setup: nothing to export for the selected options", file=sys.stderr)
+    sys.exit(1)
 
 if dry:
     print(f"  would export {len(entries)} file(s) to {archive}")
-    for _, prefix in sources:
-        print(f"  would include {prefix}/")
+    for label in included_labels:
+        print(f"  would include {label}")
     sys.exit(0)
 
 parent = os.path.dirname(os.path.abspath(archive))
@@ -1906,14 +2004,20 @@ print(f"  ok       exported {len(entries)} file(s) to {archive}")
 PYTHON
 }
 
-verb_import() {
-    (( ${#FILES_ARGS[@]} == 1 )) || fail 'import takes an archive path'
-    local archive=${FILES_ARGS[0]}
+verb_export() {
+    (( ${#FILES_ARGS[@]} <= 1 )) || fail 'export takes at most one archive path'
+    local archive=${FILES_ARGS[0]:-$HOME/yedotfileos-backup-$(date +%Y%m%d-%H%M%S).tar.gz}
+    section export
+    export_archive "$archive" "$ONLY_SETTINGS" "$ONLY_HYPR" "$INCLUDE_APPS"
+}
+
+import_archive() {
+    local archive=$1
     [[ -f $archive ]] || fail "archive not found: $archive"
     local qs_state=${XDG_STATE_HOME:-$HOME/.local/state}/quickshell
-    local hypr_custom=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/custom
-    section import
-    python3 - "$archive" "$qs_state" "$hypr_custom" "$BACKUPS" "$DRY" <<'PYTHON'
+    local xdg_config=${XDG_CONFIG_HOME:-$HOME/.config}
+    local hypr_custom=$xdg_config/hypr/custom
+    python3 - "$archive" "$qs_state" "$xdg_config" "$hypr_custom" "$BACKUPS" "$DRY" <<'PYTHON'
 import os
 import posixpath
 import shutil
@@ -1921,11 +2025,11 @@ import sys
 import tarfile
 import tempfile
 
-archive, qs_state, hypr_custom, backups, dry = (
-    sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] == "1"
+archive, qs_state, xdg_config, hypr_custom, backups, dry = (
+    sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6] == "1"
 )
 
-ALLOWED_ROOTS = ("quickshell", "hypr/custom")
+ALLOWED_ROOTS = ("quickshell", "hypr/custom", "apps")
 
 def bad_member(name):
     if not name or "\x00" in name or "\\" in name:
@@ -1953,6 +2057,15 @@ def safe_link_target(member):
 def is_allowed(norm):
     return any(norm == root or norm.startswith(root + "/") for root in ALLOWED_ROOTS)
 
+def dest_for(norm):
+    if norm.startswith("quickshell/"):
+        return os.path.join(qs_state, norm[len("quickshell/"):])
+    if norm.startswith("hypr/custom/"):
+        return os.path.join(hypr_custom, norm[len("hypr/custom/"):])
+    if norm.startswith("apps/"):
+        return os.path.join(xdg_config, norm[len("apps/"):])
+    return ""
+
 try:
     with tarfile.open(archive, "r:gz") as tf:
         members = tf.getmembers()
@@ -1975,20 +2088,31 @@ try:
             if is_allowed(norm) and m.isfile():
                 files_to_restore.append(norm)
 
-        has_qs = any(p == "quickshell" or p.startswith("quickshell/") for p in files_to_restore)
-        has_hc = any(p == "hypr/custom" or p.startswith("hypr/custom/") for p in files_to_restore)
-        if not has_qs and not has_hc:
-            print("setup: archive contains no quickshell/ or hypr/custom/ files", file=sys.stderr)
+        has_qs = any(p.startswith("quickshell/") for p in files_to_restore)
+        has_hc = any(p.startswith("hypr/custom/") for p in files_to_restore)
+        has_apps = any(p.startswith("apps/") for p in files_to_restore)
+        if not has_qs and not has_hc and not has_apps:
+            print("setup: archive contains no quickshell/, hypr/custom/, or apps/ files", file=sys.stderr)
             sys.exit(1)
 
         if dry:
             if has_qs and os.path.isfile(os.path.join(qs_state, "settings.json")):
                 print(f"  would back up {qs_state}/settings.json into {backups}/quickshell/settings.json")
-            if has_qs:
-                print(f"  would restore quickshell/ into {qs_state}")
-            if has_hc:
-                print(f"  would restore hypr/custom/ into {hypr_custom}")
-            print(f"  ok       validated {len(files_to_restore)} file(s) in {archive}")
+            new_count = 0
+            overwrite_count = 0
+            for norm in files_to_restore:
+                dst = dest_for(norm)
+                if dst and os.path.lexists(dst):
+                    tag = "[overwrite]"
+                    overwrite_count += 1
+                else:
+                    tag = "[new]"
+                    new_count += 1
+                print(f"  {tag:11s} {norm}")
+            print(
+                f"  ok       validated {len(files_to_restore)} file(s) "
+                f"({new_count} new, {overwrite_count} overwrite) in {archive}"
+            )
             sys.exit(0)
 
         with tempfile.TemporaryDirectory(prefix="yedotfileos-import-") as stage:
@@ -2006,7 +2130,11 @@ try:
                 shutil.copy2(qs_settings, dst_backup)
                 print(f"  kept     backed up settings.json to {dst_backup}")
 
-            for src_rel, dst_root in (("quickshell", qs_state), ("hypr/custom", hypr_custom)):
+            for src_rel, dst_root in (
+                ("quickshell", qs_state),
+                ("hypr/custom", hypr_custom),
+                ("apps", xdg_config),
+            ):
                 src_dir = os.path.join(stage, src_rel)
                 if not os.path.isdir(src_dir):
                     continue
@@ -2018,6 +2146,46 @@ except (tarfile.TarError, OSError) as exc:
     print(f"setup: failed to import {archive}: {exc}", file=sys.stderr)
     sys.exit(1)
 PYTHON
+}
+
+verb_import() {
+    (( ${#FILES_ARGS[@]} == 1 )) || fail 'import takes an archive path'
+    section import
+    import_archive "${FILES_ARGS[0]}"
+}
+
+verb_rollback() {
+    section rollback
+    local latest="" candidate
+    local -a snapshots=()
+    shopt -s nullglob
+    snapshots=("$STATE"/pre-update-*.tar.gz)
+    shopt -u nullglob
+    if (( ${#snapshots[@]} )); then
+        for candidate in "${snapshots[@]}"; do
+            if [[ -z $latest || $candidate > $latest ]]; then
+                latest=$candidate
+            fi
+        done
+    fi
+    if [[ -n $latest ]]; then
+        if (( DRY )); then
+            say "would restore newest snapshot: $latest"
+        else
+            say "restoring newest snapshot: $latest"
+        fi
+        import_archive "$latest"
+    else
+        say "nothing  no pre-update snapshot found in $STATE"
+    fi
+    if [[ -f $STATE/last-good-commit ]]; then
+        local sha
+        sha=$(tr -d '[:space:]' < "$STATE/last-good-commit")
+        if [[ -n $sha ]]; then
+            say "commit   last good commit: $sha"
+            say "command  git -C \"$REPO\" checkout $sha"
+        fi
+    fi
 }
 
 
@@ -2075,7 +2243,7 @@ verb_check() {
     if (( zsh_ok )); then say 'syntax ok'; else failed=1; fi
 
     section bash
-    if bash -n setup revert; then
+    if bash -n setup revert home/.local/bin/yedotfileos-shell; then
         say 'syntax ok'
     else
         failed=1
@@ -2476,6 +2644,7 @@ hint() {
 VERBS=(
     'install:everything: the packages, the files, the system, the plugins'
     'update:pull what is new, and install it'
+    'rollback:restore newest pre-update snapshot and show last good commit'
     'sync:copy home/ into $HOME'
     'uninstall:remove what was installed, and put back what it moved aside'
     'doctor:check system, dependencies, session, and install state'
@@ -2640,6 +2809,7 @@ interactive() {
     case $verb in
         install)   verb_install ;;
         update)    ARGS=(update); (( DRY )) && ARGS+=(--dry-run); verb_update ;;
+        rollback)  verb_rollback ;;
         sync)      verb_sync ;;
         uninstall) ask 'remove every file setup installed?' || return 0; verb_uninstall ;;
         doctor)    verb_doctor ;;
@@ -2671,6 +2841,11 @@ main() {
             -n|--dry-run)    DRY=1 ;;
             -w|--watch)      WATCH=1 ;;
             --restore)       RESTORE=1 ;;
+            --only-settings) (( ONLY_HYPR )) && fail '--only-settings and --only-hypr are opposites'
+                             ONLY_SETTINGS=1 ;;
+            --only-hypr)     (( ONLY_SETTINGS )) && fail '--only-settings and --only-hypr are opposites'
+                             ONLY_HYPR=1 ;;
+            --include-apps)  INCLUDE_APPS=1 ;;
             -h|--help)       usage; exit 0 ;;
             -*)              fail "unknown option: $1 (./setup help)" ;;
             *)               if [[ $verb == files || $verb == export || $verb == import ]]; then FILES_ARGS+=("$1")
@@ -2706,6 +2881,7 @@ main() {
         recover)   verb_recover ;;
         export)    verb_export ;;
         import)    verb_import ;;
+        rollback)  verb_rollback ;;
         check)     verb_check ;;
         help|-h|--help) usage ;;
         *)         fail "unknown command: $verb (./setup help)" ;;

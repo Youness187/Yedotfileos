@@ -14,6 +14,12 @@ jobs:
       - name: Install Lua and zsh
         run: sudo apt-get update && sudo apt-get install -y lua5.4 zsh
 
+      - name: Run automated unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Audit QML registrations and SettingsService parity
+        run: python3 tests/audit_dead_qml.py
+
       - name: Verify Python, Lua, zsh, bash, JSON, TOML, QML and package lists
         run: ./setup check
 

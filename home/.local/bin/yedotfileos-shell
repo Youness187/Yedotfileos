@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# ╭──────────────────────────────────────────────────────────────────────────╮
+# │                                                                          │
+# │   Y E D O T F I L E O S   S H E L L                                      │
+# │   quickshell watchdog · status, safe boot, and crash recovery            │
+# │                                                                          │
+# │   github.com/andreumassanet/impasto                                      │
+# │                                                                          │
+# ╰──────────────────────────────────────────────────────────────────────────╯
+
+set -uo pipefail
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/quickshell"
+CRASH_LOG="$STATE_DIR/crash.log"
+SETTINGS_FILE="$STATE_DIR/settings.json"
+CRASH_WINDOW=60
+CRASH_LIMIT=3
+
+usage() {
+    cat <<'EOF'
+Usage: yedotfileos-shell [--status | --once | --safe | --help]
+
+  (no args)   run Quickshell under the crash-recovery watchdog
+  --status    print JSON summary of running PID and recent crash count
+  --once      run Quickshell once without respawn
+  --safe      move settings.json aside safely, then start Quickshell
+  --help      show this message
+EOF
+}
+
+json_escape() {
+    local text=${1//\\/\\\\}
+    text=${text//\"/\\\"}
+    text=${text//$'\n'/\\n}
+    text=${text//$'\r'/\\r}
+    text=${text//$'\t'/\\t}
+    printf '%s' "$text"
+}
+
+find_shell_pid() {
+    local pid=""
+    if command -v pgrep >/dev/null 2>&1; then
+        pid=$(pgrep -x quickshell 2>/dev/null | head -n 1 || true)
+        if [[ -z $pid ]]; then
+            pid=$(pgrep -x qs 2>/dev/null | head -n 1 || true)
+        fi
+    fi
+    printf '%s' "$pid"
+}
+
+crash_counts() {
+    local now cutoff recent=0 total=0 line ts
+    now=$(date +%s)
+    cutoff=$(( now - CRASH_WINDOW ))
+    if [[ -f $CRASH_LOG ]]; then
+        while IFS= read -r line; do
+            [[ -n $line ]] || continue
+            total=$(( total + 1 ))
+            ts=${line%% *}
+            if [[ $ts =~ ^[0-9]+$ ]] && (( ts >= cutoff )); then
+                recent=$(( recent + 1 ))
+            fi
+        done < "$CRASH_LOG"
+    fi
+    printf '%d %d' "$recent" "$total"
+}
+
+record_crash() {
+    local rc=$1
+    mkdir -p "$STATE_DIR"
+    printf '%s exit=%s\n' "$(date +%s)" "$rc" >> "$CRASH_LOG"
+}
+
+move_settings_aside() {
+    local tag=$1 stamp target n=1
+    if [[ ! -e $SETTINGS_FILE && ! -L $SETTINGS_FILE ]]; then
+        return 0
+    fi
+    stamp=$(date +%Y%m%d-%H%M%S)
+    target="${SETTINGS_FILE}.${tag}-${stamp}"
+    while [[ -e $target || -L $target ]]; do
+        target="${SETTINGS_FILE}.${tag}-${stamp}.${n}"
+        n=$(( n + 1 ))
+    done
+    mv "$SETTINGS_FILE" "$target"
+    printf 'yedotfileos-shell: moved %s -> %s\n' "$SETTINGS_FILE" "$target" >&2
+}
+
+cmd_status() {
+    local pid recent total running=false pid_json=null escaped_log
+    pid=$(find_shell_pid)
+    if [[ -n $pid && $pid =~ ^[0-9]+$ ]]; then
+        running=true
+        pid_json=$pid
+    fi
+    read -r recent total <<< "$(crash_counts)"
+    escaped_log=$(json_escape "$CRASH_LOG")
+    printf '{"running": %s, "pid": %s, "recentCrashes": %d, "totalCrashes": %d, "crashLog": "%s"}\n' \
+        "$running" "$pid_json" "$recent" "$total" "$escaped_log"
+}
+
+cmd_watchdog() {
+    local rc recent total
+    while :; do
+        qs
+        rc=$?
+        if (( rc == 0 )); then
+            exit 0
+        fi
+        record_crash "$rc"
+        read -r recent total <<< "$(crash_counts)"
+        if (( recent >= CRASH_LIMIT )); then
+            move_settings_aside crash
+            if command -v notify-send >/dev/null 2>&1; then
+                notify-send -u critical "Yedotfileos shell crashed repeatedly" \
+                    "Moved settings.json aside (${recent} crashes in ${CRASH_WINDOW}s) and trying one safe boot." \
+                    >/dev/null 2>&1 || true
+            fi
+            qs || true
+            exit 0
+        fi
+        sleep 1
+    done
+}
+
+case ${1:-} in
+    "")
+        cmd_watchdog
+        ;;
+    --status)
+        cmd_status
+        ;;
+    --once)
+        exec qs
+        ;;
+    --safe)
+        move_settings_aside safe
+        exec qs
+        ;;
+    -h|--help)
+        usage
+        ;;
+    *)
+        printf 'yedotfileos-shell: unknown option: %s\n' "$1" >&2
+        usage >&2
+        exit 2
+        ;;
+esac

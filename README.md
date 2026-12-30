@@ -1,7 +1,9 @@
-# Yedotfileos
+# Yedotfileos v2.0.0
 
 **A Hyprland desktop shell and dotfiles set whose colours come from your wallpaper.**
 One black island that changes shape, a clean bar and dock, and every program around it repainted by whatever wallpaper is up.
+
+> **Version 2.0.0 — Dependable, Extensible, Multi-Display.** See [CHANGELOG.md](CHANGELOG.md) for the full release notes.
 
 Yedotfileos is a personal fork and continuation of **[impasto](https://github.com/andreumassanet/impasto)** by **Andreu Massanet**. The upstream project is the foundation for everything here: the dynamic island, the bar, the dock, the lock screen, the wallpaper-driven palette system, the setup tooling and the original design. All credit for the original work belongs to the impasto project and its author.
 
@@ -62,7 +64,10 @@ The original header comments in many files still point at `github.com/andreumass
 - **T3 Code icon pack** — thin-stroke Codicon/outline glyphs, plus the existing `nerd`, `minimal`, `geometric` and `classic` packs.
 - **25 curated palettes** including Material 3 Expressive, macOS, Fluent, T3 Code Dark/Light, True OLED Cyan/Mono and the original Catppuccin, Tokyo Night, Gruvbox, Nord, Rosé Pine and custom palettes.
 - **Studio home** — a redesigned Settings landing page with a live status strip, quick-customise grid and a dismissible Quick Setup checklist.
-- **Command Palette 2.0** — split-pane launcher with hero search, inspector, primary/secondary mode strip, math conversions, clipboard metadata, file search, `pass` password manager, window switcher, timer, emoji and desk panels.
+- **Theme packs & component gallery** — export, validate, import, apply and remove portable theme packs (`yedotfileosThemePack: 2`), and inspect live interactive primitives and active tokens in **Settings → Appearance → Gallery**.
+- **Command Palette 2.0, custom providers & app aliases** — split-pane launcher with hero search, inspector, primary/secondary mode strip, math conversions, clipboard metadata, file search, `pass` password manager, window switcher, timer, emoji, desk panels, **app aliases**, and extensible JSON/script providers under `~/.config/yedotfileos/providers/` (`scripts/launcher_providers.py`).
+- **Per-display layouts & wallpapers** — override bar style/visibility, dock visibility and wallpaper independently per connected monitor from **Settings → Monitors** (`displayLayouts`).
+- **Power & Battery Hub** — on-demand sysfs battery health and cycle count readout, active recording idle inhibition, and **Why is my laptop awake?** (`systemd-inhibit`) inspection inside the Power panel.
 - **Default Apps manager** — Settings → Default Apps backed by an XDG MIME / role launcher script:
   - browser, file manager, terminal, editor, image, video, audio, PDF and mail roles;
   - writes `~/.config/mimeapps.list` while preserving comments and unrelated entries;
@@ -74,7 +79,9 @@ The original header comments in many files still point at `github.com/andreumass
 - **Bluetooth fallback** using `bluetoothctl`/`rfkill`, plus recovery UI and IPC commands.
 - **Lock screen upgrade** — themed Wayland PAM lock screen (`WlSessionLock`) with blurred wallpaper, twin status pills, large clock and frosted auth card.
 - **Desktop essentials** — Smart Focus (auto DND during fullscreen/sharing, timed silence), clipboard pinning and selective wipe, notification actions/history, scheduled wallpaper rotation and night light, GUI window rules, UI scaling (85–130%), High Contrast palette, recorder audio modes and GIF export, VPN quick-toggle, system health checks.
-- **Health & recovery** — `scripts/health.py`, `HealthService`, the **Settings → System → Health** page with copyable fix commands, **Backup & Recovery** JSON export/import, per-section reset, and `./setup recover`.
+- **Health, diagnostics & recovery** — `scripts/health.py` (including redacted Markdown **diagnostics bundle** via `bundle` / **Copy diagnostics**), `HealthService`, **Settings → System → Health** with copyable fix commands, **Backup & Recovery** JSON export/import, **Version 2 & Updates** (`main` / `stable` channel, **Run update**, **Copy rollback cmd**), shell watchdog (`yedotfileos-shell`), `./setup recover`, pre-update snapshots with `./setup rollback`, and selective `./setup export` / conflict-previewing `./setup import`.
+- **Automated tests & CI** — pure-stdlib `unittest` suite under `tests/` (`defaults.py`, `health.py` redaction, `monitors.py`, `./setup` CLI, `yedotfileos-shell --status`) and `tests/audit_dead_qml.py` (`qmldir` targets, `SettingsService.Store`/alias parity, orphan QML reporting).
+- **Schema v2 & guided onboarding** — `VERSION` (`2.0.0`), `schemaVersion: 2`, numeric clamping/migrations in `SettingsService`, and a 5-step guided onboarding checklist on Studio.
 - **Reliable controls** — unavailable/error OSD feedback across service-backed controls, launcher target checks, monitor VRR/empty-workspace loop fixes, and safeguard against workspace yanking.
 - **Settings cleanup** — task-based sidebar (`Overview`, `Appearance`, `Bar & Dock`, `Apps & Input`, `System`), search that surfaces matching tab pills, section-level reset, and one canonical control for each duplicated feature.
 
@@ -145,8 +152,12 @@ Themes are layered in a clear hierarchy:
 - **Studio** landing page with live status and Quick Setup checklist.
 - Task-grouped Settings sidebar with search and matching-tab pills.
 - Per-section **Reset** and full **JSON backup / restore**.
-- **Health** tab showing core and optional dependencies with distro-specific install hints.
+- **Clipboard & notification guards** — expanded password-manager MIME hint filtering in `scripts/clipboard.py`, clipboard entry/pinned counts in Launcher settings, and proactive inline **Add app rule** creation in **Settings → Island → Notifications**.
+- **Shell watchdog (`yedotfileos-shell`)** — launched by Hyprland autostart; supports `--status` (JSON PID & crash counts), `--once` (no respawn), `--safe` (moves `settings.json` aside), and automatic safe boot after 3+ crashes in 60 seconds.
+- **Health** tab showing core and optional dependencies with distro-specific install hints and one-click **Copy diagnostics** (redacted Markdown bundle stripping `$HOME`, `$USER`, hostname, IPs and secret tokens).
+- **Version 2 & Updates** on **Settings → System → This machine** with `Yedotfileos v2.0.0`, `main`/`stable` channel selector, **Run update**, and **Copy rollback cmd**.
 - `./setup recover` moves a broken `settings.json` aside without touching notes, tasks, profiles or `~/.config/hypr/custom`.
+- `./setup rollback` restores the newest pre-update snapshot saved by `./setup update` and prints the saved `last-good-commit` SHA.
 
 ### CLI and IPC
 
@@ -225,18 +236,21 @@ Then reload Quickshell with <kbd>SUPER</kbd> <kbd>CTRL</kbd> <kbd>R</kbd> or **S
 ### Other setup commands
 
 ```bash
-./setup update       # git pull, then install again — keeps the same flags
+./setup update       # snapshot state + save commit, git pull, then install again
+./setup rollback     # restore newest pre-update snapshot and show last-good-commit
 ./setup sync         # copy home/ into $HOME (use -w to watch for saved changes)
 ./setup doctor       # check OS, Hyprland/Quickshell versions, dependencies and install state
 ./setup recover      # move settings.json safely into a timestamped backup
-./setup export       # back up shell settings, data and ~/.config/hypr/custom
-./setup import FILE  # restore an exported backup archive
+./setup export       # back up shell state and ~/.config/hypr/custom
+                     # flags: --only-settings | --only-hypr | --include-apps
+./setup import FILE  # restore an exported archive (--dry-run shows [new]/[overwrite] preview)
 ./setup report       # what a shell-only install left out and how to add it
 ./setup files        # list or restore installed files you edited or deleted
-./setup check        # run the syntax checks CI runs
+./setup check        # run the syntax checks CI runs (incl. yedotfileos-shell)
 ./setup uninstall    # remove installed files and restore what was moved aside
 ./setup help         # every verb and flag
 ./revert             # undo dotfiles/settings without removing installed packages
+yedotfileos-shell --status  # JSON watchdog status, PID and recent crash count
 ```
 
 Nothing is symlinked: `setup` copies files, keeps a backup of anything in the way and never overwrites a file you edited (it writes the new version beside it as `<name>.new`).
@@ -337,7 +351,19 @@ Run `./setup doctor` or open **Settings → System → Health** for live status 
 - **Per-section reset:** restore individual sections in Settings without losing unrelated choices.
 - **Full JSON backup / restore:** export or import every profile and machine setting in **Settings → System → Profiles & Recovery**.
 - **Safe-mode reset:** `./setup recover` moves `~/.local/state/quickshell/settings.json` aside to a timestamped `settings.json.recovery-<YYYYMMDD-HHMMSS>` backup without touching notes, tasks, profiles or `~/.config/hypr/custom` (supports `--dry-run`).
-- **Full state archives:** `./setup export` and `./setup import <archive.tar.gz>` back up and restore shell state plus `~/.config/hypr/custom`.
+- **Crash watchdog:** `yedotfileos-shell` logs non-zero Quickshell exits to `~/.local/state/quickshell/crash.log` and performs one safe boot after 3+ crashes in 60 seconds (`--status`, `--once`, `--safe`).
+- **Update rollback:** `./setup update` captures a `pre-update-<YYYYMMDD-HHMMSS>.tar.gz` snapshot and `last-good-commit` before pulling; `./setup rollback` previews or restores the newest snapshot (supports `--dry-run`).
+- **Selective state archives:** `./setup export [--only-settings | --only-hypr] [--include-apps]` and `./setup import <archive.tar.gz>` (with `[new]`/`[overwrite]` preview on `--dry-run`).
+- **Redacted diagnostics:** `python3 home/.config/quickshell/scripts/health.py bundle` or **Settings → System → Health → Copy diagnostics**.
+
+### Verification & tests
+
+```bash
+python3 -m unittest discover -s tests -v   # defaults, health redaction, monitors, setup CLI, watchdog
+python3 tests/audit_dead_qml.py            # qmldir entries, SettingsService parity, orphan QML check
+./setup check                              # syntax checks CI runs
+./setup --dry-run sync                     # dry-run deployment smoke test
+```
 
 ---
 
@@ -349,12 +375,16 @@ home/.config/quickshell/   the shell: bar, island, dock, lock, settings, service
 home/.config/hypr/         Hyprland Lua modules (monitors, keybinds, windowrules, …)
 home/.config/{kitty,nvim,yazi,btop,cava,fastfetch,gtk-3.0,gtk-4.0,starship.toml}
                            the desk around the shell
-home/.local/bin/yedotfileos  JSON-speaking CLI over Quickshell IPC
-home/.local/share/wallpapers bundled wallpapers
-system/                    login screen, printing and system drop-ins
-packages/                  dnf, pacman and AUR package lists
-setup                      installer, updater, doctor, recovery and backup tool
-revert                     undo dotfiles and settings without removing packages
+home/.local/bin/yedotfileos        JSON-speaking CLI over Quickshell IPC
+home/.local/bin/yedotfileos-shell  Quickshell watchdog and crash-recovery wrapper
+home/.local/share/wallpapers       bundled wallpapers
+system/                            login screen, printing and system drop-ins
+packages/                          dnf, pacman and AUR package lists
+tests/                             automated stdlib unittest suite and QML audit script
+VERSION                            release version (2.0.0)
+CHANGELOG.md                       release history
+setup                              installer, updater, rollback, doctor, recovery and backup tool
+revert                             undo dotfiles and settings without removing packages
 ```
 
 ---

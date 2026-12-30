@@ -24,11 +24,13 @@ Singleton {
     property var summary: ({ ok: 0, warn: 0, missing: 0, total: 0 })
     property string distro: ""
     property bool loading: false
+    property bool bundling: false
     property bool loaded: false
     property string lastChecked: ""
     property string lastError: ""
 
     property bool _outputHandled: false
+    property bool _bundleHandled: false
 
     function refresh(): void {
         if (root.probe.running)
@@ -46,6 +48,45 @@ Singleton {
             return
         Quickshell.execDetached(["wl-copy", "--", text])
         OsdService.requested("󰅍", "Copied command to clipboard", -1)
+    }
+
+    function copyDiagnostics(): void {
+        if (root.bundleProcess.running)
+            return
+        root.bundling = true
+        root._bundleHandled = false
+        root.bundleProcess.command = ["python3", root.script, "bundle"]
+        root.bundleProcess.running = true
+    }
+
+    function _handleBundleOutput(raw: string): void {
+        root._bundleHandled = true
+        const trimmed = String(raw ?? "").trim()
+        if (trimmed === "") {
+            const err = bundleStderr.text.trim()
+            OsdService.requested(
+                "󰀦",
+                err !== "" ? err : "Diagnostics bundle returned empty output",
+                -1
+            )
+            return
+        }
+        let parsed = null
+        try {
+            parsed = JSON.parse(trimmed)
+        } catch (error) {
+            OsdService.requested("󰀦", "Diagnostics bundle returned invalid JSON", -1)
+            return
+        }
+        if (!parsed || parsed.ok !== true || typeof parsed.markdown !== "string") {
+            const msg = parsed && parsed.error
+                ? String(parsed.error)
+                : "Could not generate diagnostics report"
+            OsdService.requested("󰀦", msg, -1)
+            return
+        }
+        Quickshell.execDetached(["wl-copy", "--", parsed.markdown])
+        OsdService.requested("󰅍", "Copied redacted diagnostics report", -1)
     }
 
     function _handleOutput(raw: string): void {
@@ -102,6 +143,29 @@ Singleton {
                     : `Health probe failed (exit ${exitCode})`
             } else if (!root._outputHandled && root.lastError === "") {
                 root.lastError = "Health probe finished without output"
+            }
+        }
+    }
+
+    readonly property Process bundleProcess: Process {
+        stdout: StdioCollector {
+            id: bundleStdout
+            onStreamFinished: root._handleBundleOutput(bundleStdout.text)
+        }
+        stderr: StdioCollector {
+            id: bundleStderr
+        }
+        onExited: (exitCode, exitStatus) => {
+            root.bundling = false
+            if (!root._bundleHandled) {
+                const detail = bundleStderr.text.trim()
+                OsdService.requested(
+                    "󰀦",
+                    detail !== ""
+                        ? detail
+                        : `Diagnostics bundle failed (exit ${exitCode})`,
+                    -1
+                )
             }
         }
     }

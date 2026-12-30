@@ -17,20 +17,37 @@ headless or sandbox environments without Wayland, D-Bus, or systemd.
 
 from datetime import datetime, timezone
 import configparser
+import getpass
 import importlib.util
+import ipaddress
 import json
 import os
+import platform
 import re
 import shutil
+import socket
 import subprocess
 import sys
 
 
 XDG_CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+XDG_STATE_HOME = os.environ.get("XDG_STATE_HOME") or os.path.expanduser(
+    "~/.local/state"
+)
 XDG_DATA_HOME = os.environ.get("XDG_DATA_HOME") or os.path.expanduser(
     "~/.local/share"
 )
 XDG_DATA_DIRS = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+
+SECRET_RE = re.compile(
+    r"""(?i)\b(token|password|secret|apikey|api_key|bearer)"""
+    r"""([=:\s]+)(["']?)([^\s&,"';]+)\3"""
+)
+IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+IPV6_RE = re.compile(
+    r"(?<![A-Za-z0-9:])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}"
+    r"(?:%[A-Za-z0-9._-]+)?(?![A-Za-z0-9:])"
+)
 
 FEDORA_IDS = {
     "fedora",
@@ -793,9 +810,8 @@ def check_pass(distro):
     )
 
 
-def main():
-    distro = detect_distro()
-    checks = [
+def gather_checks(distro):
+    return [
         check_hyprland(distro),
         check_quickshell(distro),
         check_portals(distro),
@@ -811,6 +827,251 @@ def main():
         check_nightlight(distro),
         check_pass(distro),
     ]
+
+
+def _replace_ipv4(match):
+    raw = match.group(0)
+    parts = raw.split(".")
+    if all(0 <= int(part) <= 255 for part in parts):
+        return "<ip>"
+    return raw
+
+
+def _replace_ipv6(match):
+    raw = match.group(0)
+    candidate = raw.split("%", 1)[0]
+    if ":" not in candidate or candidate == ":":
+        return raw
+    try:
+        ipaddress.IPv6Address(candidate)
+    except ValueError:
+        return raw
+    return "<ip6>"
+
+
+def _word_pattern(value):
+    return re.compile(
+        r"(?<![A-Za-z0-9_])" + re.escape(value) + r"(?![A-Za-z0-9_])",
+        re.IGNORECASE,
+    )
+
+
+def redact_text(text):
+    """Strip personal paths, user/host names, IPs, and secret tokens."""
+    if not text:
+        return text
+    out = str(text)
+    out = SECRET_RE.sub(r"\1\2\3<redacted>\3", out)
+
+    homes = []
+    for candidate in (os.environ.get("HOME", ""), os.path.expanduser("~")):
+        cleaned = candidate.rstrip("/")
+        if cleaned and cleaned != "/" and cleaned not in homes:
+            homes.append(cleaned)
+    for home in sorted(homes, key=len, reverse=True):
+        out = out.replace(home, "~")
+
+    hosts = []
+    for getter in (socket.gethostname, socket.getfqdn):
+        try:
+            host = (getter() or "").strip()
+        except OSError:
+            host = ""
+        if host and len(host) >= 2 and host.lower() != "localhost":
+            if host not in hosts:
+                hosts.append(host)
+    for host in sorted(hosts, key=len, reverse=True):
+        out = _word_pattern(host).sub("<host>", out)
+
+    users = []
+    env_user = (os.environ.get("USER") or "").strip()
+    if env_user:
+        users.append(env_user)
+    try:
+        pw_user = (getpass.getuser() or "").strip()
+        if pw_user and pw_user not in users:
+            users.append(pw_user)
+    except (KeyError, OSError):
+        pass
+    for user in sorted(users, key=len, reverse=True):
+        if len(user) >= 2:
+            out = _word_pattern(user).sub("<user>", out)
+
+    out = IPV4_RE.sub(_replace_ipv4, out)
+    out = IPV6_RE.sub(_replace_ipv6, out)
+    return out
+
+
+def redact_obj(value):
+    if isinstance(value, str):
+        return redact_text(value)
+    if isinstance(value, list):
+        return [redact_obj(item) for item in value]
+    if isinstance(value, dict):
+        return {key: redact_obj(val) for key, val in value.items()}
+    return value
+
+
+def read_text_file(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            return handle.read()
+    except OSError:
+        return ""
+
+
+def read_version():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    repo_root = os.path.abspath(os.path.join(script_dir, "..", "..", "..", ".."))
+    repo_ver = read_text_file(os.path.join(repo_root, "VERSION")).strip()
+    if repo_ver:
+        return repo_ver
+    state_ver_path = os.path.join(XDG_STATE_HOME, "yedotfileos", "version")
+    lines = read_text_file(state_ver_path).splitlines()
+    if lines and lines[0].strip():
+        return lines[0].strip()
+    return "unknown"
+
+
+def read_os_name():
+    text = read_text_file("/etc/os-release")
+    pretty = ""
+    name = ""
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("PRETTY_NAME="):
+            pretty = line.split("=", 1)[1].strip().strip('"').strip("'")
+        elif line.startswith("NAME="):
+            name = line.split("=", 1)[1].strip().strip('"').strip("'")
+    return pretty or name or "unknown"
+
+
+def read_tool_version(cmd):
+    res = run_cmd(cmd, timeout=2)
+    if res and res[0] == 0 and res[1]:
+        return res[1].splitlines()[0].strip()
+    return "unavailable"
+
+
+def read_defaults_verify():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    defaults_script = os.path.join(script_dir, "defaults.py")
+    if not os.path.isfile(defaults_script):
+        return {"ok": False, "error": "defaults.py not found"}
+    res = run_cmd([sys.executable, defaults_script, "verify"], timeout=4)
+    if res is None:
+        return {"ok": False, "error": "defaults.py verify timed out or unavailable"}
+    if res[1]:
+        try:
+            return json.loads(res[1])
+        except ValueError:
+            return {"ok": False, "error": "invalid JSON", "raw": res[1][:400]}
+    return {"ok": False, "error": res[2] or f"exit {res[0]}"}
+
+
+def read_crash_tail(limit=20):
+    crash_log = os.path.join(XDG_STATE_HOME, "quickshell", "crash.log")
+    text = read_text_file(crash_log)
+    if not text:
+        return []
+    lines = text.splitlines()
+    return lines[-limit:]
+
+
+def format_bundle_markdown(data):
+    lines = [
+        f"# Yedotfileos Diagnostics ({data['version']})",
+        "",
+        f"- **Generated:** {data['generatedAt']}",
+        f"- **OS:** {data['osName']}",
+        f"- **Kernel:** {data['kernel']}",
+        f"- **Distro family:** {data['distro']}",
+        f"- **Hyprland:** {data['hyprlandVersion']}",
+        f"- **Quickshell:** {data['quickshellVersion']}",
+        "",
+        "## Health checks",
+        "",
+        "| Check | Status | Summary |",
+        "| --- | --- | --- |",
+    ]
+    for item in data["checks"]:
+        status = item.get("status", "unknown")
+        label = item.get("label", item.get("id", ""))
+        summary = item.get("summary", "")
+        lines.append(f"| {label} | {status} | {summary} |")
+
+    lines.extend(["", "## Portal config", ""])
+    portals_conf = data.get("portalsConf", "").strip()
+    if portals_conf:
+        lines.extend(["```ini", portals_conf, "```"])
+    else:
+        lines.append("_hyprland-portals.conf not present_")
+
+    lines.extend(["", "## Default apps verification", ""])
+    defaults = data.get("defaultsVerify", {})
+    if isinstance(defaults, dict) and isinstance(defaults.get("checks"), list):
+        for check in defaults["checks"]:
+            mark = "ok" if check.get("ok") else "warn"
+            label = check.get("label", check.get("id", ""))
+            detail = check.get("detail", "")
+            lines.append(f"- [{mark}] **{label}**: {detail}")
+    else:
+        lines.append(f"```json\n{json.dumps(defaults, indent=2)}\n```")
+
+    crash_tail = data.get("crashLogTail", [])
+    lines.extend(["", "## Crash log (last 20 lines)", ""])
+    if crash_tail:
+        lines.extend(["```text", *crash_tail, "```"])
+    else:
+        lines.append("_no crash entries_")
+
+    return redact_text("\n".join(lines) + "\n")
+
+
+def build_bundle():
+    distro = detect_distro()
+    checks = gather_checks(distro)
+    counts = {"ok": 0, "warn": 0, "missing": 0, "total": len(checks)}
+    for item in checks:
+        counts[item["status"]] += 1
+
+    portals_path = os.path.join(
+        XDG_CONFIG_HOME, "xdg-desktop-portal", "hyprland-portals.conf"
+    )
+    version = redact_text(read_version())
+    generated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    raw_data = {
+        "version": version,
+        "generatedAt": generated_at,
+        "distro": distro,
+        "osName": read_os_name(),
+        "kernel": platform.platform(),
+        "hyprlandVersion": read_tool_version(["hyprctl", "version"]),
+        "quickshellVersion": read_tool_version(["qs", "--version"]),
+        "summary": counts,
+        "checks": checks,
+        "portalsConf": read_text_file(portals_path),
+        "defaultsVerify": read_defaults_verify(),
+        "crashLogTail": read_crash_tail(20),
+    }
+    redacted_data = redact_obj(raw_data)
+    markdown = format_bundle_markdown(redacted_data)
+    return {
+        "ok": True,
+        "version": redacted_data["version"],
+        "generatedAt": redacted_data["generatedAt"],
+        "markdown": markdown,
+        "data": redacted_data,
+    }
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else list(argv)
+    if args and args[0] in ("bundle", "--bundle"):
+        print(json.dumps(build_bundle()))
+        return 0
+    distro = detect_distro()
+    checks = gather_checks(distro)
     counts = {"ok": 0, "warn": 0, "missing": 0, "total": len(checks)}
     for item in checks:
         counts[item["status"]] += 1
