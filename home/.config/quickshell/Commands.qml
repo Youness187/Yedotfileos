@@ -895,6 +895,29 @@ Scope {
         }
     }
 
+    // ── FEATURE HEALTH ──────────────────────────────────────────────────────
+
+    IpcHandler {
+        target: "health"
+
+        function get(): string {
+            return root.ok({
+                loaded: HealthService.loaded,
+                loading: HealthService.loading,
+                distro: HealthService.distro,
+                lastChecked: HealthService.lastChecked,
+                lastError: HealthService.lastError,
+                summary: HealthService.summary,
+                checks: HealthService.checks
+            })
+        }
+
+        function refresh(): string {
+            HealthService.refresh()
+            return root.ok({ asked: "refresh" })
+        }
+    }
+
     // ── THE ISLAND SAYS SOMETHING ───────────────────────────────────────────
 
     IpcHandler {
