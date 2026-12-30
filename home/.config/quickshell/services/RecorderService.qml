@@ -98,7 +98,8 @@ Singleton {
     // setting was when each was taken. Watched, so a take just stopped is
     // listed at once.
     readonly property FolderListModel takes: FolderListModel {
-        folder: root.directory === "" ? "" : DesktopService.urlOf(root.directory)
+        folder: root.directory === "" ? ""
+            : "file://" + root.directory.split("/").map(encodeURIComponent).join("/")
         nameFilters: ["????-??-??-??????_yedotfileos.mp4", "????-??-??-??????.mp4"]
         showDirs: false
         sortField: FolderListModel.Name
@@ -219,7 +220,13 @@ Singleton {
     // `shape` is passed separately: a window and a region are the same
     // rectangle by now.
     function startAt(shape: string, geometry: string): void {
-        if (root.recording || root.action.running)
+        if (root.recording)
+            return
+        if (!root.available) {
+            OsdService.requested("󰀦", Tr.t("Screen recording needs wl-screenrec or wf-recorder"), -1)
+            return
+        }
+        if (root.action.running)
             return
         const command = [root.script, "start", "--shape", shape]
         if (geometry !== "")

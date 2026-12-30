@@ -89,6 +89,7 @@ Singleton {
     }
 
     property bool radioOn: false
+    property string lastError: ""
 
     // `-t -f`: nmcli's table output is localised ("activado") and its column
     // order is unreliable.
@@ -101,7 +102,17 @@ Singleton {
     }
 
     readonly property Process radioToggle: Process {
-        onExited: {
+        stderr: StdioCollector { id: radioToggleStderr }
+        onExited: exitCode => {
+            if (exitCode !== 0) {
+                const detail = radioToggleStderr.text.trim()
+                root.lastError = detail !== ""
+                    ? detail
+                    : Tr.t("Wi-Fi toggle failed — check NetworkManager")
+                OsdService.requested("󰀦", Tr.t("Wi-Fi toggle failed — check NetworkManager"), -1)
+            } else {
+                root.lastError = ""
+            }
             root.radioQuery.running = true
             // The card has nothing to report for a moment after power-up.
             root.settleTimer.restart()
@@ -126,8 +137,7 @@ Singleton {
     }
 
     function toggleWifi(): void {
-        root.radioToggle.command = ["nmcli", "radio", "wifi", root.radioOn ? "off" : "on"]
-        root.radioToggle.running = true
+        root.setWifi(!root.radioOn)
     }
 
     // ── SCANNING AND CONNECTING ─────────────────────────────────────────────
@@ -260,7 +270,13 @@ Singleton {
     }
 
     function setWifi(on: bool): void {
-        root.radioToggle.command = ["nmcli", "radio", "wifi", on ? "on" : "off"]
+        root.lastError = ""
+        root.radioToggle.command = [
+            "sh", "-c",
+            'command -v nmcli >/dev/null 2>&1 || { echo "nmcli not found" >&2; exit 127; }; '
+            + 'exec nmcli radio wifi "$1"',
+            "sh", on ? "on" : "off"
+        ]
         root.radioToggle.running = true
     }
 

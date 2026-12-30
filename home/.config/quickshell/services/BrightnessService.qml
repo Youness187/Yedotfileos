@@ -65,6 +65,10 @@ Singleton {
     // moves. Off, the slider is the percentage and these are `step` and
     // `setPercent`.
     function step(delta: int): void {
+        if (!root.available) {
+            OsdService.requested("󰀦", Tr.t("Brightness unavailable (needs backlight or ddcutil)"), -1)
+            return
+        }
         root.current?.stepSlider(delta)
     }
 
@@ -73,6 +77,10 @@ Singleton {
     readonly property int slider: root.current?.slider ?? 0
 
     function setSlider(value: int): void {
+        if (!root.available) {
+            OsdService.requested("󰀦", Tr.t("Brightness unavailable (needs backlight or ddcutil)"), -1)
+            return
+        }
         root.current?.setSlider(value)
     }
 

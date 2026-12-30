@@ -189,6 +189,7 @@ Singleton {
         property string icon: ""
         property string label: ""
         property string detail: ""
+        property string unavailableReason: ""
         property bool active: false
         property bool available: true
         // False takes the tile out of every list, for a tile whose tools are
@@ -200,9 +201,13 @@ Singleton {
         property var action: null
 
         function activate(): void {
-            // Inert while arranging or when its service is unavailable.
-            if (root.editing || !available)
+            if (root.editing)
                 return
+            if (!available) {
+                OsdService.requested("󰀦",
+                    `${label}: ${unavailableReason || detail || Tr.t("Unavailable")}`, -1)
+                return
+            }
             if (action)
                 action()
         }
@@ -223,6 +228,7 @@ Singleton {
         Toggle {
             key: "bluetooth"; icon: BluetoothService.icon; label: Tr.t("Bluetooth")
             detail: BluetoothService.summary
+            unavailableReason: Tr.t("No Bluetooth adapter available")
             active: BluetoothService.enabled
             available: BluetoothService.available || BluetoothService.softBlocked
             expandable: true; panel: "bluetooth"
@@ -232,6 +238,7 @@ Singleton {
         Toggle {
             key: "power"; icon: SystemService.powerIcon; label: Tr.t("Power")
             detail: Tr.t(SystemService.powerLabel || "Unknown")
+            unavailableReason: Tr.t("Needs power-profiles-daemon")
             active: SystemService.powerShifted
             available: SystemService.powerAvailable
             expandable: SystemService.powerAvailable; panel: "power"
@@ -246,6 +253,7 @@ Singleton {
         Toggle {
             key: "microphone"; icon: AudioService.sourceIcon; label: Tr.t("Microphone")
             detail: AudioService.sourceMuted ? Tr.t("Muted") : Tr.t("Live")
+            unavailableReason: Tr.t("No input audio device available")
             active: !AudioService.sourceMuted
             available: AudioService.sourceReady
             expandable: AudioService.sourceReady; panel: "microphone"
@@ -272,6 +280,7 @@ Singleton {
         Toggle {
             key: "nightlight"; icon: SunsetService.icon; label: Tr.t("Night light")
             detail: SunsetService.detail
+            unavailableReason: Tr.t("Needs hyprsunset")
             active: SunsetService.on
             available: SunsetService.available
             expandable: SunsetService.available; panel: "nightlight"
@@ -280,6 +289,7 @@ Singleton {
         Toggle {
             key: "output"; icon: AudioService.icon; label: Tr.t("Output")
             detail: AudioService.muted ? Tr.t("Muted") : `${AudioService.volume}%`
+            unavailableReason: Tr.t("No output audio device available")
             active: !AudioService.muted
             available: AudioService.ready
             action: () => AudioService.toggleMute()
@@ -297,8 +307,8 @@ Singleton {
             action: () => SettingsService.set("islandAttached", !SettingsService.islandAttached)
         },
         Toggle {
-            // All four at once; the settings set them one by one.
-            readonly property var shadows: ["windowShadow", "barShadow", "dockShadow", "widgetShadow"]
+            // All three at once; the settings set them one by one.
+            readonly property var shadows: ["windowShadow", "barShadow", "dockShadow"]
             readonly property int count: shadows.filter(key => SettingsService[key]).length
 
             key: "shadow"; icon: "󰘷"; label: Tr.t("Shadows")
@@ -314,6 +324,7 @@ Singleton {
         Toggle {
             key: "screenshot"; icon: "󰹑"; label: Tr.t("Capture")
             detail: Tr.t("Photo or video")
+            unavailableReason: Tr.t("Needs grim")
             available: CaptureService.can("grim")
             closes: true
             // Waits for the panel to close so it is not in the screenshot.
@@ -323,6 +334,7 @@ Singleton {
         Toggle {
             key: "annotate"; icon: "󰏫"; label: Tr.t("Annotate")
             detail: Tr.t("A region, in satty")
+            unavailableReason: Tr.t("Needs grim and satty")
             available: CaptureService.can("editor")
             closes: true
             action: () => CaptureService.open("region", "photo", "editor",
@@ -331,6 +343,7 @@ Singleton {
         Toggle {
             key: "text"; icon: "󱄽"; label: Tr.t("Read text")
             detail: Tr.t("A region, to the clipboard")
+            unavailableReason: Tr.t("Needs grim and tesseract")
             available: CaptureService.can("text")
             closes: true
             action: () => CaptureService.open("region", "photo", "text",
@@ -339,6 +352,7 @@ Singleton {
         Toggle {
             key: "picker"; icon: PickerService.icon; label: Tr.t("Colour")
             detail: Tr.t("A pixel")
+            unavailableReason: Tr.t("Needs hyprpicker")
             active: PickerService.picking
             available: PickerService.available
             closes: true
@@ -352,6 +366,7 @@ Singleton {
             label: Tr.t("Record")
             detail: RecorderService.recording
                 ? RecorderService.display : Tr.t(RecorderService.subject)
+            unavailableReason: Tr.t("Needs wl-screenrec or wf-recorder")
             active: RecorderService.recording
             available: RecorderService.available
             expandable: RecorderService.available; panel: "record"
@@ -362,6 +377,9 @@ Singleton {
             key: "clearClipboard"; icon: "󰅍"; label: Tr.t("Clear clipboard")
             detail: ClipboardService.count === 1
                 ? Tr.t("1 entry kept") : Tr.t("%1 entries kept").arg(ClipboardService.count)
+            unavailableReason: !SettingsService.clipboardHistory
+                ? Tr.t("Clipboard history is turned off")
+                : Tr.t("Clipboard history is empty")
             available: SettingsService.clipboardHistory
                 && ClipboardService.count > 0
             // A one-shot action, which also lists it in the launcher's `>`.
@@ -806,7 +824,7 @@ Singleton {
 
     // Size selected by the resize handle, given the dragged extent in cells:
     // the smallest offered footprint containing the pointer pulled back by
-    // `handleInset`, else the nearest corner. Same rule as `DesktopService`.
+    // `handleInset`, else the nearest corner.
     readonly property real handleInset: 0.35
 
     function sizeNearest(id: string, cols: real, rows: real): string {

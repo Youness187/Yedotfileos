@@ -302,12 +302,163 @@ SettingsSection {
             label: Tr.t("MIME config file")
             reading: DefaultsService.mimeappsPath
 
-            PillButton {
-                text: DefaultsService.loading ? Tr.t("Refreshing…") : Tr.t("Refresh")
-                icon: "󰑐"
-                enabled: !DefaultsService.loading
-                implicitHeight: 30
-                onClicked: DefaultsService.refresh()
+            RowLayout {
+                spacing: 6
+
+                PillButton {
+                    text: DefaultsService.verifying ? Tr.t("Verifying…") : Tr.t("Verify defaults")
+                    icon: "󰄬"
+                    enabled: !DefaultsService.verifying
+                    implicitHeight: 30
+                    onClicked: DefaultsService.verify()
+                }
+
+                PillButton {
+                    text: DefaultsService.loading ? Tr.t("Refreshing…") : Tr.t("Refresh")
+                    icon: "󰑐"
+                    enabled: !DefaultsService.loading
+                    implicitHeight: 30
+                    onClicked: DefaultsService.refresh()
+                }
+            }
+        }
+
+        SettingBlock {
+            id: verifyBlock
+
+            visible: DefaultsService.verification !== null
+                && Array.isArray(DefaultsService.verification.checks)
+
+            readonly property var checks: DefaultsService.verification?.checks ?? []
+            readonly property int failedCount: verifyBlock.checks.filter(check => !check.ok).length
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: verifyBlock.failedCount === 0 ? "󰄬" : "󰀦"
+                    font.family: Theme.fontMono
+                    font.pixelSize: 13
+                    color: verifyBlock.failedCount === 0 ? Theme.green : Theme.yellow
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: verifyBlock.failedCount === 0
+                        ? Tr.t("All default checks passed")
+                        : Tr.t("%1 default check(s) need attention").arg(verifyBlock.failedCount)
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeSmall
+                    font.weight: Font.DemiBold
+                    color: verifyBlock.failedCount === 0 ? Theme.green : Theme.yellow
+                }
+            }
+
+            Repeater {
+                model: DefaultsService.verification?.checks ?? []
+
+                delegate: Rectangle {
+                    id: verifyRow
+
+                    required property var modelData
+                    readonly property bool passed: verifyRow.modelData.ok === true
+
+                    Layout.fillWidth: true
+                    implicitHeight: verifyRowCol.implicitHeight + 14
+                    radius: Theme.radiusSmall
+                    color: Theme.isOled ? "#000000" : Theme.island
+                    border.color: verifyRow.passed
+                        ? Qt.alpha(Theme.green, 0.35)
+                        : Qt.alpha(Theme.yellow, 0.45)
+                    border.width: 1
+
+                    RowLayout {
+                        id: verifyRowCol
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 8
+                        spacing: 10
+
+                        Rectangle {
+                            Layout.preferredWidth: 22
+                            Layout.preferredHeight: 22
+                            Layout.alignment: Qt.AlignTop
+                            radius: 11
+                            color: verifyRow.passed
+                                ? Qt.alpha(Theme.green, 0.16)
+                                : Qt.alpha(Theme.yellow, 0.18)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: verifyRow.passed ? "󰄬" : "󰀦"
+                                font.family: Theme.fontMono
+                                font.pixelSize: 11
+                                color: verifyRow.passed ? Theme.green : Theme.yellow
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: Tr.t(verifyRow.modelData.label ?? "")
+                                    elide: Text.ElideRight
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.weight: Font.Medium
+                                    color: Theme.text
+                                }
+
+                                Rectangle {
+                                    implicitWidth: statusBadgeText.implicitWidth + 10
+                                    implicitHeight: 16
+                                    radius: Theme.radiusPill
+                                    color: verifyRow.passed
+                                        ? Qt.alpha(Theme.green, 0.16)
+                                        : Qt.alpha(Theme.yellow, 0.18)
+
+                                    Text {
+                                        id: statusBadgeText
+                                        anchors.centerIn: parent
+                                        text: verifyRow.passed ? Tr.t("OK") : Tr.t("CHECK")
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 8
+                                        font.weight: Font.Bold
+                                        color: verifyRow.passed ? Theme.green : Theme.yellow
+                                    }
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                text: verifyRow.modelData.detail ?? ""
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
+                                color: Theme.textMuted
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                visible: !verifyRow.passed
+                                wrapMode: Text.WrapAnywhere
+                                text: `${Tr.t("Actual")}: ${verifyRow.modelData.actual ?? ""}  ·  ${Tr.t("Expected")}: ${verifyRow.modelData.expected ?? ""}`
+                                font.family: Theme.fontMono
+                                font.pixelSize: Math.max(8, Theme.fontSizeLabel - 1)
+                                color: Theme.yellow
+                            }
+                        }
+                    }
+                }
             }
         }
 

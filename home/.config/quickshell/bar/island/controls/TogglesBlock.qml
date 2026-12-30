@@ -137,13 +137,14 @@ Item {
                     icon: tile.modelData.icon
                     label: tile.modelData.label
                     detail: tile.modelData.detail
+                    unavailableReason: tile.modelData.unavailableReason
                     active: tile.modelData.active
                     available: tile.modelData.available
                     expandable: tile.modelData.expandable
 
                     onToggled: {
                         tile.modelData.activate()
-                        if (tile.modelData.closes)
+                        if (tile.modelData.closes && tile.modelData.available)
                             root.dismissed()
                     }
                     onExpanded: root.panelRequested(tile.modelData.panel)

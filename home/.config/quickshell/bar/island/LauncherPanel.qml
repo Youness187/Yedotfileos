@@ -562,6 +562,10 @@ ColumnLayout {
                             LauncherService.query = ""
                             searchField.forceActiveFocus()
                             event.accepted = true
+                        } else if (root.stripExpanded) {
+                            root.stripExpanded = false
+                            searchField.forceActiveFocus()
+                            event.accepted = true
                         } else {
                             root.closed()
                             event.accepted = true
@@ -920,6 +924,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: false
         Layout.preferredHeight: 1
+        Layout.minimumHeight: 1
         Layout.maximumHeight: 1
         color: Theme.borderIn(QsWindow.window)
     }
@@ -3005,6 +3010,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: false
         Layout.preferredHeight: 1
+        Layout.minimumHeight: 1
         Layout.maximumHeight: 1
         visible: !root.passCreating && LauncherService.showsHintBar
         color: Theme.borderIn(QsWindow.window)

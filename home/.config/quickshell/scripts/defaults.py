@@ -1059,11 +1059,178 @@ def cmd_launch(role_id):
     return 1
 
 
+def cmd_verify():
+    apps = list_applications()
+    mime_defaults = read_mimeapps_defaults()
+    state = load_state()
+    expected_browser = resolve_current(
+        ROLES_BY_ID["browser"], apps, mime_defaults, state
+    )
+    expected_files = resolve_current(ROLES_BY_ID["files"], apps, mime_defaults, state)
+    checks = []
+
+    has_xdg_mime = bool(shutil.which("xdg-mime"))
+    has_xdg_settings = bool(shutil.which("xdg-settings"))
+
+    # 1. browser_https
+    actual_https = (
+        run_query(["xdg-mime", "query", "default", "x-scheme-handler/https"])
+        if has_xdg_mime
+        else ""
+    )
+    ok_https = bool(expected_browser) and actual_https == expected_browser
+    if not has_xdg_mime:
+        detail_https = "xdg-mime is not installed"
+    elif not expected_browser:
+        detail_https = "No browser configured"
+    elif ok_https:
+        detail_https = "Matches configured browser"
+    else:
+        detail_https = f"Expected {expected_browser}, got {actual_https or 'unset'}"
+    checks.append(
+        {
+            "id": "browser_https",
+            "label": "Browser HTTPS handler",
+            "ok": ok_https,
+            "actual": actual_https or "unset",
+            "expected": expected_browser or "configured browser",
+            "detail": detail_https,
+        }
+    )
+
+    # 2. browser_xdg
+    actual_xdg_browser = (
+        run_query(["xdg-settings", "get", "default-web-browser"])
+        if has_xdg_settings
+        else ""
+    )
+    ok_xdg_browser = bool(expected_browser) and actual_xdg_browser == expected_browser
+    if not has_xdg_settings:
+        detail_xdg_browser = "xdg-settings is not installed"
+    elif not expected_browser:
+        detail_xdg_browser = "No browser configured"
+    elif ok_xdg_browser:
+        detail_xdg_browser = "Matches configured browser"
+    else:
+        detail_xdg_browser = (
+            f"Expected {expected_browser}, got {actual_xdg_browser or 'unset'}"
+        )
+    checks.append(
+        {
+            "id": "browser_xdg",
+            "label": "xdg-settings web browser",
+            "ok": ok_xdg_browser,
+            "actual": actual_xdg_browser or "unset",
+            "expected": expected_browser or "configured browser",
+            "detail": detail_xdg_browser,
+        }
+    )
+
+    # 3. files_mime
+    actual_files = (
+        run_query(["xdg-mime", "query", "default", "inode/directory"])
+        if has_xdg_mime
+        else ""
+    )
+    ok_files = bool(expected_files) and actual_files == expected_files
+    if not has_xdg_mime:
+        detail_files = "xdg-mime is not installed"
+    elif not expected_files:
+        detail_files = "No file manager configured"
+    elif ok_files:
+        detail_files = "Matches configured file manager"
+    else:
+        detail_files = f"Expected {expected_files}, got {actual_files or 'unset'}"
+    checks.append(
+        {
+            "id": "files_mime",
+            "label": "File manager MIME handler",
+            "ok": ok_files,
+            "actual": actual_files or "unset",
+            "expected": expected_files or "configured file manager",
+            "detail": detail_files,
+        }
+    )
+
+    # 4. files_dbus
+    service_exists = os.path.isfile(DBUS_SERVICE_PATH)
+    dbus_exec = (
+        read_ini_section(DBUS_SERVICE_PATH, "D-BUS Service").get("Exec", "")
+        if service_exists
+        else ""
+    )
+    try:
+        exec_parts = shlex.split(dbus_exec) if dbus_exec else []
+    except ValueError:
+        exec_parts = []
+    exec_bin_ok = bool(exec_parts) and try_exec_ok(exec_parts[0])
+    exec_script_ok = len(exec_parts) >= 2 and os.path.isfile(exec_parts[1])
+    exec_ok = exec_bin_ok and exec_script_ok
+    has_gi = importlib.util.find_spec("gi") is not None
+    ok_dbus = service_exists and exec_ok and has_gi
+    if ok_dbus:
+        actual_dbus = "installed · gi ready"
+        detail_dbus = "FileManager1 override, script and PyGObject are ready"
+    else:
+        problems = []
+        if not service_exists:
+            problems.append("service file missing")
+        elif not exec_ok:
+            problems.append("Exec script missing")
+        if not has_gi:
+            problems.append("PyGObject (gi) missing")
+        actual_dbus = ", ".join(problems)
+        detail_dbus = "; ".join(problems).capitalize()
+    checks.append(
+        {
+            "id": "files_dbus",
+            "label": "FileManager1 D-Bus bridge",
+            "ok": ok_dbus,
+            "actual": actual_dbus,
+            "expected": "service file, Exec script and gi",
+            "detail": detail_dbus,
+        }
+    )
+
+    # 5. portal_env
+    gtk_portal = os.environ.get("GTK_USE_PORTAL", "")
+    portals = installed_file_choosers()
+    portal_ids = [p["id"] for p in portals]
+    portal_count = len(portal_ids)
+    ok_portal = gtk_portal == "1" and portal_count > 0
+    actual_portal = f"GTK_USE_PORTAL={gtk_portal or 'unset'}, {portal_count} portal(s)"
+    if ok_portal:
+        detail_portal = f"Backends: {', '.join(portal_ids)}"
+    else:
+        issues = []
+        if gtk_portal != "1":
+            issues.append("GTK_USE_PORTAL=1 is not active")
+        if portal_count == 0:
+            issues.append("no FileChooser portal backend installed")
+        detail_portal = "; ".join(issues).capitalize()
+    checks.append(
+        {
+            "id": "portal_env",
+            "label": "Portal file chooser",
+            "ok": ok_portal,
+            "actual": actual_portal,
+            "expected": "GTK_USE_PORTAL=1, >=1 FileChooser portal",
+            "detail": detail_portal,
+        }
+    )
+
+    all_passed = all(check["ok"] for check in checks)
+    print(json.dumps({"ok": True, "allPassed": all_passed, "checks": checks}))
+    return 0
+
+
 def main(argv):
     if len(argv) < 2 or argv[1] == "list":
         cmd_list()
         return 0
     action = argv[1]
+    if action == "verify":
+        return cmd_verify()
     if action == "set" and len(argv) >= 4:
         return cmd_set(argv[2], argv[3])
     if action == "set-portal" and len(argv) >= 3:
@@ -1073,7 +1240,7 @@ def main(argv):
     if action == "dbus-filemanager":
         return cmd_dbus_filemanager()
     sys.stderr.write(
-        "Usage: defaults.py [list] | set <role> <desktop_id> "
+        "Usage: defaults.py [list] | verify | set <role> <desktop_id> "
         "| set-portal <portal_id> | launch <role> | dbus-filemanager\n"
     )
     return 1

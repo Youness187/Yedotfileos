@@ -128,6 +128,18 @@ Singleton {
     function open(shape: string, kind: string, destination: string, after: int): void {
         if (root.active || root.busy)
             return
+        if (!root.can("grim")) {
+            OsdService.requested("󰀦", Tr.t("Screenshots need grim"), -1)
+            return
+        }
+        if (destination === "editor" && !root.can("editor")) {
+            OsdService.requested("󰀦", Tr.t("Annotate needs grim and satty"), -1)
+            return
+        }
+        if (destination === "text" && !root.can("text")) {
+            OsdService.requested("󰀦", Tr.t("Read text needs grim and tesseract"), -1)
+            return
+        }
         if (shape !== "")
             root.setShape(shape)
         if (kind !== "")
