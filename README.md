@@ -1,184 +1,266 @@
 # Yedotfileos
 
-**A Hyprland shell whose colours come from your wallpaper.**
-One black island that changes shape, a clean bar and dock,
-and every program around it repainted by whatever wallpaper is up.
+**A Hyprland desktop shell and dotfiles set whose colours come from your wallpaper.**
+One black island that changes shape, a clean bar and dock, and every program around it repainted by whatever wallpaper is up.
 
-[The island](#the-island) ·
-[The bar](#the-bar) ·
-[The desktop](#the-desktop) ·
-[Liquid glass](#liquid-glass) ·
+Yedotfileos is a personal fork and continuation of **[impasto](https://github.com/andreumassanet/impasto)** by **Andreu Massanet**. The upstream project is the foundation for everything here: the dynamic island, the bar, the dock, the lock screen, the wallpaper-driven palette system, the setup tooling and the original design. All credit for the original work belongs to the impasto project and its author.
+
+This fork keeps that core and adds a Fedora-friendly setup, more theme systems, default-app management, health and recovery tools, and a large round of reliability and UX changes. It also removes parts of upstream that this desk does not use.
+
+[Fork changes](#what-changed-in-this-fork) ·
+[What it does](#what-it-does) ·
 [Installation](#installation) ·
+[Components](#components) ·
+[Keys](#keys) ·
 [Support boundaries](#support-boundaries) ·
-[Keys](#keys)
+[Credits](#credits)
 
-<p align="center">
-  <img src=".github/assets/desktop.png" alt="Yedotfileos desktop with the dynamic island, workspace strip, and status bar showing wired Ethernet" width="100%">
-</p>
+---
 
-It is a shell first and a dotfiles repository second — `home/.config/quickshell`
-is most of the code, and the rest of `home/` is the desk around it: the
-terminal, the prompt, the editors, the file managers, and the login screen.
-**Change the wallpaper and all of it follows.**
+## Fork notice
 
-## The island
+- **Fork of:** [andreumassanet/impasto](https://github.com/andreumassanet/impasto) (GPL-3.0)
+- **Fork repository:** [Youness187/Yedotfileos](https://github.com/Youness187/Yedotfileos)
+- **Upstream author:** Andreu Massanet
+- **License:** GNU GPL-3.0, unchanged. See [LICENSE](LICENSE).
 
-**The island is one object that changes shape.** A black capsule in the middle
-of the bar rests on the time and turns into everything else: the glance under
-the pointer, the control centre, the launcher, the overview, a notification —
-each the size of what is in it, with no title and no close button. What
-is running sits either side of the time — a countdown, the track, or whatever
-is using the microphone, the camera or the screen — and every module on the bar
-opens into the island rather than into a popup of its own. A notification
-arrives there with its buttons, and stays in the control centre's list.
+The original header comments in many files still point at `github.com/andreumassanet/impasto`; that attribution is intentional and required by the license. Fork-specific changes are described below.
 
-<p align="center">
-  <img src=".github/assets/network.png" alt="Network panel inside the island showing an active wired Ethernet connection" width="100%">
-</p>
+---
 
-## The bar
+## What changed in this fork
 
-**Four styles, one layout.** Pieces are dragged out of a catalogue onto a
-picture of the bar, then drawn grouped round the island, spread to the edges,
-all inside one capsule, or on a bezel across the top edge that the island
-drops out of. The screen's corners can be rounded to match. A module tells you
-something and opens its detail; a button opens something — any panel the control
-centre does, the capture surface, or Settings. Each shows its symbol or its
-ring, with its figure always, never or under the pointer — two settings for the
-whole bar, and any piece can have a look of its own. The sides sit in capsules
-or straight on the wallpaper, the workspace strip is dots, bars, rings or
-numbers written out, and a tray holds the icons applications put there.
+### Branding and platform
 
-The network module supports both **Wi-Fi** and **wired Ethernet** — plugging in
-a cable switches the bar icon and label to `Wired`, and the network panel lists
-connected/plugged-in Ethernet interfaces with click-to-connect/disconnect.
+- Renamed the project from **impasto** to **Yedotfileos** everywhere in the shell, CLI (`yedotfileos`), setup state, settings paths and documentation.
+- **Fedora support**: `./setup` now detects `dnf`/`rpm` vs `pacman`, adds Fedora COPRs for Hyprland, Quickshell, awww, yazi and starship, and keeps Arch support alongside it.
+- Added the `revert` script: undoes installed dotfiles, generated themes, system drop-ins and desktop settings without removing installed packages.
+- Reworked `setup` with clearer state tracking, shell-only mode, dry-run, doctor checks and a safer restore path.
+- Replaced the bundled wallpapers and README screenshots with a new set.
 
-**On more than one screen, every screen gets the whole bar**, and the island is
-live on the one you are typing on. The dock is on all of them, a workspace
-number brings that workspace to the screen you are on, and the brightness keys
-dim that screen — an external monitor over DDC/CI.
+### Removed from upstream
 
-## The desktop
+- Removed the **Claude**, **Codex**, **Markets**, **GitHub** and **Updates** bar modules.
+- Removed the **games** panel and all bundled mini-games (Snake, Tetris, 2048, Solitaire, etc.).
+- Removed the **pet** feature and **camera** panel.
+- Removed the **desktop widget system** and **edge note deck** entirely (`desktop/`, `deck/`, `DesktopService`, `DeckService`, widget settings, shortcuts, profiles and CLI references — roughly 78 files and 15,000+ lines).
+- Removed the duplicate **Game Mode** control; Game Mode now lives in one place: the session menu.
+- Removed overlapping **Vibe preset** buttons from Studio; the Theme Systems picker is the single full-style chooser.
+- Removed dead translations tied to the deleted modules.
 
-**The palette comes out of the wallpaper.** Pick a wallpaper and its colours
-reach everything at once: the island and the dock, the terminal, neovim,
-the GTK and Qt windows, and Nautilus down to its folders.
-Eleven wallpapers come with it, and a video can be the wallpaper too.
+### Added and redesigned
 
-## Liquid glass
+- **Theme systems** — seven complete design systems instead of one layout with palette swaps:
+  - **Material 3 Expressive** (playful tonal surfaces, pills, springy motion)
+  - **T3 Code** (Zinc-950 workspace, 1px hairlines, shadcn-style controls)
+  - **True OLED** (true `#000000` surfaces, 1px accent outlines, zero glow)
+  - **macOS Sequoia** (menu bar, magnifying glass dock, white knobs, glide motion)
+  - **Windows 11 Fluent** (Mica-style geometry, underline taskbar indicators, concentric controls)
+  - **Spatial OS** (layered midnight depth, floating capsules, specular hairlines)
+  - **Minimal Mono** (tight OLED canvas, flat edges, numbered bar)
+- **Shell moods** — `spatial`, `aurora`, `frosted`, `obsidian` surface atmospheres layered over the palette.
+- **T3 Code icon pack** — thin-stroke Codicon/outline glyphs, plus the existing `nerd`, `minimal`, `geometric` and `classic` packs.
+- **25 curated palettes** including Material 3 Expressive, macOS, Fluent, T3 Code Dark/Light, True OLED Cyan/Mono and the original Catppuccin, Tokyo Night, Gruvbox, Nord, Rosé Pine and custom palettes.
+- **Studio home** — a redesigned Settings landing page with a live status strip, quick-customise grid and a dismissible Quick Setup checklist.
+- **Command Palette 2.0** — split-pane launcher with hero search, inspector, primary/secondary mode strip, math conversions, clipboard metadata, file search, `pass` password manager, window switcher, timer, emoji and desk panels.
+- **Default Apps manager** — Settings → Default Apps backed by an XDG MIME / role launcher script:
+  - browser, file manager, terminal, editor, image, video, audio, PDF and mail roles;
+  - writes `~/.config/mimeapps.list` while preserving comments and unrelated entries;
+  - browser links and "Show in folder" follow the selected apps;
+  - upload/save dialog portal backend is shown as a separate **Advanced compatibility** option and explained honestly;
+  - live **Verify defaults** diagnostics;
+  - `SUPER + B`, `SUPER + E` and `SUPER + Return` use the selected defaults.
+- **Wired Ethernet support** in the network module and bar label/icon.
+- **Bluetooth fallback** using `bluetoothctl`/`rfkill`, plus recovery UI and IPC commands.
+- **Lock screen upgrade** — themed Wayland PAM lock screen (`WlSessionLock`) with blurred wallpaper, twin status pills, large clock and frosted auth card.
+- **Desktop essentials** — Smart Focus (auto DND during fullscreen/sharing, timed silence), clipboard pinning and selective wipe, notification actions/history, scheduled wallpaper rotation and night light, GUI window rules, UI scaling (85–130%), High Contrast palette, recorder audio modes and GIF export, VPN quick-toggle, system health checks.
+- **Health & recovery** — `scripts/health.py`, `HealthService`, the **Settings → System → Health** page with copyable fix commands, **Backup & Recovery** JSON export/import, per-section reset, and `./setup recover`.
+- **Reliable controls** — unavailable/error OSD feedback across service-backed controls, launcher target checks, monitor VRR/empty-workspace loop fixes, and safeguard against workspace yanking.
+- **Settings cleanup** — task-based sidebar (`Overview`, `Appearance`, `Bar & Dock`, `Apps & Input`, `System`), search that surfaces matching tab pills, section-level reset, and one canonical control for each duplicated feature.
 
-**Every layer picks its material**: the island and the bar, the dock,
-and the terminal, each classic, glass or liquid. The windows can bend
-the wallpaper at their edges too.
+---
 
-## Everything else, in the island
+## What it does
 
-**Every tool is a panel of the island**, not a window: notes, tasks,
-screen time, virtual machines, the servers you have running, and your
-packages (with a live Updates tab for Fedora and Arch), and
-<kbd>SUPER</kbd> <kbd>H</kbd> lists the key for each.
+### The island
 
-## Desktop essentials
+**The island is one object that changes shape.** A black capsule in the middle of the bar rests on the time and turns into everything else: the glance under the pointer, the control centre, the launcher, the overview, a notification — each the size of what is in it, with no title and no close button. What is running sits either side of the time — a countdown, the track, or whatever is using the microphone, the camera or the screen — and every module on the bar opens into the island rather than into a popup of its own. A notification arrives there with its buttons and stays in the control centre's list.
 
-- **Smart Focus & notifications**: automatic do-not-disturb during fullscreen
-  apps and screen sharing, timed silence (`yedotfileos focus 30m`), timestamps,
-  copy/clear-by-app actions in notification history.
-- **Launcher & clipboard**: clickable mode strip, scientific/natural math
-  (`=`: percentages, powers, functions, hex/bin), home-folder file search (`~`),
-  session actions (`>`), `pass` password manager (`*` or
-  <kbd>SUPER</kbd> <kbd>SHIFT</kbd> <kbd>P</kbd>: copy password/username/TOTP,
-  generate, insert, edit, delete with auto-clearing suppressed clipboard),
-  clipboard pinning (`Ctrl+P`), plain-text paste (`Alt+Enter`), and selective
-  wipe preserving pinned entries.
-- **Networking & capture**: VPN quick-toggle and click-to-copy IP in the
-  network panel; recorder audio modes (`Off` / `System` / `Mic`) with one-click
-  GIF export and delete.
-- **Automation & rules**: scheduled wallpaper rotation and night light windows,
-  GUI per-app Hyprland window rules (float, center, pin, workspace, opacity),
-  system health checks for failed systemd units and low disk space.
-- **Accessibility**: UI text scaling (85–130%) and a High Contrast palette.
+### The bar and dock
 
-## Lock and login
+**Four bar styles, one layout.** Pieces are dragged out of a catalogue onto a picture of the bar, then drawn grouped round the island, spread to the edges, all inside one capsule, or on a bezel across the top edge that the island drops out of. The screen's corners can be rounded to match.
 
-The login screen is themed before there is a session, and locking uses a
-built-in Wayland PAM lock screen (`WlSessionLock`) with your blurred wallpaper,
-clock, Caps Lock and keyboard-layout indicators, compact media controls,
-battery/network status, and session actions.
+- Modules open their detail or a panel; buttons open control-centre panels, the capture surface or Settings.
+- Icons show a symbol or ring, with figures always, never or under the pointer; each piece can override its own look.
+- Workspace strip styles: dots, bars, rings or written numbers.
+- A system tray holds application icons.
+- Wi-Fi and **wired Ethernet** are both supported; plugging in a cable switches the icon and label to `Wired`, and connected/plugged-in interfaces can be clicked to connect or disconnect.
+- Multi-monitor: every screen gets the bar, the island is live on the focused screen, and the dock is available on each display.
+- Dock has spatial shelf styling, active glow, hover magnification and running indicators.
+
+### Theme systems and wallpaper palettes
+
+**The palette comes out of the wallpaper.** Pick a wallpaper and its colours reach the shell and desk together: island, dock, terminal, neovim, GTK/Qt windows and Nautilus folders. Eleven wallpapers ship with the fork, and a video can be the wallpaper too.
+
+Themes are layered in a clear hierarchy:
+
+1. **Theme system** — layout, controls, radius, density, motion and component anatomy (7 systems listed above).
+2. **Shell mood** — `spatial`, `aurora`, `frosted` or `obsidian` surface treatment.
+3. **Palette** — curated colours or wallpaper-adaptive, plus optional custom accent hex.
+4. **Icon pack** — Nerd, T3 Code, Minimal, Geometric or Classic glyphs.
+5. **Surface style** — classic, glass or liquid layers for island, bar, dock and terminal.
+
+### Launcher / Command Palette
+
+- Search apps, desktop entries and files under `~`.
+- Scientific and natural math: percentages, powers, functions, hex/bin/oct conversions.
+- Clipboard history with pinning, paste-as-plain-text and selective wipe.
+- `pass` password manager mode: copy password/username/TOTP, generate, insert, edit, delete with auto-clearing clipboard.
+- Session actions, timer, emoji, window switcher and desk panels.
+- Primary modes stay visible; less frequent tools sit behind `More` (or the toggle in Launcher settings).
+- Keyboard-first with consistent Enter/Escape behaviour and launch error feedback.
+
+### Default apps
+
+**Settings → Default Apps** manages the XDG associations used by the system:
+
+- Core apps: browser, files, terminal, editor.
+- Media & documents: image, video, audio, PDF, mail.
+- Per-role picker with search, active checkmarks and test launch.
+- Upload/save dialog backend (portal) is separate and clearly labelled — Linux file managers generally cannot act as browser upload dialogs unless they ship a compatible portal backend.
+- `Verify defaults` checks live associations (browser HTTPS/XDG, file MIME, `FileManager1` D-Bus, portal environment).
+- Shortcuts `SUPER + B`, `SUPER + E` and `SUPER + Return` follow the selected defaults.
+
+### Desktop essentials
+
+- **Smart Focus & notifications** — automatic do-not-disturb in fullscreen/sharing, timed silence (`yedotfileos focus 30m`), timestamps, copy/clear-by-app actions in history.
+- **Networking & capture** — VPN quick-toggle, click-to-copy IP, recorder audio modes (`Off` / `System` / `Mic`), one-click GIF export and delete, screenshot annotation/OCR surface.
+- **Automation & rules** — scheduled wallpaper rotation and night-light windows, GUI per-app Hyprland window rules (float, centre, pin, workspace, opacity), system health checks for failed systemd units and low disk space.
+- **Accessibility** — UI text scaling (85–130%) and a High Contrast palette.
+- **Notes, tasks, timers, screen time, virtual machines, servers and packages** — all panels inside the island, with a live Updates view for Fedora and Arch package managers.
+- **Lock and login** — themed SDDM login and a built-in Wayland PAM lock screen with clock, Caps Lock/keyboard layout indicators, media controls, battery/network status and session actions.
+
+### Settings, health and recovery
+
+- **Studio** landing page with live status and Quick Setup checklist.
+- Task-grouped Settings sidebar with search and matching-tab pills.
+- Per-section **Reset** and full **JSON backup / restore**.
+- **Health** tab showing core and optional dependencies with distro-specific install hints.
+- `./setup recover` moves a broken `settings.json` aside without touching notes, tasks, profiles or `~/.config/hypr/custom`.
+
+### CLI and IPC
+
+`yedotfileos` drives the running shell from a terminal, script or assistant. Every command returns one JSON line:
+
+```bash
+yedotfileos status
+yedotfileos timer start 25m Pomodoro
+yedotfileos note add "Buy bread" --tint green
+yedotfileos task add "Review the PR" --due tomorrow
+yedotfileos theme set tokyo_night
+yedotfileos wallpaper random
+yedotfileos focus 30m
+yedotfileos game on
+yedotfileos lock
+yedotfileos reload
+yedotfileos capture screen
+```
+
+Theme systems, moods, defaults and health are also available directly over Quickshell IPC:
+
+```bash
+qs ipc call theme system material3      # or t3code, oled, macos, windows11, spatial, minimal
+qs ipc call theme mood obsidian         # spatial, aurora, frosted, obsidian
+qs ipc call theme accent "#8b5cf6"      # or empty/"auto" to follow the palette
+qs ipc call defaults list
+qs ipc call defaults set browser brave-origin.desktop
+qs ipc call defaults launch files
+qs ipc call health get
+qs ipc call health refresh
+```
+
+---
 
 ## Installation
 
-Fedora or Arch Linux and Hyprland 0.56 or newer, from a terminal or a console:
+### Requirements
+
+- **Fedora 42–44 / Nobara** or **Arch Linux** (rolling)
+- **Hyprland 0.55+** with Lua configuration (`~/.config/hypr/*.lua`); 0.56+ recommended
+- **Quickshell 0.3+**
+- A terminal or console for the initial install
+
+### Install
 
 ```bash
-git clone https://github.com/andreumassanet/impasto.git ~/yedotfileos
+git clone https://github.com/Youness187/Yedotfileos.git ~/yedotfileos
 cd ~/yedotfileos
 ./setup install
 ```
 
-It installs what is missing, copies `home/` and `system/` into place, and sets
-up the login screen, the plugins and the programs around the shell. Run
-`./setup` alone to pick from a menu instead.
+`./setup install` installs missing packages, copies `home/` and `system/` into place, sets up the login screen, builds the Hyprland plugins and configures the surrounding programs. Run `./setup` with no command to pick from an interactive menu instead.
 
-<details>
-<summary><b>Flags</b></summary>
-<br>
-
-| Flag | |
-|---|---|
-| `--skip-packages` | install nothing; copy and build only |
-| `--skip-system` | leave `/` alone — no login screen, no printing, and no password for it |
-| `--skip-plugins` | no shake to find, no glass |
-| `--skip-extras` | leave Nautilus, GTK, and Nerd Font alone |
-| `--shell-only` | only the shell and Hyprland: `~/.config/quickshell`, `~/.config/hypr` (never its `custom/` folder), the shell's data, the wallpapers and the `yedotfileos` command. The packages are the full list, and `--skip-packages` installs none. No `/`, no plugins, no extras, no other program's config, and the palette is written to none of the other programs until you choose some in Settings › Appearance. Remembered, so `update` and `sync` keep to it, and `./setup report` says what it left out |
-| `--full` | everything again, and forget `--shell-only` |
-| `--aur-helper yay\|paru` | Arch only: which helper builds the AUR half — built from the AUR if you have neither |
-| `--noconfirm` | take the default at every question |
-| `-n`, `--dry-run` | say what would happen, and do none of it |
-
-</details>
+After changing files in the repository later:
 
 ```bash
-./setup update       # git pull, then install again — the same flags
-./setup doctor       # check OS, Hyprland/Quickshell versions, deps and install state
-./setup recover      # move settings.json aside safely into a timestamped backup
-./setup export       # back up shell settings, data and ~/.config/hypr/custom
-./setup import FILE  # restore an exported backup archive
-./setup uninstall    # remove what it installed, and put back what it moved aside
-./setup help         # every verb and flag
+./setup sync
 ```
 
-Nothing is linked: `setup` copies, keeps a backup of anything in the way, and
-never overwrites a file you edited.
+Then reload Quickshell with <kbd>SUPER</kbd> <kbd>CTRL</kbd> <kbd>R</kbd> or **Settings → System → This machine → Reload**.
 
-<details>
-<summary><b>Your own Hyprland changes</b></summary>
-<br>
+### Flags
 
-A file in `~/.config/hypr/custom/` named like a module in
-`~/.config/hypr/modules/` is loaded right after it, so it can change what the
-module set, and `setup update` never touches it. A file that is not there is
-skipped.
+| Flag | Effect |
+|---|---|
+| `--skip-packages` | install nothing; copy and build only |
+| `--skip-system` | leave `/` alone — no login screen, no printing, no password prompt |
+| `--skip-plugins` | skip shake-to-find and window glass plugins |
+| `--skip-extras` | leave Nautilus, GTK and Nerd Font alone |
+| `--shell-only` | only the shell and Hyprland: `~/.config/quickshell`, `~/.config/hypr` (never its `custom/` folder), shell data, wallpapers and the `yedotfileos` command. No `/`, no plugins, no extras and no other program's config. Remembered by `update` and `sync`; `./setup report` lists what it left out |
+| `--full` | everything again and forget `--shell-only` |
+| `--aur-helper yay\|paru` | Arch only: which AUR helper to use — built from the AUR if neither is installed |
+| `--noconfirm` | accept the default at every question |
+| `-n`, `--dry-run` | show what would happen without doing it |
+
+### Other setup commands
+
+```bash
+./setup update       # git pull, then install again — keeps the same flags
+./setup sync         # copy home/ into $HOME (use -w to watch for saved changes)
+./setup doctor       # check OS, Hyprland/Quickshell versions, dependencies and install state
+./setup recover      # move settings.json safely into a timestamped backup
+./setup export       # back up shell settings, data and ~/.config/hypr/custom
+./setup import FILE  # restore an exported backup archive
+./setup report       # what a shell-only install left out and how to add it
+./setup files        # list or restore installed files you edited or deleted
+./setup check        # run the syntax checks CI runs
+./setup uninstall    # remove installed files and restore what was moved aside
+./setup help         # every verb and flag
+./revert             # undo dotfiles/settings without removing installed packages
+```
+
+Nothing is symlinked: `setup` copies files, keeps a backup of anything in the way and never overwrites a file you edited (it writes the new version beside it as `<name>.new`).
+
+### Your own Hyprland changes
+
+A file in `~/.config/hypr/custom/` named like a module in `~/.config/hypr/modules/` is loaded right after it, so it can override what the module set, and `./setup update` never touches it. A file that is not there is skipped.
 
 ```lua
 -- ~/.config/hypr/custom/keybinds.lua
 hl.bind("SUPER + D", hl.dsp.exec_cmd("drawio"), { description = "App: draw.io" })
 ```
 
-The modules are `monitors`, `autostart`, `env`, `look`, `animations`,
-`input`, `keybinds` and `windowrules`. To change an existing key, use
-Settings → Keys instead.
+The modules are `monitors`, `autostart`, `env`, `look`, `animations`, `input`, `keybinds` and `windowrules`. To change an existing key, use Settings → Keys instead.
 
-</details>
+---
 
-<details>
-<summary><b>Components</b></summary>
-<br>
+## Components
 
-| | | |
+| | Component | Project |
 |---|---|---|
 | 🪟 | Compositor | [Hyprland](https://hypr.land) |
 | 🖱️ | Shake to find | [hypr-dynamic-cursors](https://github.com/VirtCode/hypr-dynamic-cursors) |
-| 🫧 | Glass on the windows | [hyprglass](https://github.com/hyprnux/hyprglass) |
+| 🫧 | Glass on windows | [hyprglass](https://github.com/hyprnux/hyprglass) |
 | 🐚 | Desktop shell | [Quickshell](https://quickshell.org) |
 | 🖼️ | Wallpaper daemon | [awww](https://github.com/LGFae/swww) |
 | 🖥️ | Terminal | [kitty](https://sw.kovidgoyal.net/kitty/) |
@@ -196,54 +278,49 @@ Settings → Keys instead.
 | 🖨️ | Printing | [CUPS](https://openprinting.github.io/cups/) · [Avahi](https://avahi.org) |
 | 🔑 | Login screen | [SDDM](https://github.com/sddm/sddm) |
 
-</details>
+---
 
 ## Keys
 
-Every key belongs to a profile: Settings → Keys changes any of them, the
-compositor's included, and switching profile switches them all. A few worth
-knowing first:
+Every key belongs to a profile: **Settings → Keys** changes any of them, including the compositor's, and switching profile switches them all. A few worth knowing first:
 
-- <kbd>SUPER</kbd> <kbd>Return</kbd> a terminal, <kbd>SUPER</kbd> <kbd>Space</kbd>
-  the launcher, <kbd>SUPER</kbd> <kbd>Q</kbd> closes the window
-- <kbd>SUPER</kbd> <kbd>1</kbd>…<kbd>0</kbd> a workspace, on the screen you are
-  on, <kbd>SUPER</kbd> <kbd>TAB</kbd> all of them at once
-- <kbd>SUPER</kbd> <kbd>CTRL</kbd> <kbd>←</kbd> <kbd>→</kbd> the other screen
-- <kbd>SUPER</kbd> <kbd>X</kbd> the session menu, <kbd>SUPER</kbd> <kbd>L</kbd>
-  locks
-- <kbd>SUPER</kbd> <kbd>H</kbd> every other key, on the island
+- <kbd>SUPER</kbd> <kbd>Return</kbd> terminal, <kbd>SUPER</kbd> <kbd>Space</kbd> launcher, <kbd>SUPER</kbd> <kbd>Q</kbd> close window
+- <kbd>SUPER</kbd> <kbd>B</kbd> default browser, <kbd>SUPER</kbd> <kbd>E</kbd> default file manager
+- <kbd>SUPER</kbd> <kbd>1</kbd>…<kbd>0</kbd> workspace on the current screen, <kbd>SUPER</kbd> <kbd>TAB</kbd> all workspaces at once
+- <kbd>SUPER</kbd> <kbd>CTRL</kbd> <kbd>←</kbd> <kbd>→</kbd> other screen
+- <kbd>SUPER</kbd> <kbd>X</kbd> session menu, <kbd>SUPER</kbd> <kbd>L</kbd> lock, <kbd>SUPER</kbd> <kbd>,</kbd> settings
+- <kbd>SUPER</kbd> <kbd>H</kbd> every other key, shown on the island
 
-Each modifier adds one meaning, so a key you have not learnt can be guessed
-from one you have:
+Each modifier adds one meaning, so an unlearned key can be guessed from one you know:
 
-| Modifier | Means | For example |
+| Modifier | Means | Example |
 |---|---|---|
 | <kbd>SUPER</kbd> | open, go to, or act on the focused window | <kbd>T</kbd> appearance, <kbd>F</kbd> full screen, <kbd>1</kbd> workspace 1 |
-| <kbd>SHIFT</kbd> | the stronger or second form of the same key | <kbd>Q</kbd> closes, <kbd>SHIFT</kbd> <kbd>Q</kbd> kills; <kbd>SHIFT</kbd> <kbd>F</kbd> maximises; <kbd>SHIFT</kbd> <kbd>Space</kbd> floats |
-| <kbd>ALT</kbd> | the window goes there instead of you | <kbd>ALT</kbd> <kbd>1</kbd> sends it to workspace 1, <kbd>ALT</kbd> <kbd>←</kbd> <kbd>→</kbd> to the next screen |
-| <kbd>CTRL</kbd> | the shell and the screens rather than a window | <kbd>CTRL</kbd> <kbd>B</kbd> the bar, <kbd>CTRL</kbd> <kbd>R</kbd> restarts the shell, <kbd>CTRL</kbd> <kbd>←</kbd> <kbd>→</kbd> focuses a screen |
+| <kbd>SHIFT</kbd> | stronger or second form of the same key | <kbd>Q</kbd> close, <kbd>SHIFT</kbd> <kbd>Q</kbd> kill; <kbd>SHIFT</kbd> <kbd>F</kbd> maximise; <kbd>SHIFT</kbd> <kbd>Space</kbd> float |
+| <kbd>ALT</kbd> | the window goes there instead of you | <kbd>ALT</kbd> <kbd>1</kbd> sends window to workspace 1; <kbd>ALT</kbd> <kbd>←</kbd> <kbd>→</kbd> to the next screen |
+| <kbd>CTRL</kbd> | the shell and screens rather than a window | <kbd>CTRL</kbd> <kbd>R</kbd> restart shell, <kbd>CTRL</kbd> <kbd>←</kbd> <kbd>→</kbd> focus a screen |
 
-They combine: <kbd>SUPER</kbd> <kbd>ALT</kbd> <kbd>SHIFT</kbd> <kbd>←</kbd>
-<kbd>→</kbd> takes the whole workspace to the next screen. <kbd>ALT</kbd>
-<kbd>Tab</kbd> and the media keys keep the meaning they have everywhere else.
+They combine: <kbd>SUPER</kbd> <kbd>ALT</kbd> <kbd>SHIFT</kbd> <kbd>←</kbd> <kbd>→</kbd> takes the whole workspace to the next screen. <kbd>ALT</kbd> <kbd>Tab</kbd> and the media keys keep their usual meaning.
+
+---
 
 ## Support boundaries
 
-### Platforms & versions
+### Platforms and versions
 
-- **Distributions**: Fedora 42–44 / Nobara and Arch Linux (rolling).
-- **Compositor**: Hyprland 0.55+ Lua configuration (`~/.config/hypr/*.lua`; 0.56+ recommended).
-- **Shell**: Quickshell 0.3+.
+- **Distributions:** Fedora 42–44 / Nobara and Arch Linux (rolling).
+- **Compositor:** Hyprland 0.55+ Lua configuration (`~/.config/hypr/*.lua`; 0.56+ recommended).
+- **Shell:** Quickshell 0.3+.
 
-### Default apps & browser file dialogs
+### Default apps and browser file dialogs
 
-- **MIME associations** (`~/.config/mimeapps.list`) control which app opens files, folders, and links.
+- **MIME associations** (`~/.config/mimeapps.list`) control which app opens files, folders and links.
 - **D-Bus `org.freedesktop.FileManager1`** (`~/.local/share/dbus-1/services/org.freedesktop.FileManager1.service`, backed by Python `gi`) handles browser **Show in folder** requests independently of MIME defaults.
-- **`xdg-desktop-portal` `FileChooser`** (`~/.config/xdg-desktop-portal/hyprland-portals.conf`) is separate from your file manager — it controls browser open/save dialogs. Install `xdg-desktop-portal-kde` (for Dolphin-style dialogs) or `xdg-desktop-portal-termfilechooser` (for terminal pickers such as yazi), then pick the backend in **Settings → Default Apps**.
+- **`xdg-desktop-portal` `FileChooser`** (`~/.config/xdg-desktop-portal/hyprland-portals.conf`) is separate from your file manager — it controls browser open/save dialogs. Install `xdg-desktop-portal-kde` (Dolphin-style dialogs) or `xdg-desktop-portal-termfilechooser` (terminal pickers such as yazi), then pick the backend in **Settings → Default Apps → Advanced compatibility**. A file manager cannot act as the upload dialog unless it ships a compatible portal backend.
 
-### Optional hardware & feature dependencies
+### Optional hardware and feature dependencies
 
-Run `./setup doctor` or open **Settings → System → Health** for live status and distro-specific install hints:
+Run `./setup doctor` or open **Settings → System → Health** for live status and distro-specific install hints.
 
 | Dependency | Enables | Notes |
 |---|---|---|
@@ -251,51 +328,68 @@ Run `./setup doctor` or open **Settings → System → Health** for live status 
 | `ddcutil` / `brightnessctl` | External / laptop display brightness | `ddcutil` requires the `i2c_dev` kernel module |
 | `grim` / `slurp` / `satty` / `tesseract` | Screenshot capture, annotation, OCR | `wl-screenrec` or `wf-recorder` for video |
 | `hyprsunset` | Night light and evening schedule | Optional Wayland gamma daemon |
-| `pass` / `gnupg` | Launcher password manager (`*`) | Initialize `~/.password-store` with `pass init` |
+| `pass` / `gnupg` | Launcher password manager (`*`) | Initialise `~/.password-store` with `pass init` |
 | `hypr-dynamic-cursors` | Shake-to-find cursor magnification | Built via `./setup plugins` |
 | `hyprglass` | Window glass refraction effects | Built via `./setup plugins` |
 
 ### Safe recovery
 
-- **Per-section reset**: restore individual sections in Settings without losing unrelated choices.
-- **Full JSON backup / restore**: export or import every profile and machine setting in **Settings → System → Profiles & Recovery**.
-- **Safe-mode reset**: `./setup recover` moves `~/.local/state/quickshell/settings.json` aside to a timestamped `settings.json.recovery-<YYYYMMDD-HHMMSS>` backup without touching notes, tasks, profiles, or `~/.config/hypr/custom` (supports `--dry-run`).
-- **Full state archives**: `./setup export` and `./setup import <archive.tar.gz>` back up and restore shell state plus `~/.config/hypr/custom`.
+- **Per-section reset:** restore individual sections in Settings without losing unrelated choices.
+- **Full JSON backup / restore:** export or import every profile and machine setting in **Settings → System → Profiles & Recovery**.
+- **Safe-mode reset:** `./setup recover` moves `~/.local/state/quickshell/settings.json` aside to a timestamped `settings.json.recovery-<YYYYMMDD-HHMMSS>` backup without touching notes, tasks, profiles or `~/.config/hypr/custom` (supports `--dry-run`).
+- **Full state archives:** `./setup export` and `./setup import <archive.tar.gz>` back up and restore shell state plus `~/.config/hypr/custom`.
+
+---
+
+## Project layout
+
+```
+home/.config/quickshell/   the shell: bar, island, dock, lock, settings, services,
+                           theme, components, scripts (Python helpers)
+home/.config/hypr/         Hyprland Lua modules (monitors, keybinds, windowrules, …)
+home/.config/{kitty,nvim,yazi,btop,cava,fastfetch,gtk-3.0,gtk-4.0,starship.toml}
+                           the desk around the shell
+home/.local/bin/yedotfileos  JSON-speaking CLI over Quickshell IPC
+home/.local/share/wallpapers bundled wallpapers
+system/                    login screen, printing and system drop-ins
+packages/                  dnf, pacman and AUR package lists
+setup                      installer, updater, doctor, recovery and backup tool
+revert                     undo dotfiles and settings without removing packages
+```
+
+---
 
 ## Credits
 
-These are worth your time whether or not you use this repository. No code was
-copied from any of them; what carried over from the shells are ideas — one file
-per island state, one transient signal for every ephemeral event, and input
-debounced to one frame.
+### Original project
 
-- [pocket-dots](https://github.com/diegoMalagrida/pocket-dots) — a notch on
-  the top edge that every panel unfolds out of, coloured by the wallpaper
-- [saneAspect](https://www.youtube.com/@saneAspect) — the Hyprland setups on
-  YouTube that started all this
-- [Tide-island](https://github.com/enhaoswen/Tide-island) — the closest thing to
-  a complete dynamic island for Hyprland
-- [ChillPill-Shell](https://github.com/LUCKYS1NGHH/ChillPill-Shell) — a dynamic
-  pill bar built to stay light without a dedicated GPU
-- [k4](https://github.com/k4ditano/k4) — a dynamic island bar with a documented
-  plugin API
+**Yedotfileos is a fork of [impasto](https://github.com/andreumassanet/impasto) by [Andreu Massanet](https://github.com/andreumassanet).** The original shell, design language, palette engine, island architecture, dotfiles and installer are his work, released under the GNU GPL-3.0. Thank you for building and sharing it.
 
-Built on [Quickshell](https://quickshell.org) and [Hyprland](https://hypr.land).
-The pointer is [Bibata](https://github.com/ful1e5/Bibata_Cursor), repainted;
-the folders are [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme),
-re-pointed; the type is [Inter](https://rsms.me/inter/) and
-[JetBrains Mono](https://www.jetbrains.com/lp/mono/). Six of the nine palettes
-are other people's work, carried as they are:
-[Catppuccin](https://catppuccin.com) Mocha and Latte,
-[Tokyo Night](https://github.com/folke/tokyonight.nvim),
-[Gruvbox](https://github.com/morhetz/gruvbox), [Nord](https://www.nordtheme.com)
-and [Rosé Pine](https://rosepinetheme.com).
+Fork changes and maintenance: [Youness187](https://github.com/Youness187).
+
+### Inspirations credited by impasto
+
+These projects are worth your time whether or not you use this repository. No code was copied from them; what carried over were ideas — one file per island state, one transient signal for every ephemeral event, and input debounced to one frame.
+
+- [pocket-dots](https://github.com/diegoMalagrida/pocket-dots) — a notch on the top edge that every panel unfolds out of, coloured by the wallpaper
+- [saneAspect](https://www.youtube.com/@saneAspect) — the Hyprland setups on YouTube that started all this
+- [Tide-island](https://github.com/enhaoswen/Tide-island) — the closest thing to a complete dynamic island for Hyprland
+- [ChillPill-Shell](https://github.com/LUCKYS1NGHH/ChillPill-Shell) — a dynamic pill bar built to stay light without a dedicated GPU
+- [k4](https://github.com/k4ditano/k4) — a dynamic island bar with a documented plugin API
+
+### Built on and bundled
+
+Built on [Quickshell](https://quickshell.org) and [Hyprland](https://hypr.land). The pointer is [Bibata](https://github.com/ful1e5/Bibata_Cursor), repainted; the folders are [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme), re-pointed; the type is [Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/).
+
+Six of the original palettes are other people's work, carried as they are: [Catppuccin](https://catppuccin.com) Mocha and Latte, [Tokyo Night](https://github.com/folke/tokyonight.nvim), [Gruvbox](https://github.com/morhetz/gruvbox), [Nord](https://www.nordtheme.com) and [Rosé Pine](https://rosepinetheme.com).
+
+The fork's Material 3 Expressive, macOS Sequoia, Windows 11 Fluent, T3 Code and True OLED theme systems are inspired by those platforms and tools; their icons use Codicon and Material Design outline glyphs already present in the bundled Nerd Font. The T3 Code icon pack mirrors the thin-stroke visual style of [T3 Code](https://github.com/pingdotgg/t3code).
 
 ## License
 
-Copyright © 2026 Andreu Massanet — released under the [GNU GPL-3.0](LICENSE).
+Copyright © 2026 Andreu Massanet — original impasto project.  
+Fork modifications copyright © 2026 Youness187 and contributors.
 
-You may use, study, change and share any of it. If you build on it and pass the
-result on, it stays under the GPL and its source stays available. Keep the
-header at the top of each file, which carries this repository's address, and a
-line of credit back here is the kind thing to do.
+Released under the [GNU GPL-3.0](LICENSE).
+
+You may use, study, change and share any of it. If you build on it and pass the result on, it stays under the GPL and its source stays available. Keep the header at the top of each file, which carries the original repository's address, and a line of credit back to impasto is the kind thing to do.
