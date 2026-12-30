@@ -225,6 +225,8 @@ Usage: ./setup <command> [options]
               as list prints them, under $HOME
   doctor      check system info, required and optional tools, session, and
               install state (exits 1 if a core required tool is missing)
+  recover     move settings.json aside into a timestamped backup for safe
+              recovery (never touches notes, tasks, profiles, or custom/)
   export      back up shell state and ~/.config/hypr/custom into a .tar.gz:
               export [archive.tar.gz]
   import      restore a backup created by export (validates paths first):
@@ -1604,7 +1606,46 @@ verb_nautilus() {
     say 'settings and sidebar applied'
 }
 
-# ── DOCTOR / EXPORT / IMPORT ────────────────────────────────────────────────
+# ── DOCTOR / RECOVER / EXPORT / IMPORT ──────────────────────────────────────
+
+verb_recover() {
+    section recover
+    local settings=${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/settings.json
+    if [[ ! -e $settings && ! -L $settings ]]; then
+        say "nothing  no settings.json found at $settings"
+        say 'restart  start Quickshell with: qs -d'
+        return 0
+    fi
+    local backup="${settings}.recovery-$(date +%Y%m%d-%H%M%S)"
+    local n=1
+    while [[ -e $backup ]]; do
+        backup="${settings}.recovery-$(date +%Y%m%d-%H%M%S).$n"
+        n=$(( n + 1 ))
+    done
+    if (( DRY )); then
+        say "would move $settings → $backup"
+        say 'kept     notes, tasks, profiles, and ~/.config/hypr/custom untouched'
+        say 'restart  start or reload Quickshell with: pkill -x qs; qs -d'
+        return 0
+    fi
+    act mv "$settings" "$backup"
+    say "moved    $settings → $backup"
+    say 'kept     notes, tasks, profiles, and ~/.config/hypr/custom untouched'
+    if [[ -n ${WAYLAND_DISPLAY:-} ]] && command -v qs >/dev/null 2>&1; then
+        if shell_up; then
+            qs ipc call shell reload >/dev/null 2>&1 || true
+            say 'reloaded the shell'
+            say 'restart  if the old state stays loaded, run: pkill -x qs; qs -d'
+        elif [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v hyprctl >/dev/null 2>&1; then
+            hyprctl dispatch 'hl.dsp.exec_cmd("qs -d")' >/dev/null 2>&1 || true
+            say 'started  the shell'
+        else
+            say 'restart  start Quickshell with: qs -d'
+        fi
+    else
+        say 'restart  start Quickshell inside Wayland with: qs -d'
+    fi
+}
 
 verb_doctor() {
     local core_missing=0
@@ -2438,6 +2479,7 @@ VERBS=(
     'sync:copy home/ into $HOME'
     'uninstall:remove what was installed, and put back what it moved aside'
     'doctor:check system, dependencies, session, and install state'
+    'recover:move settings.json aside into a timestamped recovery backup'
     'check:the syntax checks CI runs'
     'help:every verb and flag'
 )
@@ -2601,6 +2643,7 @@ interactive() {
         sync)      verb_sync ;;
         uninstall) ask 'remove every file setup installed?' || return 0; verb_uninstall ;;
         doctor)    verb_doctor ;;
+        recover)   verb_recover ;;
         check)     verb_check ;;
         help)      usage ;;
     esac
@@ -2660,6 +2703,7 @@ main() {
         report)    verb_report ;;
         files)     verb_files ;;
         doctor)    verb_doctor ;;
+        recover)   verb_recover ;;
         export)    verb_export ;;
         import)    verb_import ;;
         check)     verb_check ;;

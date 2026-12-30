@@ -39,21 +39,52 @@ Item {
     // ── THE GROUPS ──────────────────────────────────────────────────────────
 
     readonly property var categories: [
-        { id: "studio",  label: Tr.t("STUDIO") },
-        { id: "shell",   label: Tr.t("THE SHELL") },
-        { id: "desk",    label: Tr.t("THE DESK") },
-        { id: "session", label: Tr.t("THE SESSION") }
+        { id: "overview",   label: Tr.t("OVERVIEW") },
+        { id: "appearance", label: Tr.t("APPEARANCE") },
+        { id: "shell",      label: Tr.t("BAR & DOCK") },
+        { id: "apps",       label: Tr.t("APPS & INPUT") },
+        { id: "system",     label: Tr.t("SYSTEM") }
     ]
 
     // ── THE SECTIONS ────────────────────────────────────────────────────────
     //
     // One row per page. `keywords` are extra search terms beyond the label.
     readonly property var sections: [
-        { id: "home", category: "studio", icon: "󰋜", label: Tr.t("Studio"),
-          blurb: Tr.t("Live wallpaper studio, one-click vibe presets and quick links."),
+        { id: "home", category: "overview", icon: "󰋜", label: Tr.t("Studio"),
+          blurb: Tr.t("Quick setup, live wallpaper studio, OS theme systems and shortcuts."),
           tabs: [],
-          keywords: "home studio dashboard vibe mood presets spatial aurora frosted obsidian preview inspector wallpaper theme system design system material 3 expressive t3 code t3code lucide codicon oled amoled true black macos sequoia windows 11 fluent minimal",
+          keywords: "home studio dashboard quick setup onboarding theme system design system material 3 expressive t3 code t3code lucide codicon oled amoled true black macos sequoia windows 11 fluent minimal spatial aurora frosted obsidian wallpaper",
           page: homePage },
+
+        { id: "appearance", category: "appearance", icon: "󰏘", label: Tr.t("Appearance"),
+          blurb: Tr.t("Theme, wallpaper, surface atmosphere, terminal, fonts and motion."),
+          tabs: [{ id: "wallpaper", label: Tr.t("Theme & Wallpaper") },
+                 { id: "style", label: Tr.t("UI & Borders") },
+                 { id: "terminal", label: Tr.t("Terminal") },
+                 { id: "type", label: Tr.t("Type") },
+                 { id: "motion", label: Tr.t("Motion") }],
+          tabKeywords: ({
+              wallpaper: "theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override reset wallpaper rescan scan favourite favourites favorite auto rotate transition fade wipe wave circle random applications kitty btop cava yazi nvim imv gtk qt nautilus",
+              style: "design language theme system surface atmosphere shell mood spatial aurora frosted obsidian border borders width hairline crisp subtle luminous accent corner roundness radius sharp soft default density compact comfortable spacious spacing padding tracking letter spacing typography preview",
+              terminal: "terminal kitty ground glass classic liquid greeting fastfetch fa scene lava lamp critters koi invaders",
+              type: "font family sans mono nerd icons typeface scale text size",
+              motion: "animation speed pace scale duration curve easing smooth snappy springy linear flat motion performance"
+          }),
+          keywords: "appearance theme design language system surface atmosphere shell mood spatial aurora frosted obsidian colour color palette eclipse zenith cassini orrery adaptive custom accent hex override reset border borders width hairline crisp subtle luminous roundness radius sharp soft default density compact comfortable spacious spacing tracking letter spacing wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion performance",
+          page: appearancePage },
+
+        { id: "icons", category: "appearance", icon: "󰀻", label: Tr.t("Icons"),
+          blurb: Tr.t("Application icon packs, shell glyph styles and per-app overrides."),
+          tabs: [{ id: "pack", label: Tr.t("Icon Pack") },
+                 { id: "glyphs", label: Tr.t("Shell Glyphs") },
+                 { id: "apps", label: Tr.t("App Icons") }],
+          tabKeywords: ({
+              pack: "icon pack theme papirus breeze adwaita scale size refresh",
+              glyphs: "glyph glyphs style nerd t3 code t3code lucide codicon minimal geometric classic custom override slot palette reset",
+              apps: "app apps application icon override custom svg png browse file"
+          }),
+          keywords: "icons icon pack theme papirus breeze adwaita glyph glyphs style nerd t3 code t3code lucide codicon minimal geometric classic custom override app apps scale size reset",
+          page: iconsPage },
 
         { id: "bar", category: "shell", icon: "󰧨", label: Tr.t("Bar"),
           blurb: Tr.t("How the top bar is drawn, what it carries and its workspaces."),
@@ -79,25 +110,17 @@ Item {
           keywords: "island notch floating glance hover clock time date seconds format short us numeric iso beside running activities privacy microphone camera recording virtual machines workspace notification notifications toast do not disturb silence timeout history clear",
           page: islandPage },
 
-        { id: "controls", category: "shell", icon: "󰕰", label: Tr.t("Control Centre"),
-          blurb: Tr.t("What the island opens onto when you click it."),
-          tabs: [],
-          keywords: "controls control centre center panel doors buttons row notes board tasks kanban stats blocks grid toggles tiles arrange edit tray wifi bluetooth airplane microphone focus music keep awake caffeine clock time game mode performance",
-          page: controlsPage },
-
-        { id: "launcher", category: "shell", icon: "󰍉", label: Tr.t("Launcher"),
-          blurb: Tr.t("Search, sigils and the clipboard history."),
-          tabs: [{ id: "results", label: Tr.t("Results") },
-                 { id: "sigils", label: Tr.t("Sigils") },
-                 { id: "clipboard", label: Tr.t("Clipboard") }],
-          keywords: "launcher search apps results fallback fallbacks web address url browser terminal command calculate run window timer note task board prefix sigil order recent frequency clipboard history copy paste images wipe lock pass password passwords otp preview inspector split pane",
-          page: launcherPage },
-
         { id: "dock", category: "shell", icon: "󱂩", label: Tr.t("Dock"),
           blurb: Tr.t("The dock and the applications kept on it."),
           tabs: [],
           keywords: "dock apps applications launcher pinned kept favourite favorite running edge bottom left right align icon size margin gap magnify strength scale ground glass classic liquid background opacity shadow autohide taskbar menu windows close every screen monitors",
           page: dockPage },
+
+        { id: "controls", category: "shell", icon: "󰕰", label: Tr.t("Control Centre"),
+          blurb: Tr.t("What the island opens onto when you click it."),
+          tabs: [],
+          keywords: "controls control centre center panel doors buttons row notes board tasks kanban stats blocks grid toggles tiles arrange edit tray wifi bluetooth airplane microphone focus music keep awake caffeine clock time",
+          page: controlsPage },
 
         { id: "widgets", category: "shell", icon: "󰕮", label: Tr.t("Desktop"),
           blurb: Tr.t("What sits on the wallpaper, under the windows."),
@@ -111,93 +134,198 @@ Item {
           keywords: "modules weather location place city lyrics lrclib music media card cover shape round circle captures screenshots recordings photos file names suffix calendar events google outlook icloud ics ical link agenda khal notes note handwriting",
           page: modulesPage },
 
-        { id: "appearance", category: "desk", icon: "󰏘", label: Tr.t("Appearance"),
-          blurb: Tr.t("Wallpaper, UI borders, terminal, fonts and the shell's motion."),
-          tabs: [{ id: "wallpaper", label: Tr.t("Wallpaper") },
-                 { id: "style", label: Tr.t("UI & Borders") },
-                 { id: "terminal", label: Tr.t("Terminal") },
-                 { id: "type", label: Tr.t("Type") },
-                 { id: "motion", label: Tr.t("Motion") }],
+        { id: "launcher", category: "apps", icon: "󰍉", label: Tr.t("Launcher"),
+          blurb: Tr.t("Search, sigils and the clipboard history."),
+          tabs: [{ id: "results", label: Tr.t("Results") },
+                 { id: "sigils", label: Tr.t("Sigils") },
+                 { id: "clipboard", label: Tr.t("Clipboard") }],
           tabKeywords: ({
-              wallpaper: "theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override wallpaper rescan scan favourite favourites favorite auto rotate transition fade wipe wave circle random applications kitty btop cava yazi nvim imv gtk qt nautilus",
-              style: "theme system design system material 3 expressive t3 code t3code lucide codicon oled amoled true black macos sequoia windows 11 fluent minimal shell mood spatial aurora frosted obsidian studio vibe presets border borders width hairline crisp subtle luminous accent corner roundness radius sharp soft default density compact comfortable spacious spacing padding tracking letter spacing typography preview",
-              terminal: "terminal kitty ground glass classic liquid greeting fastfetch fa scene lava lamp critters koi invaders",
-              type: "font family sans mono nerd icons typeface scale text size",
-              motion: "animation speed pace scale duration curve easing smooth snappy springy linear flat motion performance"
+              results: "launcher search apps results fallback fallbacks web address url browser terminal command calculate run window timer note task board order recent frequency preview inspector split pane grid list niche modes more strip feedback",
+              sigils: "prefix sigil sigils calculate desk windows timer clipboard emoji files pass password passwords otp",
+              clipboard: "clipboard history copy paste images wipe lock keep retention"
           }),
-          keywords: "appearance theme system design system material 3 expressive t3 code t3code lucide codicon oled amoled true black macos sequoia windows 11 fluent minimal mood shell spatial aurora frosted obsidian studio vibe presets theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override border borders width hairline crisp subtle luminous roundness radius sharp soft default density compact comfortable spacious spacing tracking letter spacing wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion performance",
-          page: appearancePage },
+          keywords: "launcher search apps results fallback fallbacks web address url browser terminal command calculate run window timer note task board prefix sigil order recent frequency clipboard history copy paste images wipe lock pass password passwords otp preview inspector split pane niche modes more strip",
+          page: launcherPage },
 
-        { id: "icons", category: "desk", icon: "󰀻", label: Tr.t("Icons"),
-          blurb: Tr.t("Application icon packs, shell glyph styles and per-app overrides."),
-          tabs: [{ id: "pack", label: Tr.t("Icon Pack") },
-                 { id: "glyphs", label: Tr.t("Shell Glyphs") },
-                 { id: "apps", label: Tr.t("App Icons") }],
-          tabKeywords: ({
-              pack: "icon pack theme papirus breeze adwaita scale size refresh",
-              glyphs: "glyph glyphs style nerd t3 code t3code lucide codicon minimal geometric classic custom override slot palette reset",
-              apps: "app apps application icon override custom svg png browse file"
-          }),
-          keywords: "icons icon pack theme papirus breeze adwaita glyph glyphs style nerd t3 code t3code lucide codicon minimal geometric classic custom override app apps scale size",
-          page: iconsPage },
-
-        { id: "defaults", category: "desk", icon: "󰣆", label: Tr.t("Default Apps"),
+        { id: "defaults", category: "apps", icon: "󰣆", label: Tr.t("Default Apps"),
           blurb: Tr.t("Default web browser, file manager, terminal, editor and media handlers."),
           tabs: [],
-          keywords: "default apps applications browser web file manager files nautilus dolphin thunar terminal kitty editor code image photo video audio music pdf document mail email mime xdg associations",
+          keywords: "default apps applications browser web file manager files nautilus dolphin thunar terminal kitty editor code image photo video audio music pdf document mail email mime xdg associations portal upload file chooser save dialog xdg-desktop-portal dbus filemanager1",
           page: defaultsPage },
 
-        { id: "windows", category: "desk", icon: "󰖯", label: Tr.t("Windows"),
+        { id: "windows", category: "apps", icon: "󰖯", label: Tr.t("Windows"),
           blurb: Tr.t("How Hyprland lays out, draws and animates windows."),
           tabs: [],
           keywords: "windows layout dwindle master scrolling rounding border gaps inner outer opacity inactive blur refraction glass hyprglass shadow animation preset hyprland window rules float pin workspace",
           page: windowsPage },
 
-        { id: "scratchpads", category: "desk", icon: "󰖲", label: Tr.t("Scratchpads"),
+        { id: "scratchpads", category: "apps", icon: "󰖲", label: Tr.t("Scratchpads"),
           blurb: Tr.t("Special workspaces with a name, a key, an icon and a command."),
           tabs: [],
           keywords: "scratchpad scratchpads special workspace named toggle key shortcut command script terminal app launch icon glyph",
           page: scratchpadsPage },
 
-        { id: "monitors", category: "desk", icon: "󰍹", label: Tr.t("Displays"),
+        { id: "monitors", category: "apps", icon: "󰍹", label: Tr.t("Displays"),
           blurb: Tr.t("Screen layout, modes and the laptop lid."),
           tabs: [{ id: "arrangement", label: Tr.t("Arrangement") },
                  { id: "screen", label: Tr.t("The screen") },
                  { id: "lid", label: Tr.t("The lid") }],
+          tabKeywords: ({
+              arrangement: "displays monitor arrangement position mirror extend primary layout",
+              screen: "resolution refresh rate scale rotate transform vrr brightness dim darker below backlight floor",
+              lid: "lid clamshell laptop close suspend power"
+          }),
           keywords: "displays monitor screen resolution refresh scale rotate transform vrr mirror extend primary lid clamshell laptop close brightness dim darker below backlight floor",
           page: monitorsPage },
 
-        { id: "input", category: "desk", icon: "󰍽", label: Tr.t("Input"),
+        { id: "input", category: "apps", icon: "󰍽", label: Tr.t("Input"),
           blurb: Tr.t("The keyboard, the pointer and the cursor."),
           tabs: [{ id: "keyboard", label: Tr.t("Keyboard") },
                  { id: "pointer", label: Tr.t("Pointer") }],
-          keywords: "input keyboard layout repeat mouse sensitivity pointer cursor size colour color shake find",
+          tabKeywords: ({
+              keyboard: "input keyboard layout repeat rate delay xkb variant options osk on screen keyboard",
+              pointer: "mouse sensitivity accel pointer cursor size colour color shake find dynamic cursors"
+          }),
+          keywords: "input keyboard layout repeat mouse sensitivity pointer cursor size colour color shake find osk",
           page: inputPage },
 
-        { id: "keys", category: "desk", icon: "󰌌", label: Tr.t("Keys"),
+        { id: "keys", category: "apps", icon: "󰌌", label: Tr.t("Keys"),
           blurb: Tr.t("Every keybinding, the shell's and Hyprland's."),
           tabs: [{ id: "shell", label: Tr.t("The shell's own") },
                  { id: "compositor", label: Tr.t("The compositor's") }],
-          keywords: "keys shortcut shortcuts binding hotkey super rebind zen hide widgets",
+          tabKeywords: ({
+              shell: "keys shortcut shortcuts binding hotkey super rebind zen hide widgets launcher game mode",
+              compositor: "compositor hyprland window workspace media volume brightness screenshot keybinds"
+          }),
+          keywords: "keys shortcut shortcuts binding hotkey super rebind zen hide widgets game mode",
           page: keysPage },
 
-        { id: "session", category: "session", icon: "󰌾", label: Tr.t("Session"),
+        { id: "session", category: "system", icon: "󰌾", label: Tr.t("Session"),
           blurb: Tr.t("Lock screen, idle timeouts and power behaviour."),
           tabs: [{ id: "idle", label: Tr.t("When you leave") }],
           keywords: "session lock screen blur clock media suspend idle timeout sleep screen off dpms away never lock after",
           page: sessionPage },
 
-        { id: "system", category: "session", icon: "󰍛", label: Tr.t("System"),
-          blurb: Tr.t("Profiles, language and this machine."),
-          tabs: [{ id: "profiles", label: Tr.t("Profiles") },
+        { id: "system", category: "system", icon: "󰍛", label: Tr.t("System"),
+          blurb: Tr.t("Profiles, backup, recovery, feature health and this machine."),
+          tabs: [{ id: "profiles", label: Tr.t("Profiles & Recovery") },
+                 { id: "health", label: Tr.t("Health") },
                  { id: "machine", label: Tr.t("This machine") }],
           tabKeywords: ({
-              profiles: "profile profiles switch rename duplicate delete import export backup file json reset confirm defaults",
-              machine: "system about cpu memory uptime language spanish english reload quickshell restart shell quick panels bluetooth appearance"
+              profiles: "profile profiles switch rename duplicate delete backup restore export import reset recovery safe mode file json confirm defaults",
+              health: "health diagnostics dependencies missing packages portal file chooser upload bluetooth audio pipewire wifi capture brightness ddcutil pass font nerd font",
+              machine: "about cpu memory uptime language reload quickshell restart shell onboarding setup quick setup spanish english quick panels bluetooth appearance"
           }),
-          keywords: "system about cpu memory uptime reset confirm defaults language spanish english profile profiles switch rename duplicate delete import export backup file json reload quickshell restart shell quick panels bluetooth appearance",
+          keywords: "system about cpu memory uptime reset confirm defaults language spanish english profile profiles switch rename duplicate delete import export backup restore recovery safe mode file json reload quickshell restart shell quick panels health diagnostics dependencies missing packages portal upload file chooser bluetooth audio pipewire wifi capture brightness ddcutil pass font onboarding setup quick setup",
           page: systemPage }
     ]
+
+    // Per-section profile keys offered by the header's 2-step Reset button.
+    // Every key here must match a property in `SettingsService.Store`.
+    readonly property var sectionResetKeys: ({
+        bar: [
+            "barStyle", "barSides", "barEverywhere", "barAutohide",
+            "barHeight", "barMargin", "barSideMargin", "barOpacity",
+            "barAccentBorder", "barShadow", "screenCorners", "surfaceStyle",
+            "barLeft", "barRight", "trayHidden",
+            "chipShape", "chipFigure", "chipHover",
+            "workspaceStyle", "workspaceApps", "workspaceNumbersOnSuper",
+            "workspaceCount", "workspaceMax"
+        ],
+        island: [
+            "islandAttached", "islandSummary", "islandSpectrum",
+            "islandActivities", "islandActivitiesSeen",
+            "clockFormat", "clockShowsDate", "clockShowsSeconds",
+            "clockDateFormat", "notificationTimeout", "notificationRules",
+            "osdStyle"
+        ],
+        controls: [
+            "centreButtons", "centreTop", "centreColumns", "centreRows",
+            "centreBlocks", "centreToggles", "volumeMax"
+        ],
+        launcher: [
+            "launcherResults", "launcherOrder", "launcherSearchUrl",
+            "launcherFits", "launcherLayout", "launcherFeedback",
+            "launcherPreview", "launcherAllModes", "launcherPrefixes",
+            "superTapLauncher", "clipboardHistory", "clipboardKeep",
+            "clipboardImages", "clipboardWipeOnLock"
+        ],
+        dock: [
+            "dockEnabled", "dockEdge", "dockAlignment", "dockIconSize",
+            "dockMagnify", "dockMagnifyScale", "dockMargin", "dockOpacity",
+            "dockGround", "dockShadow", "dockRunning", "dockEverywhere",
+            "dockAutohide", "dockAutohideWindows", "dockLauncher", "dockPinned"
+        ],
+        widgets: [
+            "desktopTheme", "desktopGround", "desktopOpacity", "widgetShadow",
+            "deckOnEmpty", "spectrumOnEmpty", "desktopWidgets"
+        ],
+        modules: [
+            "weatherUnits", "lyrics", "mediaCover",
+            "captureNames", "notesHandwriting"
+        ],
+        appearance: [
+            "customAccent", "wallpaperTransition", "designSystem", "shellMood",
+            "uiBorderWidth", "uiBorderStyle", "uiRadius", "uiDensity",
+            "textTracking", "terminalGround", "greeting",
+            "uiScale", "fontFamily", "fontMono", "motionScale", "motionCurve"
+        ],
+        icons: [
+            "iconTheme", "glyphPack", "iconScale",
+            "customIcons", "appIconOverrides"
+        ],
+        windows: [
+            "compositor", "windowGlass", "windowShadow",
+            "animationPreset", "windowRules"
+        ],
+        input: [
+            "cursorColor", "cursorSize", "shakeToFind", "osk"
+        ],
+        keys: [
+            "keys"
+        ],
+        session: [
+            "lockBlur", "lockClock", "lockMedia",
+            "idleLock", "idleScreen", "idleSuspend"
+        ]
+    })
+
+    property bool confirmingSectionReset: false
+
+    readonly property var currentResetKeys: root.sectionResetKeys[root.section] ?? []
+    readonly property bool canResetSection: root.currentResetKeys.length > 0
+
+    readonly property Timer resetDisarmTimer: Timer {
+        interval: 4000
+        onTriggered: root.confirmingSectionReset = false
+    }
+
+    onSectionChanged: {
+        root.confirmingSectionReset = false
+        root.resetDisarmTimer.stop()
+    }
+
+    onCursorChanged: {
+        root.confirmingSectionReset = false
+        root.resetDisarmTimer.stop()
+    }
+
+    function triggerSectionReset(): void {
+        const keys = root.currentResetKeys
+        if (keys.length === 0)
+            return
+        if (!root.confirmingSectionReset) {
+            root.confirmingSectionReset = true
+            root.resetDisarmTimer.restart()
+            return
+        }
+        root.confirmingSectionReset = false
+        root.resetDisarmTimer.stop()
+        SettingsService.resetKeys(keys)
+        if (["windows", "input", "keys", "appearance"].indexOf(root.section) >= 0)
+            CompositorService.reassert()
+        OsdService.requested("󰜉", Tr.t("Reset %1 to defaults").arg(root.current.label), -1)
+    }
 
     // ── THE GUIDE ───────────────────────────────────────────────────────────
     //
@@ -399,6 +527,14 @@ Item {
         return ""
     }
 
+    function matchingTabLabel(entry: var): string {
+        const tabId = root.matchingTab(entry)
+        if (tabId === "" || !entry || !entry.tabs)
+            return ""
+        const found = entry.tabs.find(part => part.id === tabId)
+        return found ? found.label : ""
+    }
+
     function matches(entry: var): bool {
         const term = root.filter.trim().toLowerCase()
         if (term === "")
@@ -433,22 +569,6 @@ Item {
     readonly property var activeSystem:
         ThemeService.designSystemOf(SettingsService.designSystem)
         ?? SettingsService.designSystems[0]
-
-    readonly property string activeMoodLabel: {
-        const found = SettingsService.shellMoods.find(m => m.id === Theme.shellMood)
-        return found ? Tr.t(found.label) : Theme.shellMood
-    }
-
-    function cycleMood(): void {
-        if (SettingsService.gameMode)
-            return
-        const moods = SettingsService.shellMoods
-        if (!moods || moods.length === 0)
-            return
-        const idx = moods.findIndex(m => m.id === SettingsService.shellMood)
-        const next = moods[(idx + 1 + moods.length) % moods.length]
-        SettingsService.set("shellMood", next.id)
-    }
 
     RowLayout {
         anchors.fill: parent
@@ -737,6 +857,12 @@ Item {
                         readonly property bool active:
                             !entry.modelData.heading
                             && entry.modelData.id === root.section
+                        readonly property var sectionEntry:
+                            entry.modelData.heading
+                                ? null
+                                : (root.sections.find(item => item.id === entry.modelData.id) ?? null)
+                        readonly property string hitTabLabel:
+                            root.matchingTabLabel(entry.sectionEntry)
 
                         width: ListView.view.width
                         height: entry.modelData.heading ? 24 : 30
@@ -822,6 +948,32 @@ Item {
                                     font.letterSpacing: Theme.letterTracking * 0.5
                                     color: entry.active ? Theme.accent : Theme.text
                                 }
+
+                                Rectangle {
+                                    visible: root.filter.trim() !== "" && entry.hitTabLabel !== ""
+                                    Layout.maximumWidth: 92
+                                    implicitWidth: Math.min(92, hitTabText.implicitWidth + 10)
+                                    implicitHeight: 17
+                                    radius: Theme.radiusPill
+                                    color: entry.active
+                                        ? Qt.alpha(Theme.accent, 0.16)
+                                        : Theme.island
+                                    border.color: entry.active
+                                        ? Qt.alpha(Theme.accent, 0.45)
+                                        : Theme.islandBorder
+                                    border.width: 1
+
+                                    Text {
+                                        id: hitTabText
+                                        anchors.centerIn: parent
+                                        width: Math.min(implicitWidth, parent.width - 8)
+                                        text: entry.hitTabLabel
+                                        elide: Text.ElideRight
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Math.max(8, Theme.fontSizeLabel - 2)
+                                        color: entry.active ? Theme.accent : Theme.textMuted
+                                    }
+                                }
                             }
                         }
                     }
@@ -833,25 +985,27 @@ Item {
                     color: Theme.islandBorder
                 }
 
-                // Interactive theme system cycler pill.
+                // Calm footer status pill linking back to Studio.
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 30
+                    Layout.preferredHeight: 32
                     radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusSmall : Theme.radiusPill
-                    color: sysPillMouse.containsMouse ? Theme.accentWash : Theme.island
-                    border.color: sysPillMouse.containsMouse
-                        ? Qt.alpha(Theme.accent, 0.55) : Theme.islandBorder
+                    color: studioPillMouse.containsMouse
+                        ? Theme.accentWash
+                        : (root.section === "home" ? Theme.surfaceElevated : Theme.island)
+                    border.color: studioPillMouse.containsMouse || root.section === "home"
+                        ? Qt.alpha(Theme.accent, 0.5) : Theme.islandBorder
                     border.width: 1
 
                     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
                     MouseArea {
-                        id: sysPillMouse
+                        id: studioPillMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: ThemeService.cycleDesignSystem(false)
+                        onClicked: root.go("home", "")
                     }
 
                     RowLayout {
@@ -869,7 +1023,7 @@ Item {
 
                         Text {
                             Layout.fillWidth: true
-                            text: `${Tr.t("System")} · ${root.activeSystem.shortLabel}`
+                            text: `${root.activeSystem.shortLabel} · ${Tr.t(Theme.activeName)}`
                             elide: Text.ElideRight
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeLabel
@@ -878,68 +1032,10 @@ Item {
                         }
 
                         Text {
-                            text: "󰑐"
+                            text: "󰅂"
                             font.family: Theme.fontMono
                             font.pixelSize: 11
-                            color: sysPillMouse.containsMouse ? Theme.accent : Theme.textMuted
-                        }
-                    }
-                }
-
-                // Interactive mood cycler pill.
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 30
-                    radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusSmall : Theme.radiusPill
-                    opacity: SettingsService.gameMode ? 0.55 : 1
-                    color: moodPillMouse.containsMouse && !SettingsService.gameMode
-                        ? Theme.accentWash : Theme.island
-                    border.color: moodPillMouse.containsMouse && !SettingsService.gameMode
-                        ? Qt.alpha(Theme.accent, 0.55) : Theme.islandBorder
-                    border.width: 1
-
-                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
-                    Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
-
-                    MouseArea {
-                        id: moodPillMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        enabled: !SettingsService.gameMode
-                        cursorShape: SettingsService.gameMode ? Qt.ArrowCursor : Qt.PointingHandCursor
-                        onClicked: root.cycleMood()
-                    }
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
-                        spacing: 7
-
-                        Rectangle {
-                            Layout.preferredWidth: 7
-                            Layout.preferredHeight: 7
-                            Layout.alignment: Qt.AlignVCenter
-                            radius: 4
-                            color: Theme.accent
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: `${Tr.t("Mood")} · ${root.activeMoodLabel}`
-                            elide: Text.ElideRight
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeLabel
-                            font.weight: Font.Medium
-                            color: Theme.text
-                        }
-
-                        Text {
-                            text: SettingsService.gameMode ? "󰌾" : "󰑐"
-                            font.family: Theme.fontMono
-                            font.pixelSize: 11
-                            color: moodPillMouse.containsMouse && !SettingsService.gameMode
-                                ? Theme.accent : Theme.textMuted
+                            color: studioPillMouse.containsMouse ? Theme.accent : Theme.textMuted
                         }
                     }
                 }
@@ -993,6 +1089,15 @@ Item {
                     font.pixelSize: Theme.fontSizeLabel
                     font.weight: Font.Medium
                     color: Theme.textMuted
+                }
+
+                PillButton {
+                    visible: root.canResetSection
+                    icon: root.confirmingSectionReset ? "󰀦" : "󰜉"
+                    text: root.confirmingSectionReset ? Tr.t("Confirm reset") : Tr.t("Reset")
+                    implicitHeight: 28
+                    active: root.confirmingSectionReset
+                    onClicked: root.triggerSectionReset()
                 }
 
                 PillButton {
@@ -1123,6 +1228,7 @@ Item {
 
     Component { id: homePage;       StudioHomeSection {
         onOpenSection: id => root.go(id, "")
+        onOpenTab: (sec, tab) => root.go(sec, tab)
         onPanelRequested: name => root.panelRequested(name) } }
     Component { id: barPage;        BarSection {} }
     Component { id: islandPage;     IslandSection {} }
@@ -1140,6 +1246,7 @@ Item {
     Component { id: dockPage;       DockSection {} }
     Component { id: launcherPage;   LauncherSection {} }
     Component { id: appearancePage; AppearanceSection {
+        onOpenSection: sec => root.go(sec, "")
         onPanelRequested: name => root.panelRequested(name) } }
     Component { id: iconsPage;      IconsSection {} }
     Component { id: defaultsPage;   DefaultsSection {} }
