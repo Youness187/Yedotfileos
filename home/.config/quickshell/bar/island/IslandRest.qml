@@ -41,13 +41,14 @@ Item {
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: -root.spare / 2
         width: root.activities.length > 0 ? ModuleService.clockCore : parent.width
-        height: Theme.capsuleHeight
+        height: parent.height
     }
 
     Segment {
         id: leading
 
         anchors.left: parent.left
+        anchors.leftMargin: ModuleService.restHorizontalPad
         width: ModuleService.activitySide
         height: parent.height
         visible: root.activities.length > 0
@@ -59,7 +60,7 @@ Item {
         id: trailing
 
         anchors.right: parent.right
-        anchors.rightMargin: root.spare
+        anchors.rightMargin: root.spare + ModuleService.restHorizontalPad
         width: ModuleService.activitySide
         height: parent.height
         visible: root.activities.length > 0

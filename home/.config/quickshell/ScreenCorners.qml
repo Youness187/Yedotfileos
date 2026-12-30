@@ -25,10 +25,15 @@ Scope {
     // Whether this screen's bar is the live one.
     required property bool live
 
+    readonly property string screenName: root.screen?.name ?? ""
+    readonly property int cornerRadius:
+        MonitorService.screenCornerRadiusForScreen(root.screenName) || Theme.screenRadius
+
     // The bezel's band is the top of the frame: its own ends fill the top
     // corners, and the curve is under them. Only while that band is there.
-    readonly property bool topCovered: SettingsService.barStyle === "bezel"
-        && !SettingsService.barHidden && (root.live || SettingsService.barEverywhere)
+    readonly property bool topCovered: MonitorService.barStyleForScreen(root.screenName) === "bezel"
+        && !MonitorService.barHiddenForScreen(root.screenName)
+        && (root.live || SettingsService.barEverywhere)
 
     Variants {
         model: [
@@ -54,14 +59,15 @@ Scope {
                 left: corner.modelData.left
                 right: !corner.modelData.left
             }
-            implicitWidth: Theme.screenRadius
-            implicitHeight: Theme.screenRadius
+            implicitWidth: root.cornerRadius
+            implicitHeight: root.cornerRadius
             color: "transparent"
             mask: Region {}
 
             ScreenCorner {
                 anchors.fill: parent
                 turn: corner.modelData.turn
+                size: root.cornerRadius
             }
         }
     }

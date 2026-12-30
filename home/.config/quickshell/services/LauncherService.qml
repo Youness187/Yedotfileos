@@ -319,7 +319,8 @@ QtObject {
     readonly property bool showsStrip: root.modeFor(root.query).id === "emoji"
     readonly property bool showsHintBar: true
 
-    readonly property int panelWidth: SettingsService.launcherPreview ? 780 : 680
+    readonly property int panelWidth:
+        Math.round((SettingsService.launcherPreview ? 780 : 680) * Theme.islandPanelScale)
 
     readonly property int resultsPaneWidth: SettingsService.launcherPreview
         ? root.panelWidth - 2 * Theme.panelPadding - root.inspectorWidth - root.paneSpacing
@@ -365,7 +366,7 @@ QtObject {
     // Fixed height with a scrolling list, or (`launcherFits`) sized to the
     // results up to `maxResults` rows.
     readonly property int panelHeight:
-        SettingsService.launcherFits ? root.heightFor(root.rows) : 620
+        SettingsService.launcherFits ? root.heightFor(root.rows) : Math.round(620 * Theme.islandPanelScale)
 
     // Whitelisted math identifiers mapped to JS `Math` equivalents.
     readonly property var mathSymbols: ({

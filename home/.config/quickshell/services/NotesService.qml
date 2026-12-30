@@ -220,8 +220,8 @@ Singleton {
     //
     // Declared here so the island and the panel lay the deck out at its
     // final size from the first frame of the morph.
-    readonly property int panelWidth: 560
-    readonly property int panelHeight: 520
+    readonly property int panelWidth: Math.round(560 * Theme.islandPanelScale)
+    readonly property int panelHeight: Math.round(520 * Theme.islandPanelScale)
 
     // The open note, or "" for the deck. Kept here because the panel is
     // destroyed on close.

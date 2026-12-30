@@ -92,11 +92,20 @@ PanelWindow {
 
     // Distance from the screen edge to the ends. Matches the compositor's
     // outer gap so the bar lines up with tiled windows.
-    readonly property int edgeMargin: SettingsService.barSideMargin
+    readonly property string screenName: root.screen?.name ?? ""
+    readonly property var displayLayout: MonitorService.layoutForScreen(root.screenName)
+    readonly property int barCapsuleHeight: MonitorService.barHeightForScreen(root.screenName)
+    readonly property int barTopMargin: MonitorService.barMarginForScreen(root.screenName)
+    readonly property int edgeMargin: MonitorService.barSideMarginForScreen(root.screenName)
+    readonly property int barCapsuleRadius: MonitorService.barRadiusForScreen(root.screenName)
+    readonly property int screenCorner:
+        MonitorService.screenCornerRadiusForScreen(root.screenName) || Theme.screenRadius
 
-    readonly property var displayLayout: MonitorService.layoutForScreen(root.screen?.name ?? "")
-
-    readonly property string style: root.displayLayout.barStyle || SettingsService.barStyle
+    readonly property string style: MonitorService.barStyleForScreen(root.screenName)
+    readonly property bool isNotched: MonitorService.barNotchedForScreen(root.screenName)
+    readonly property string islandPosition:
+        ["left", "center", "right"].indexOf(SettingsService.islandPosition) >= 0
+            ? SettingsService.islandPosition : "center"
     readonly property bool spread: root.style === "spread"
     // The bezel is one capsule too, spanning the top edge.
     readonly property bool unified: root.style === "island" || root.style === "bezel"
@@ -112,21 +121,41 @@ PanelWindow {
 
     readonly property bool holding: island.expanded
 
+    // Keep notch fillets and bezel screen-corner arcs clear of screen edges.
+    readonly property int edgeInset: root.edgeToEdge
+        ? Math.max(root.edgeMargin,
+            (SettingsService.screenCorners ? root.screenCorner : 0) + Theme.radiusNotch * 2)
+        : (root.isNotched ? Math.max(root.edgeMargin, Theme.radiusNotch * 2) : root.edgeMargin)
+
     // Maximum panel width. Spread, the sides stay put, so a panel gets the room
     // between them, unless it is wider than that: then they hide as grouped
     // sides do and it gets the whole bar, like everywhere else. A narrow
     // screen with a full bar would otherwise cut a panel's columns off.
-    readonly property int roomBetween: root.width - 2 * (root.edgeMargin
-        + Math.max(leftZone.width, rightZone.width) + Theme.capsuleSpacing)
+    readonly property int roomBetween: root.islandPosition === "center"
+        ? root.width - 2 * (root.edgeMargin
+            + Math.max(leftZone.width, rightZone.width) + Theme.capsuleSpacing)
+        : root.width - 2 * root.edgeInset - leftZone.width - rightZone.width - 2 * Theme.capsuleSpacing
     readonly property bool crowded: root.spread && island.expanded
         && island.panelSize.width > root.roomBetween
     readonly property int panelRoom: root.spread && !root.crowded
-        ? root.roomBetween : root.width - 2 * root.edgeMargin
+        ? root.roomBetween : root.width - 2 * root.edgeInset
 
     // Computed rather than read from `island.x`, which comes from an anchor
     // resolved during layout and would lag a frame behind the width.
-    readonly property real islandLeft: (root.width - island.width) / 2
+    readonly property real islandMinLeft: root.edgeInset
+    readonly property real islandMaxLeft: Math.max(root.islandMinLeft, root.width - root.edgeInset - island.width)
+    readonly property real islandLeft: {
+        if (root.islandPosition === "left")
+            return Math.min(root.islandMaxLeft, root.islandMinLeft)
+        if (root.islandPosition === "right")
+            return Math.max(root.islandMinLeft, root.width - root.edgeInset - island.width)
+        return (root.width - island.width) / 2
+    }
     readonly property real islandRight: root.islandLeft + island.width
+
+    readonly property real leftSideSpan: leftZone.width > 0 ? leftZone.width + Theme.capsuleSpacing : 0
+    readonly property real rightSideSpan: rightZone.width > 0 ? rightZone.width + Theme.capsuleSpacing : 0
+    readonly property real totalSidesSpan: root.leftSideSpan + root.rightSideSpan
 
     // ── ONE CAPSULE ─────────────────────────────────────────────────────────
     //
@@ -159,10 +188,13 @@ PanelWindow {
             return island.width
         if (root.edgeToEdge)
             return root.width - 2 * root.edgeMargin
-        return root.restWidth + 2 * root.hostedSlot
+        if (root.islandPosition === "center")
+            return root.restWidth + 2 * root.hostedSlot
+        return root.restWidth + (root.totalSidesSpan > 0
+            ? Theme.capsuleSpacing + root.totalSidesSpan + root.hostedInset : 0)
     }
 
-    readonly property real bandRow: Theme.capsuleHeight + island.notchPad
+    readonly property real bandRow: Math.max(root.barCapsuleHeight, island.restHeight) + island.notchPad
 
     // The island is showing more than the clock: a panel, a detail, the
     // glance or a notification. An OSD fits in the band and does not count.
@@ -171,8 +203,15 @@ PanelWindow {
         || island.state.layer === island.state.layerSummary
         || island.state.layer === island.state.layerNotification
         || root.zen
-    readonly property real bodyX: root.edgeToEdge
-        ? root.edgeMargin : (root.width - root.bodyWidth) / 2
+    readonly property real bodyX: {
+        if (root.edgeToEdge)
+            return root.edgeMargin
+        if (root.islandPosition === "left")
+            return root.edgeInset
+        if (root.islandPosition === "right")
+            return root.width - root.edgeInset - root.bodyWidth
+        return (root.width - root.bodyWidth) / 2
+    }
 
     // 0 at rest, 1 once the island has taken over the band. Animated on the
     // island's clock and curve so the two land together.
@@ -192,11 +231,19 @@ PanelWindow {
         : root.bandInto === 0 && !root.islandTaken
             ? root.bodyWidth
             : island.width + (root.bodyWidth - root.restWidth) * Math.max(0, 1 - root.bandInto)
-    readonly property real bandX: (root.width - root.bandWidth) / 2
+    readonly property real bandX: {
+        if (root.edgeToEdge)
+            return 0
+        if (root.islandPosition === "left")
+            return Math.min(root.islandLeft, root.edgeInset)
+        if (root.islandPosition === "right")
+            return Math.max(root.edgeInset, root.width - root.edgeInset - root.bandWidth)
+        return (root.width - root.bandWidth) / 2
+    }
 
     // Attached (notch mode), only the island reaches the screen edge; the
     // sides stay capsules, centred on `laneY`.
-    readonly property int islandTopMargin: SettingsService.notched ? 0 : Theme.barTopMargin
+    readonly property int islandTopMargin: root.isNotched ? 0 : root.barTopMargin
 
     // How far the glass's light from the top reaches down the notch
     // (`GlassSheen`), for the fillets that carry it on.
@@ -205,16 +252,24 @@ PanelWindow {
     // The line everything on the bar is centred on. Attached, the island
     // reaches the screen edge, so its centre is half a margin higher and the
     // sides move up to match.
-    readonly property real laneY: SettingsService.notched
-        ? Theme.barTopMargin / 2 : Theme.barTopMargin
+    readonly property real laneY: root.isNotched
+        ? Math.max(0, (island.restHeight + island.notchPad - root.barCapsuleHeight) / 2)
+        : root.barTopMargin + (island.restHeight - root.barCapsuleHeight) / 2
 
-    readonly property int collapsedHeight: Theme.barBand
+    readonly property int collapsedHeight:
+        root.barTopMargin + Math.max(root.barCapsuleHeight, island.restHeight) + 8
 
     // Grouped, the sides make room for a module detail but hide for a panel.
     // In one capsule they hide whenever the island takes the band, and spread
     // only for a panel too wide to fit between them.
     readonly property bool sidesAway: root.edgeToEdge
-        ? root.islandTaken && island.width / 2 > root.width / 2 - root.bodyX - root.hostedSlot
+        ? (root.islandPosition === "left"
+            ? root.islandTaken && root.islandRight + Theme.capsuleSpacing + root.leftSideSpan
+                > root.bodyX + root.bodyWidth - root.hostedInset - rightZone.width
+            : root.islandPosition === "right"
+                ? root.islandTaken && root.islandLeft - Theme.capsuleSpacing - root.rightSideSpan
+                    < root.bodyX + root.hostedInset + leftZone.width
+                : root.islandTaken && island.width / 2 > root.width / 2 - root.bodyX - root.hostedSlot)
         : root.unified
         ? root.islandTaken
         : root.crowded
@@ -254,8 +309,7 @@ PanelWindow {
     // window is zen on its own, and only the readout rises over the window.
     readonly property bool covered: !!root.screen
         && DockService.coveredScreens.includes(` ${root.screen.name} `)
-    readonly property bool screenBarHidden: SettingsService.barHidden
-        || root.displayLayout.barHidden === true
+    readonly property bool screenBarHidden: MonitorService.barHiddenForScreen(root.screenName)
     readonly property bool zen: root.screenBarHidden || root.covered
         || (root.autohide && !root.edgePeek && !root.panelOpen)
 
@@ -533,7 +587,7 @@ PanelWindow {
 
                     Rectangle {
                         x: band.x
-                        y: SettingsService.notched ? 0 : band.y
+                        y: root.isNotched ? 0 : band.y
                         width: band.width
                         height: band.y + band.height - y
                         radius: band.radius
@@ -548,12 +602,12 @@ PanelWindow {
                     // cut does too while the island slides up into the notch.
                     Rectangle {
                         x: root.islandLeft
-                        y: SettingsService.notched ? 0 : island.y
+                        y: root.isNotched ? 0 : island.y
                         width: island.width
                         height: island.y + island.height - y
                         radius: island.radius
-                        topLeftRadius: SettingsService.notched ? 0 : island.topLeftRadius
-                        topRightRadius: SettingsService.notched ? 0 : island.topRightRadius
+                        topLeftRadius: root.isNotched ? 0 : island.topLeftRadius
+                        topRightRadius: root.isNotched ? 0 : island.topRightRadius
                         opacity: root.edgeToEdge ? 0 : 1
                     }
 
@@ -606,7 +660,7 @@ PanelWindow {
                     }
 
                     readonly property int spread: Theme.shadowBarSpread
-                    readonly property int pad: SettingsService.notched ? Theme.shadowBarRange : 0
+                    readonly property int pad: root.isNotched ? Theme.shadowBarRange : 0
 
                     Rectangle {
                         x: band.x - caster.spread
@@ -727,8 +781,8 @@ PanelWindow {
                 width: root.bandWidth
                 height: root.edgeToEdge ? root.bandRow : Math.max(root.bandRow, island.height)
                 radius: island.radius
-                topLeftRadius: SettingsService.notched ? 0 : band.radius
-                topRightRadius: SettingsService.notched ? 0 : band.radius
+                topLeftRadius: root.isNotched ? 0 : band.radius
+                topRightRadius: root.isNotched ? 0 : band.radius
                 // Edge to edge, the screen's corners round it off below, so
                 // its own ends come in square and round as it draws in.
                 bottomLeftRadius: root.edgeToEdge ? 0 : band.radius
@@ -741,7 +795,7 @@ PanelWindow {
                 GlassSheen {
                     shape: band
                     visible: Theme.glass && !island.paper
-                    edges: !SettingsService.notched
+                    edges: !root.isNotched
                 }
 
                 // Clicking the band opens the island. The sides sit above it and
@@ -764,6 +818,7 @@ PanelWindow {
                     x: modelData === 0 ? band.x : band.x + band.width - width
                     y: band.y + band.height
                     turn: modelData
+                    size: root.screenCorner
                     color: island.surfaceColor
                 }
             }
@@ -812,7 +867,11 @@ PanelWindow {
             active: root.live
             hosted: root.unified
             roomForPanel: root.panelRoom
-            anchors.horizontalCenter: parent.horizontalCenter
+            barHeight: root.barCapsuleHeight
+            barTopMargin: root.barTopMargin
+            barRadius: root.barCapsuleRadius
+            notched: root.isNotched
+            x: root.islandLeft
             anchors.top: parent.top
             anchors.topMargin: root.islandTopMargin
             // Edge to edge, out of the band only as far as it drops.
@@ -838,7 +897,7 @@ PanelWindow {
             radius: band.radius
             topLeftRadius: band.topLeftRadius
             topRightRadius: band.topRightRadius
-            visible: root.unified && !island.paper && !SettingsService.notched
+            visible: root.unified && !island.paper && !root.isNotched
             color: "transparent"
             border.width: 1
             border.color: root.islandTaken ? Theme.islandRim : "transparent"
@@ -864,7 +923,8 @@ PanelWindow {
             // still opening. Otherwise the size and the blocks stack under it.
             readonly property real side: (overlay.width - ControlsService.panelWidth) / 2
                 - 2 * Theme.desktopGutter
-            readonly property bool aside: blocks.item !== null && overlay.side >= blocks.item.narrowest
+            readonly property bool aside: root.islandPosition === "center"
+                && blocks.item !== null && overlay.side >= blocks.item.narrowest
             readonly property real tall: ControlsService.tallestPanel
             readonly property real cardWidth: blocks.item ? blocks.item.card.width : 0
             // The cards' top: the island's, but never flush with the screen
@@ -879,7 +939,9 @@ PanelWindow {
             Loader {
                 id: arranging
 
-                x: (parent.width - width) / 2
+                x: Math.max(Theme.desktopGutter,
+                    Math.min(parent.width - width - Theme.desktopGutter,
+                        root.islandLeft + (island.width - width) / 2))
                 y: root.islandTopMargin + island.height + Theme.desktopGutter
                 active: root.live && ControlsService.editing && !overlay.aside
                 sourceComponent: GridSize {}
@@ -944,6 +1006,7 @@ PanelWindow {
                     host: overlay
                     homeLeft: overlay.aside
                         ? (overlay.width + ControlsService.panelWidth) / 2 + Theme.desktopGutter : -1
+                    homeCenter: root.islandLeft + island.width / 2
                     room: overlay.side
                     tall: 2 * overlay.half + Theme.desktopGutter
                     homeTop: overlay.aside ? overlay.cardsTop
@@ -960,7 +1023,7 @@ PanelWindow {
 
             x: (root.unified ? Math.min(root.bandX, root.islandLeft) : root.islandLeft) - width
             anchors.top: parent.top
-            visible: SettingsService.notched
+            visible: root.isNotched
             mirrored: true
             color: island.surfaceColor
             sheenReach: root.notchSheen
@@ -971,7 +1034,7 @@ PanelWindow {
 
             x: root.unified ? Math.max(root.bandX + root.bandWidth, root.islandRight) : root.islandRight
             anchors.top: parent.top
-            visible: SettingsService.notched
+            visible: root.isNotched
             color: island.surfaceColor
             sheenReach: root.notchSheen
         }
@@ -992,7 +1055,7 @@ PanelWindow {
             height: notchEdge.shapeHeight
             // Edge to edge, the band is the bezel's own edge and the island
             // drops out of it with no outline to trace.
-            visible: SettingsService.notched && !island.paper && !root.edgeToEdge
+            visible: root.isNotched && !island.paper && !root.edgeToEdge
 
             Repeater {
                 model: Theme.glass ? [[1, 1], [2, 0.6], [3, 0.35], [4, 0.15]] : []
@@ -1032,7 +1095,7 @@ PanelWindow {
         LitEdge {
             id: bezelEdge
 
-            readonly property real corner: SettingsService.screenCorners ? Theme.screenRadius : 0
+            readonly property real corner: SettingsService.screenCorners ? root.screenCorner : 0
 
             width: root.width
             height: band.height + Math.max(bezelEdge.corner, drop.visible ? drop.depth : 0)
@@ -1100,14 +1163,24 @@ PanelWindow {
                 id: leftZone
 
                 entries: SettingsService.barItems("left")
+                capsuleHeight: root.barCapsuleHeight
+                capsuleRadius: root.barCapsuleRadius
                 chromeless: root.unified || root.bare
                 overWallpaper: root.bare
 
                 layer.enabled: root.bare
                 layer.effect: BareShadow {}
-                x: (root.unified ? root.bodyX + root.hostedInset
-                    : root.spread ? root.edgeMargin
-                    : root.islandLeft - Theme.capsuleSpacing - leftZone.width) - sides.x
+                x: (root.islandPosition === "left"
+                    ? (root.unified && !root.edgeToEdge
+                        ? root.bodyX + root.restWidth + Theme.capsuleSpacing
+                        : root.islandRight + Theme.capsuleSpacing)
+                    : root.islandPosition === "right"
+                        ? (root.unified ? root.bodyX + root.hostedInset
+                            : root.spread ? root.edgeMargin
+                            : root.islandLeft - Theme.capsuleSpacing - root.rightSideSpan - leftZone.width)
+                        : (root.unified ? root.bodyX + root.hostedInset
+                            : root.spread ? root.edgeMargin
+                            : root.islandLeft - Theme.capsuleSpacing - leftZone.width)) - sides.x
                 y: root.laneY
                 opacity: root.sidesAway ? 0 : 1
                 visible: opacity > 0
@@ -1124,14 +1197,25 @@ PanelWindow {
                 id: rightZone
 
                 entries: SettingsService.barItems("right")
+                capsuleHeight: root.barCapsuleHeight
+                capsuleRadius: root.barCapsuleRadius
                 chromeless: root.unified || root.bare
                 overWallpaper: root.bare
 
                 layer.enabled: root.bare
                 layer.effect: BareShadow {}
-                x: (root.unified ? root.bodyX + root.bodyWidth - root.hostedInset - rightZone.width
-                    : root.spread ? root.width - root.edgeMargin - rightZone.width
-                    : root.islandRight + Theme.capsuleSpacing) - sides.x
+                x: (root.islandPosition === "left"
+                    ? (root.edgeToEdge ? root.bodyX + root.bodyWidth - root.hostedInset - rightZone.width
+                        : root.unified ? root.bodyX + root.restWidth + Theme.capsuleSpacing + root.leftSideSpan
+                        : root.spread ? root.width - root.edgeMargin - rightZone.width
+                        : root.islandRight + Theme.capsuleSpacing + root.leftSideSpan)
+                    : root.islandPosition === "right"
+                        ? (root.edgeToEdge ? root.islandLeft - Theme.capsuleSpacing - rightZone.width
+                            : root.unified ? root.bodyX + root.hostedInset + root.leftSideSpan
+                            : root.islandLeft - Theme.capsuleSpacing - rightZone.width)
+                        : (root.unified ? root.bodyX + root.bodyWidth - root.hostedInset - rightZone.width
+                            : root.spread ? root.width - root.edgeMargin - rightZone.width
+                            : root.islandRight + Theme.capsuleSpacing)) - sides.x
                 y: root.laneY
                 opacity: root.sidesAway ? 0 : 1
                 visible: opacity > 0

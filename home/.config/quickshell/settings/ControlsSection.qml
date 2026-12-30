@@ -85,6 +85,146 @@ SettingsSection {
     }
 
     SettingGroup {
+        title: Tr.t("Scale & surface")
+        note: Tr.t("Tune the control centre's cell size, spacing, padding, corners and opacity independently of the design system.")
+        hint: Tr.t("Column width and row height scale every block and the arranging grid together. Leave padding, corner radius or opacity on Auto to follow the rest of the shell.")
+
+        SettingSlider {
+            label: Tr.t("Column width")
+            value: SettingsService.centreCellWidth
+            from: 100
+            to: 180
+            stepSize: 4
+            unit: " px"
+            reading: `${SettingsService.centreCellWidth} px · ${ControlsService.panelWidth}w`
+            onMoved: value => SettingsService.set("centreCellWidth", Math.round(value / 4) * 4)
+        }
+
+        SettingSlider {
+            label: Tr.t("Row height")
+            value: SettingsService.centreCellHeight
+            from: 48
+            to: 88
+            stepSize: 4
+            unit: " px"
+            reading: `${SettingsService.centreCellHeight} px · ${ControlsService.panelHeight}h`
+            onMoved: value => SettingsService.set("centreCellHeight", Math.round(value / 4) * 4)
+        }
+
+        SettingSlider {
+            label: Tr.t("Block spacing")
+            value: SettingsService.centreSpacing
+            from: 4
+            to: 24
+            stepSize: 2
+            unit: " px"
+            onMoved: value => SettingsService.set("centreSpacing", Math.round(value / 2) * 2)
+        }
+
+        SettingSlider {
+            label: Tr.t("Panel padding")
+            value: SettingsService.centrePadding > 0
+                ? SettingsService.centrePadding : Theme.panelPadding
+            from: 8
+            to: 36
+            stepSize: 2
+            unit: " px"
+            reading: SettingsService.centrePadding > 0
+                ? `${SettingsService.centrePadding} px`
+                : Tr.t("Auto · %1 px").arg(Theme.panelPadding)
+            onMoved: value => SettingsService.set("centrePadding", Math.round(value / 2) * 2)
+        }
+
+        SettingRow {
+            visible: SettingsService.centrePadding > 0
+            label: Tr.t("Automatic padding")
+            reading: Tr.t("Follows the shell's panel padding")
+
+            PillButton {
+                text: Tr.t("Auto")
+                implicitHeight: 28
+                onClicked: SettingsService.set("centrePadding", 0)
+            }
+        }
+
+        SettingSlider {
+            label: Tr.t("Surface opacity")
+            value: SettingsService.centreOpacity > 0
+                ? SettingsService.centreOpacity : SettingsService.barOpacity
+            from: 35
+            to: 100
+            stepSize: 5
+            unit: "%"
+            locked: SettingsService.gameMode
+            reason: Tr.t("Turn off game mode first")
+            reading: SettingsService.centreOpacity > 0
+                ? `${SettingsService.centreOpacity}%`
+                : Tr.t("Bar · %1%").arg(SettingsService.barOpacity)
+            onMoved: value => SettingsService.set("centreOpacity", Math.round(value / 5) * 5)
+        }
+
+        SettingRow {
+            visible: SettingsService.centreOpacity > 0
+            label: Tr.t("Follow bar opacity")
+            reading: Tr.t("Match the bar's background opacity")
+
+            PillButton {
+                text: Tr.t("Follow bar")
+                implicitHeight: 28
+                onClicked: SettingsService.set("centreOpacity", 0)
+            }
+        }
+
+        SettingSlider {
+            label: Tr.t("Corner radius")
+            value: SettingsService.centreRadius >= 0
+                ? SettingsService.centreRadius
+                : (SettingsService.islandPanelRadius >= 0
+                    ? SettingsService.islandPanelRadius : Theme.radiusLarge)
+            from: 0
+            to: 36
+            stepSize: 2
+            unit: " px"
+            reading: SettingsService.centreRadius >= 0
+                ? `${SettingsService.centreRadius} px`
+                : Tr.t("Follow island")
+            onMoved: value => SettingsService.set("centreRadius", Math.round(value / 2) * 2)
+        }
+
+        SettingRow {
+            visible: SettingsService.centreRadius >= 0
+            label: Tr.t("Follow island corner radius")
+            reading: Tr.t("Match expanded island panels")
+
+            PillButton {
+                text: Tr.t("Follow island")
+                implicitHeight: 28
+                onClicked: SettingsService.set("centreRadius", -1)
+            }
+        }
+
+        SettingRow {
+            visible: SettingsService.centreCellWidth !== 140
+                || SettingsService.centreCellHeight !== 64
+                || SettingsService.centreSpacing !== 12
+                || SettingsService.centrePadding !== 0
+                || SettingsService.centreOpacity !== 0
+                || SettingsService.centreRadius !== -1
+            label: Tr.t("Reset scale & surface")
+            reading: Tr.t("Keeps your arranged blocks and grid size")
+
+            PillButton {
+                text: Tr.t("Reset")
+                implicitHeight: 28
+                onClicked: SettingsService.resetKeys([
+                    "centreCellWidth", "centreCellHeight", "centreSpacing",
+                    "centrePadding", "centreOpacity", "centreRadius"
+                ])
+            }
+        }
+    }
+
+    SettingGroup {
         title: Tr.t("The controls grid")
         note: Tr.t("Right-click the control centre to arrange its blocks and toggles.")
     }

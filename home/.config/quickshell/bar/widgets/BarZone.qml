@@ -25,6 +25,8 @@ Row {
     // The layout's pieces, `{ id, shape, figure }`
     // (`SettingsService.barItems`).
     property var entries: []
+    property int capsuleHeight: Theme.capsuleHeight
+    property int capsuleRadius: SettingsService.barRadius
 
     // Inside the one capsule, where the band is already the ground.
     property bool chromeless: false
@@ -72,6 +74,8 @@ Row {
             items: modelData.items
             chromeless: root.chromeless
             overWallpaper: root.overWallpaper
+            capsuleHeight: root.capsuleHeight
+            capsuleRadius: root.capsuleRadius
         }
     }
 
@@ -82,6 +86,8 @@ Row {
         property var items: []
         property bool chromeless: false
         property bool overWallpaper: false
+        property int capsuleHeight: Theme.capsuleHeight
+        property int capsuleRadius: SettingsService.barRadius
 
         readonly property bool workspaces: group.kind === "workspaces"
         readonly property bool tray: group.kind === "tray"
@@ -115,7 +121,7 @@ Row {
         width: group.own
             ? (strip.item ? strip.item.implicitWidth : 0)
             : chips.implicitWidth + 2 * group.pad
-        height: Theme.capsuleHeight
+        height: group.capsuleHeight
 
         // Per-capsule shadow. In the one-capsule style the bar casts a single
         // flattened one instead (`Bar.qml`). Under a ground that lets the
@@ -160,7 +166,7 @@ Row {
                     y: shadow.reach - shadow.spread
                     width: group.width + 2 * shadow.spread
                     height: group.height + 2 * shadow.spread
-                    radius: group.height / 2 + shadow.spread
+                    radius: capsule.radius + shadow.spread
                     color: Theme.shadowColor
                 }
             }
@@ -177,7 +183,7 @@ Row {
                     y: shadow.reach
                     width: group.width
                     height: group.height
-                    radius: group.height / 2
+                    radius: capsule.radius
                 }
             }
         }
@@ -194,12 +200,18 @@ Row {
             WorkspacesWidget {
                 chromeless: group.chromeless
                 overWallpaper: group.overWallpaper
+                capsuleHeight: group.capsuleHeight
+                capsuleRadius: group.capsuleRadius
             }
         }
 
         Component {
             id: trayCapsule
-            TrayWidget { chromeless: group.chromeless }
+            TrayWidget {
+                chromeless: group.chromeless
+                capsuleHeight: group.capsuleHeight
+                capsuleRadius: group.capsuleRadius
+            }
         }
 
         Rectangle {
@@ -207,8 +219,10 @@ Row {
 
             anchors.fill: parent
             visible: !group.own
-            radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusMedium
-                : (Theme.isMinimal ? Theme.radiusSmall : height / 2)
+            radius: group.capsuleRadius >= 0
+                ? Math.min(height / 2, group.capsuleRadius)
+                : ((Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusMedium
+                    : (Theme.isMinimal ? Theme.radiusSmall : height / 2))
             color: group.chromeless ? "transparent" : Theme.islandGround
             border.color: Theme.islandRim
             border.width: group.chromeless || group.bare ? 0 : 1
@@ -254,7 +268,7 @@ Row {
                 id: chips
 
                 x: group.pad
-                height: Theme.capsuleHeight
+                height: group.capsuleHeight
 
                 Repeater {
                     model: ScriptModel {
@@ -271,6 +285,7 @@ Row {
                         ownWhen: modelData.when ?? ""
                         device: modelData.device ?? null
                         alone: group.alone
+                        capsuleHeight: group.capsuleHeight
                     }
                 }
             }

@@ -89,8 +89,27 @@ SettingsSection {
     readonly property var currentLayout: root.current
         ? MonitorService.layoutForDescription(root.current.description) : ({})
     readonly property bool hasLayoutOverrides: Object.keys(root.currentLayout).length > 0
+    readonly property bool currentBarHidden:
+        SettingsService.barHidden || root.currentLayout.barHidden === true
     readonly property string currentBarMode: root.currentLayout.barHidden === true
         ? "hidden" : (root.currentLayout.barStyle || "global")
+    readonly property int currentBarHeightOverride:
+        typeof root.currentLayout.barHeight === "number" ? Math.round(root.currentLayout.barHeight) : 0
+    readonly property int currentBarMarginOverride:
+        typeof root.currentLayout.barMargin === "number" ? Math.round(root.currentLayout.barMargin) : -1
+    readonly property int currentBarSideMarginOverride:
+        typeof root.currentLayout.barSideMargin === "number" ? Math.round(root.currentLayout.barSideMargin) : -1
+    readonly property int currentBarRadiusOverride:
+        typeof root.currentLayout.barRadius === "number" ? Math.round(root.currentLayout.barRadius) : -1
+    readonly property int currentScreenCornerRadiusOverride:
+        typeof root.currentLayout.screenCornerRadius === "number"
+            ? Math.round(root.currentLayout.screenCornerRadius) : 0
+    readonly property bool hasBarSizeOverrides:
+        root.currentBarHeightOverride > 0
+        || root.currentBarMarginOverride >= 0
+        || root.currentBarSideMarginOverride >= 0
+        || root.currentBarRadiusOverride >= 0
+        || root.currentScreenCornerRadiusOverride > 0
     readonly property string currentDockMode: root.currentLayout.dockEnabled === true
         ? "show" : (root.currentLayout.dockEnabled === false ? "hide" : "global")
     readonly property string currentWallpaperOverride:
@@ -484,6 +503,131 @@ SettingsSection {
                     ]
                     current: root.currentBarMode
                     onSelected: id => root.setBarMode(id)
+                }
+            }
+
+            SettingSlider {
+                label: Tr.t("Bar height on this screen")
+                value: root.currentBarHeightOverride > 0
+                    ? root.currentBarHeightOverride : SettingsService.barHeight
+                from: 24
+                to: 48
+                stepSize: 1
+                unit: " px"
+                locked: root.currentOff || root.currentBarHidden
+                reason: root.currentOff ? Tr.t("The screen is off") : Tr.t("The bar is hidden on this screen")
+                reading: root.currentBarHeightOverride > 0
+                    ? `${root.currentBarHeightOverride} px`
+                    : Tr.t("Global · %1 px").arg(SettingsService.barHeight)
+                onMoved: value => {
+                    if (root.current)
+                        MonitorService.setDisplayLayout(
+                            root.current.description, { barHeight: Math.round(value) })
+                }
+            }
+
+            SettingSlider {
+                label: Tr.t("Top margin on this screen")
+                value: root.currentBarMarginOverride >= 0
+                    ? root.currentBarMarginOverride : SettingsService.barMargin
+                from: 0
+                to: 36
+                stepSize: 1
+                unit: " px"
+                locked: root.currentOff || root.currentBarHidden
+                reason: root.currentOff ? Tr.t("The screen is off") : Tr.t("The bar is hidden on this screen")
+                reading: root.currentBarMarginOverride >= 0
+                    ? `${root.currentBarMarginOverride} px`
+                    : Tr.t("Global · %1 px").arg(SettingsService.barMargin)
+                onMoved: value => {
+                    if (root.current)
+                        MonitorService.setDisplayLayout(
+                            root.current.description, { barMargin: Math.round(value) })
+                }
+            }
+
+            SettingSlider {
+                label: Tr.t("Side margin on this screen")
+                value: root.currentBarSideMarginOverride >= 0
+                    ? root.currentBarSideMarginOverride : SettingsService.barSideMargin
+                from: 0
+                to: 48
+                stepSize: 1
+                unit: " px"
+                locked: root.currentOff || root.currentBarHidden
+                reason: root.currentOff ? Tr.t("The screen is off") : Tr.t("The bar is hidden on this screen")
+                reading: root.currentBarSideMarginOverride >= 0
+                    ? `${root.currentBarSideMarginOverride} px`
+                    : Tr.t("Global · %1 px").arg(SettingsService.barSideMargin)
+                onMoved: value => {
+                    if (root.current)
+                        MonitorService.setDisplayLayout(
+                            root.current.description, { barSideMargin: Math.round(value) })
+                }
+            }
+
+            SettingSlider {
+                label: Tr.t("Bar corner radius on this screen")
+                value: root.currentBarRadiusOverride >= 0
+                    ? root.currentBarRadiusOverride
+                    : (SettingsService.barRadius >= 0
+                        ? SettingsService.barRadius : Math.round(SettingsService.barHeight / 2))
+                from: 0
+                to: 24
+                stepSize: 2
+                unit: " px"
+                locked: root.currentOff || root.currentBarHidden
+                reason: root.currentOff ? Tr.t("The screen is off") : Tr.t("The bar is hidden on this screen")
+                reading: root.currentBarRadiusOverride >= 0
+                    ? `${root.currentBarRadiusOverride} px`
+                    : Tr.t("Global")
+                onMoved: value => {
+                    if (root.current)
+                        MonitorService.setDisplayLayout(
+                            root.current.description, { barRadius: Math.round(value / 2) * 2 })
+                }
+            }
+
+            SettingSlider {
+                visible: SettingsService.screenCorners
+                label: Tr.t("Screen corner radius on this screen")
+                value: root.currentScreenCornerRadiusOverride > 0
+                    ? root.currentScreenCornerRadiusOverride : Theme.screenRadius
+                from: 4
+                to: 48
+                stepSize: 2
+                unit: " px"
+                locked: root.currentOff
+                reason: Tr.t("The screen is off")
+                reading: root.currentScreenCornerRadiusOverride > 0
+                    ? `${root.currentScreenCornerRadiusOverride} px`
+                    : Tr.t("Global · %1 px").arg(Theme.screenRadius)
+                onMoved: value => {
+                    if (root.current)
+                        MonitorService.setDisplayLayout(
+                            root.current.description,
+                            { screenCornerRadius: Math.round(value / 2) * 2 })
+                }
+            }
+
+            SettingRow {
+                visible: root.hasBarSizeOverrides
+                label: Tr.t("Follow global bar sizing")
+                reading: Tr.t("Clear height, margin and corner overrides for this screen")
+
+                PillButton {
+                    text: Tr.t("Follow global")
+                    implicitHeight: 28
+                    onClicked: {
+                        if (root.current)
+                            MonitorService.setDisplayLayout(root.current.description, {
+                                barHeight: null,
+                                barMargin: null,
+                                barSideMargin: null,
+                                barRadius: null,
+                                screenCornerRadius: null
+                            })
+                    }
                 }
             }
 

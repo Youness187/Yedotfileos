@@ -953,6 +953,56 @@ def read_tool_version(cmd):
     return "unavailable"
 
 
+def detect_capabilities():
+    """Describe available hardware without assuming it is a laptop or desktop."""
+    power_root = "/sys/class/power_supply"
+    battery = False
+    try:
+        for entry in os.listdir(power_root):
+            props = read_text_file(os.path.join(power_root, entry, "type")).strip()
+            if props.lower() == "battery":
+                battery = True
+                break
+    except OSError:
+        pass
+
+    monitors = None
+    res = run_cmd(["hyprctl", "-j", "monitors"])
+    if res and res[0] == 0:
+        try:
+            payload = json.loads(res[1])
+            if isinstance(payload, list):
+                monitors = len(payload)
+        except (TypeError, ValueError):
+            pass
+
+    vendors = set()
+    drm_root = "/sys/class/drm"
+    try:
+        for entry in os.listdir(drm_root):
+            if not re.fullmatch(r"card\d+", entry):
+                continue
+            vendor = read_text_file(
+                os.path.join(drm_root, entry, "device", "vendor")
+            ).strip().lower()
+            if vendor:
+                vendor_names = {
+                    "0x1002": "AMD",
+                    "0x10de": "NVIDIA",
+                    "0x8086": "Intel",
+                }
+                vendors.add(vendor_names.get(vendor, "Other"))
+    except OSError:
+        pass
+
+    return {
+        "formFactor": "laptop" if battery else "desktop-or-unknown",
+        "batteryDetected": battery,
+        "monitorCount": monitors,
+        "gpuVendors": sorted(vendors),
+    }
+
+
 def read_defaults_verify():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     defaults_script = os.path.join(script_dir, "defaults.py")
@@ -988,6 +1038,7 @@ def format_bundle_markdown(data):
         f"- **Distro family:** {data['distro']}",
         f"- **Hyprland:** {data['hyprlandVersion']}",
         f"- **Quickshell:** {data['quickshellVersion']}",
+        f"- **Hardware:** {format_capabilities(data.get('capabilities', {}))}",
         "",
         "## Health checks",
         "",
@@ -1028,6 +1079,29 @@ def format_bundle_markdown(data):
     return redact_text("\n".join(lines) + "\n")
 
 
+def format_capabilities(capabilities):
+    if not isinstance(capabilities, dict):
+        return "unavailable"
+    device = (
+        "battery detected"
+        if capabilities.get("batteryDetected")
+        else "no battery detected"
+    )
+    monitors = capabilities.get("monitorCount")
+    display_text = (
+        f"{monitors} display(s)"
+        if isinstance(monitors, int)
+        else "display count unavailable"
+    )
+    vendors = capabilities.get("gpuVendors")
+    gpu_text = (
+        ", ".join(vendors)
+        if isinstance(vendors, list) and vendors
+        else "GPU unknown"
+    )
+    return f"{device}; {display_text}; {gpu_text}"
+
+
 def build_bundle():
     distro = detect_distro()
     checks = gather_checks(distro)
@@ -1048,6 +1122,7 @@ def build_bundle():
         "kernel": platform.platform(),
         "hyprlandVersion": read_tool_version(["hyprctl", "version"]),
         "quickshellVersion": read_tool_version(["qs", "--version"]),
+        "capabilities": detect_capabilities(),
         "summary": counts,
         "checks": checks,
         "portalsConf": read_text_file(portals_path),
@@ -1078,6 +1153,7 @@ def main(argv=None):
     payload = {
         "ok": True,
         "distro": distro,
+        "capabilities": detect_capabilities(),
         "checkedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "summary": counts,
         "checks": checks,

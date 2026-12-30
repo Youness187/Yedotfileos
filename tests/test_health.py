@@ -39,6 +39,14 @@ class HealthScriptTest(unittest.TestCase):
         self.assertIsInstance(data["checks"], list)
         self.assertEqual(len(data["checks"]), 14)
         self.assertEqual(data["summary"]["total"], 14)
+        capabilities = data["capabilities"]
+        self.assertIn(capabilities["formFactor"], ("laptop", "desktop-or-unknown"))
+        self.assertIsInstance(capabilities["batteryDetected"], bool)
+        self.assertTrue(
+            capabilities["monitorCount"] is None
+            or isinstance(capabilities["monitorCount"], int)
+        )
+        self.assertIsInstance(capabilities["gpuVendors"], list)
         for item in data["checks"]:
             for key in ("id", "category", "label", "status", "summary"):
                 self.assertIn(key, item)

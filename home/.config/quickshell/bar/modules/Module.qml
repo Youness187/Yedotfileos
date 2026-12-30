@@ -23,6 +23,7 @@ Item {
 
     property string moduleId: ""
     property bool compact: false
+    property int capsuleHeight: Theme.capsuleHeight
 
     readonly property var components: ({
         clock: clockModule,
@@ -57,11 +58,11 @@ Item {
 
     Component { id: clockModule;   ClockModule {} }
     Component { id: calendarModule; CalendarModule {} }
-    Component { id: mediaModule;   MediaModule { compact: root.compact } }
-    Component { id: timerModule;   TimerModule { compact: root.compact } }
-    Component { id: batteryModule; BatteryModule { compact: root.compact } }
-    Component { id: volumeModule;     VolumeModule { compact: root.compact } }
-    Component { id: brightnessModule; BrightnessModule { compact: root.compact } }
+    Component { id: mediaModule;   MediaModule { compact: root.compact; capsuleHeight: root.capsuleHeight } }
+    Component { id: timerModule;   TimerModule { compact: root.compact; capsuleHeight: root.capsuleHeight } }
+    Component { id: batteryModule; BatteryModule { compact: root.compact; capsuleHeight: root.capsuleHeight } }
+    Component { id: volumeModule;     VolumeModule { compact: root.compact; capsuleHeight: root.capsuleHeight } }
+    Component { id: brightnessModule; BrightnessModule { compact: root.compact; capsuleHeight: root.capsuleHeight } }
     Component { id: networkModule;    NetworkModule {} }
     Component { id: netSpeedModule;   NetSpeedModule {} }
     Component { id: keyboardModule;   KeyboardModule {} }
@@ -69,7 +70,7 @@ Item {
     Component { id: devicesModule;    DevicesModule {} }
     Component { id: weatherModule;    WeatherModule {} }
     Component { id: screenTimeModule; ScreenTimeModule {} }
-    Component { id: statsModule;      StatsModule { compact: root.compact } }
+    Component { id: statsModule;      StatsModule { compact: root.compact; capsuleHeight: root.capsuleHeight } }
     Component { id: notesModule;      NotesModule {} }
     Component { id: tasksModule;      TasksModule {} }
     Component { id: notificationsModule; NotificationsModule {} }

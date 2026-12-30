@@ -23,6 +23,8 @@ Item {
 
     // Inside the one capsule, where the band is already the ground.
     property bool chromeless: false
+    property int capsuleHeight: Theme.capsuleHeight
+    property int capsuleRadius: SettingsService.barRadius
 
     // A preview for the layout editor: drawn, never clicked.
     property bool still: false
@@ -35,20 +37,20 @@ Item {
     readonly property var shown: root.folds && !root.unfolded
         ? root.items.slice(0, root.fold - 1) : root.items
 
-    readonly property int slot: Theme.capsuleHeight - 6
+    readonly property int slot: root.capsuleHeight - 6
     // The box a glyph gets on the bar (`ChipFace`), so a tray icon's drawing
     // is as tall as the glyphs beside it.
-    readonly property int mark: Math.round(Theme.capsuleHeight * 0.44)
+    readonly property int mark: Math.round(root.capsuleHeight * 0.44)
     readonly property int pad: root.chromeless ? 0 : 3
 
     implicitWidth: row.implicitWidth + 2 * root.pad
-    implicitHeight: Theme.capsuleHeight
+    implicitHeight: root.capsuleHeight
 
     Rectangle {
         id: ground
 
         anchors.fill: parent
-        radius: height / 2
+        radius: root.capsuleRadius >= 0 ? Math.min(height / 2, root.capsuleRadius) : height / 2
         color: root.chromeless ? "transparent" : Theme.islandGround
         border.color: Theme.islandRim
         border.width: root.chromeless ? 0 : 1

@@ -378,10 +378,20 @@ Singleton {
         font.pixelSize: Theme.fontSizeRegular
         font.weight: Font.DemiBold
     }
-    readonly property int restWidth: root.activities.length === 0
+    readonly property int restHorizontalPad:
+        Math.max(0, Math.min(32, SettingsService.islandPadding || 0))
+    readonly property int naturalRestWidth: root.activities.length === 0
         ? root.entry("clock").width
         : root.clockCore + 2 * root.activitySide
             + (root.overflow > 0 ? root.overflowWidth : 0)
+    readonly property int restWidth: {
+        const custom = SettingsService.islandWidth > 0
+            ? Math.max(100, Math.min(360, SettingsService.islandWidth)) : 0
+        const base = custom > 0
+            ? (root.activities.length === 0 ? custom : Math.max(custom, root.naturalRestWidth))
+            : root.naturalRestWidth
+        return base + 2 * root.restHorizontalPad
+    }
 
     // The glance the island opens under a resting pointer: one face — a
     // square, the text beside it, the time large at the far end — and a
@@ -398,9 +408,11 @@ Singleton {
     // is wider, for a line of lyrics beside the time; the rest leave their
     // reading 170 px, which a weather line or a machine's state needs.
     // Nothing running and no weather is five days beside the time, 420.
-    readonly property int summaryWidth: (root.glanceFace === "media" ? 620
+    readonly property int rawSummaryWidth: (root.glanceFace === "media" ? 620
             : root.glanceFace === "clock" ? 420 : 560)
         + root.glanceTime - root.glanceTimeBase
+    readonly property int summaryWidth:
+        Math.max(380, Math.round(root.rawSummaryWidth * Theme.islandPanelScale))
     // Measured again when the type changes: a call is not a dependency.
     readonly property int glanceTimeBase: root.timeMetrics.font.family !== ""
         ? Math.ceil(root.timeMetrics.advanceWidth("20:48")) : 0

@@ -66,6 +66,14 @@ SettingsSection {
         ? Number(HealthService.summary.warn ?? 0) + Number(HealthService.summary.missing ?? 0)
         : 0
     readonly property bool setupHealthReady: HealthService.loaded && root.healthIssues === 0
+    readonly property string setupHardwareReading: {
+        const capability = HealthService.capabilities || {}
+        const device = capability.batteryDetected ? Tr.t("laptop") : Tr.t("desktop/unknown")
+        const count = capability.monitorCount
+        const display = count === null || count === undefined
+            ? Tr.t("displays unknown") : Tr.t("%1 display(s)").arg(count)
+        return `${device} · ${display}`
+    }
     readonly property int setupReadyCount:
         (root.setupKeyboardReady ? 1 : 0)
         + (root.setupDisplaysReady ? 1 : 0)
@@ -73,13 +81,13 @@ SettingsSection {
         + (root.setupThemeReady ? 1 : 0)
         + (root.setupHealthReady ? 1 : 0)
     readonly property string setupHealthReading: HealthService.loaded
-        ? (root.healthIssues === 0
+        ? `${root.healthIssues === 0
             ? Tr.t("All %1 checks OK").arg(HealthService.summary.total ?? 0)
             : Tr.t("%1 OK · %2 warn · %3 missing")
                 .arg(HealthService.summary.ok ?? 0)
                 .arg(HealthService.summary.warn ?? 0)
-                .arg(HealthService.summary.missing ?? 0))
-        : Tr.t("Shortcuts and dependency checks")
+                .arg(HealthService.summary.missing ?? 0)} · ${root.setupHardwareReading}`
+        : Tr.t("Shortcuts, hardware and dependency checks")
 
     Component.onCompleted: {
         if (!SettingsService.onboardingDismissed && !HealthService.loaded && !HealthService.loading)

@@ -22,6 +22,7 @@ Item {
     id: root
 
     property bool compact: false
+    property int capsuleHeight: Theme.capsuleHeight
 
     // The duration Start will use, seeded from the last run so restarting is
     // one click.
@@ -58,7 +59,7 @@ Item {
                 id: mark
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                size: Theme.capsuleHeight
+                size: root.capsuleHeight
             }
         }
     }

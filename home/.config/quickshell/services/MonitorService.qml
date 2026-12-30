@@ -146,9 +146,10 @@ Singleton {
         return (root.arrangement?.monitors ?? ({}))[description] ?? null
     }
 
-    // Per-display shell overrides (`barStyle`, `barHidden`, `dockEnabled`,
-    // `wallpaper`), keyed by monitor description and independent of the
-    // compositor arrangement profile.
+    // Per-display shell overrides (`barStyle`, `barHidden`, `barHeight`,
+    // `barMargin`, `barSideMargin`, `barRadius`, `screenCornerRadius`,
+    // `dockEnabled`, `wallpaper`), keyed by monitor description and independent
+    // of the compositor arrangement profile.
     function layoutForDescription(description: string): var {
         if (!description)
             return ({})
@@ -161,6 +162,55 @@ Singleton {
             return ({})
         const description = root.descriptionFor(screenName)
         return description ? root.layoutForDescription(description) : ({})
+    }
+
+    function barStyleForScreen(screenName: string): string {
+        return root.layoutForScreen(screenName).barStyle || SettingsService.barStyle
+    }
+
+    function barHiddenForScreen(screenName: string): bool {
+        return SettingsService.barHidden || root.layoutForScreen(screenName).barHidden === true
+    }
+
+    function barNotchedForScreen(screenName: string): bool {
+        return SettingsService.islandAttached || root.barStyleForScreen(screenName) === "bezel"
+    }
+
+    function barHeightForScreen(screenName: string): int {
+        const v = root.layoutForScreen(screenName).barHeight
+        return typeof v === "number" && Number.isFinite(v)
+            ? Math.max(24, Math.min(48, Math.round(v)))
+            : SettingsService.barHeight
+    }
+
+    function barMarginForScreen(screenName: string): int {
+        const v = root.layoutForScreen(screenName).barMargin
+        return typeof v === "number" && Number.isFinite(v)
+            ? Math.max(0, Math.min(36, Math.round(v)))
+            : SettingsService.barMargin
+    }
+
+    function barSideMarginForScreen(screenName: string): int {
+        const v = root.layoutForScreen(screenName).barSideMargin
+        return typeof v === "number" && Number.isFinite(v)
+            ? Math.max(0, Math.min(48, Math.round(v)))
+            : SettingsService.barSideMargin
+    }
+
+    // -1 follows the active design system; 0..24 is an explicit pixel radius.
+    function barRadiusForScreen(screenName: string): int {
+        const v = root.layoutForScreen(screenName).barRadius
+        if (typeof v === "number" && Number.isFinite(v))
+            return Math.max(0, Math.min(24, Math.round(v)))
+        return SettingsService.barRadius
+    }
+
+    // Returns 4..48 when overridden on this monitor, or 0 to fall back to Theme.screenRadius.
+    function screenCornerRadiusForScreen(screenName: string): int {
+        const v = root.layoutForScreen(screenName).screenCornerRadius
+        if (typeof v === "number" && Number.isFinite(v) && v > 0)
+            return Math.max(4, Math.min(48, Math.round(v)))
+        return 0
     }
 
     function setDisplayLayout(description: string, fields: var): void {

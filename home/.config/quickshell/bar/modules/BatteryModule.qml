@@ -22,6 +22,7 @@ Item {
     id: root
 
     property bool compact: false
+    property int capsuleHeight: Theme.capsuleHeight
 
     implicitWidth: holder.implicitWidth
     implicitHeight: holder.implicitHeight
@@ -41,7 +42,7 @@ Item {
                 id: mark
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                size: Theme.capsuleHeight
+                size: root.capsuleHeight
             }
         }
     }
