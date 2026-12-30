@@ -181,7 +181,7 @@ ColumnLayout {
                     anchors.verticalCenter: parent.verticalCenter
                     width: gameQuickRow.implicitWidth + 14
                     height: 22
-                    radius: Theme.isWindows11 ? Theme.radiusSmall : height / 2
+                    radius: Theme.isT3Code ? Theme.radiusSmall : height / 2
                     color: gameQuickPill.active
                         ? Theme.accent
                         : (gameQuickMouse.containsMouse

@@ -290,7 +290,7 @@ Singleton {
             motionScale: 105,
             motionCurve: "OutBack",
             animationPreset: "springy"
-        },
+        }
         {
             id: "t3code",
             name: "T3 Code",
@@ -325,97 +325,33 @@ Singleton {
         },
         {
             id: "oled",
-            name: "True OLED",
+            name: "OLED Minimal",
             shortLabel: "OLED",
-            badge: "Pure #000",
+            badge: "Pure black · high contrast",
             icon: "󰽥",
-            tagline: "True #000000 pixel-off surfaces, razor 1px outlines & zero wasted glow.",
+            tagline: "Pixel-off black, clear text, high-contrast edges and a compact, quiet layout.",
             featured: false,
-            palette: "oled_pure",
+            palette: "oled_mono",
             glyphPack: "minimal",
             shellMood: "obsidian",
             surfaceStyle: "classic",
             uiBorderStyle: "subtle",
-            uiRadius: "default",
-            uiDensity: "comfortable",
+            uiRadius: "sharp",
+            uiDensity: "compact",
             barStyle: "spread",
-            barHeight: 30,
-            barMargin: 12,
+            barHeight: 28,
+            barMargin: 10,
             islandAttached: false,
-            workspaceStyle: "dots",
-            dockEnabled: true,
+            workspaceStyle: "numbers",
+            dockEnabled: false,
             dockEdge: "bottom",
             dockAlignment: "center",
             dockMagnify: false,
             dockMagnifyScale: 145,
             dockMargin: 12,
-            dockIconSize: 42,
+            dockIconSize: 40,
             dockGround: "classic",
             motionScale: 80,
-            motionCurve: "OutQuint",
-            animationPreset: "snappy"
-        },
-        {
-            id: "macos",
-            name: "macOS Sequoia",
-            shortLabel: "macOS",
-            badge: "Liquid Glass",
-            icon: "󰀵",
-            tagline: "Edge-to-edge menu bar, magnifying glass dock, white knobs and glide motion.",
-            featured: false,
-            palette: "macos_sequoia",
-            glyphPack: "nerd",
-            shellMood: "frosted",
-            surfaceStyle: "liquid",
-            uiBorderStyle: "luminous",
-            uiRadius: "default",
-            uiDensity: "comfortable",
-            barStyle: "bezel",
-            barHeight: 28,
-            barMargin: 0,
-            islandAttached: false,
-            workspaceStyle: "dots",
-            dockEnabled: true,
-            dockEdge: "bottom",
-            dockAlignment: "center",
-            dockMagnify: true,
-            dockMagnifyScale: 175,
-            dockMargin: 10,
-            dockIconSize: 46,
-            dockGround: "liquid",
-            motionScale: 100,
-            motionCurve: "OutCubic",
-            animationPreset: "macos"
-        },
-        {
-            id: "windows11",
-            name: "Windows 11 Fluent",
-            shortLabel: "Win11",
-            badge: "Mica",
-            icon: "󰍲",
-            tagline: "Crisp Mica geometry, underline taskbar indicators and snappy concentric controls.",
-            featured: false,
-            palette: "fluent_dark",
-            glyphPack: "nerd",
-            shellMood: "spatial",
-            surfaceStyle: "glass",
-            uiBorderStyle: "subtle",
-            uiRadius: "sharp",
-            uiDensity: "comfortable",
-            barStyle: "bezel",
-            barHeight: 32,
-            barMargin: 0,
-            islandAttached: false,
-            workspaceStyle: "bars",
-            dockEnabled: true,
-            dockEdge: "bottom",
-            dockAlignment: "center",
-            dockMagnify: false,
-            dockMagnifyScale: 140,
-            dockMargin: 4,
-            dockIconSize: 38,
-            dockGround: "glass",
-            motionScale: 75,
             motionCurve: "OutQuint",
             animationPreset: "snappy"
         },
@@ -450,40 +386,23 @@ Singleton {
             motionScale: 100,
             motionCurve: "OutCubic",
             animationPreset: "macos"
-        },
-        {
-            id: "minimal",
-            name: "Minimal Mono",
-            shortLabel: "Minimal",
-            badge: "Focus",
-            icon: "󰝤",
-            tagline: "Tight OLED canvas, flat crisp edges, numbered bar and zero visual clutter.",
-            featured: false,
-            palette: "cassini",
-            glyphPack: "minimal",
-            shellMood: "obsidian",
-            surfaceStyle: "classic",
-            uiBorderStyle: "subtle",
-            uiRadius: "sharp",
-            uiDensity: "compact",
-            barStyle: "spread",
-            barHeight: 28,
-            barMargin: 10,
-            islandAttached: false,
-            workspaceStyle: "numbers",
-            dockEnabled: false,
-            dockEdge: "bottom",
-            dockAlignment: "center",
-            dockMagnify: false,
-            dockMagnifyScale: 140,
-            dockMargin: 12,
-            dockIconSize: 40,
-            dockGround: "classic",
-            motionScale: 70,
-            motionCurve: "OutQuint",
-            animationPreset: "snappy"
         }
     ]
+
+    // Legacy ids remain accepted for saved settings and imported packs, but
+    // they are not presented as selectable design systems.
+    readonly property var legacyDesignSystemAliases: ({
+        macos: "spatial",
+        windows11: "t3code",
+        minimal: "oled"
+    })
+
+    function canonicalDesignSystem(value: string): string {
+        const id = String(value ?? "").trim().toLowerCase()
+        if (root.legacyDesignSystemAliases[id])
+            return root.legacyDesignSystemAliases[id]
+        return root.designSystems.some(entry => entry.id === id) ? id : "spatial"
+    }
 
     readonly property var glyphPacks: [
         { id: "nerd", label: "Nerd" },
@@ -706,6 +625,12 @@ Singleton {
         return value
     }
 
+    function normalizeValue(key: string, value: var): var {
+        const clamped = root.clampValue(key, value)
+        return key === "designSystem"
+            ? root.canonicalDesignSystem(String(clamped ?? "")) : clamped
+    }
+
     function set(key: string, value: var): void {
         if (config[key] === undefined) {
             console.warn("Unknown setting:", key)
@@ -715,7 +640,7 @@ Singleton {
             console.warn("Settings not read yet; refusing to write", key)
             return
         }
-        config[key] = root.clampValue(key, value)
+        config[key] = root.normalizeValue(key, value)
     }
 
     // ── PROFILES ────────────────────────────────────────────────────────────
@@ -788,7 +713,8 @@ Singleton {
         for (const key of root.profileKeys) {
             const taken = Object.prototype.hasOwnProperty.call(given, key)
                 && root.accepts(key, given[key])
-            out[key] = root.copy(taken ? given[key] : root.pristine[key])
+            const value = taken ? given[key] : root.pristine[key]
+            out[key] = root.copy(root.normalizeValue(key, value))
         }
         return out
     }
@@ -865,7 +791,7 @@ Singleton {
                 continue
             if (!root.accepts(key, source[key]))
                 continue
-            pending[key] = root.clampValue(key, root.copy(source[key]))
+            pending[key] = root.copy(root.normalizeValue(key, source[key]))
             count++
         }
         if (count === 0)
@@ -878,6 +804,14 @@ Singleton {
     // Upgrades older settings files cleanly and clamps bounded numeric fields.
     function migrate(rawText: string): void {
         const text = rawText ?? ""
+        config.designSystem = root.canonicalDesignSystem(config.designSystem)
+        config.themePacks = Array.from(config.themePacks ?? []).map(pack => {
+            if (!pack || typeof pack !== "object")
+                return pack
+            return Object.assign({}, pack, {
+                designSystem: root.canonicalDesignSystem(pack.designSystem)
+            })
+        })
         for (const key of ["surfaceStyle", "dockGround"])
             if (config[key] === "frosted")
                 config[key] = "glass"
@@ -898,8 +832,8 @@ Singleton {
             config.islandPosition = "center"
         if (config.updateChannel !== "stable" && config.updateChannel !== "main")
             config.updateChannel = "main"
-        if (config.schemaVersion < 2)
-            config.schemaVersion = 2
+        if (config.schemaVersion < 3)
+            config.schemaVersion = 3
     }
 
     // A new desk types in the machine's layout, the one systemd-localed wrote
@@ -1427,7 +1361,7 @@ Singleton {
         property bool launcherPreview: false
         property bool launcherAllModes: false
         property bool onboardingDismissed: false
-        property int schemaVersion: 2
+        property int schemaVersion: 3
         property var themePacks: []
         property var launcherAliases: ({})
         property var displayLayouts: ({})

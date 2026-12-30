@@ -136,8 +136,8 @@ Rectangle {
         + (root.chromeless ? 0 : (root.written ? 12 : 20))
     radius: root.capsuleRadius >= 0
         ? Math.min(height / 2, root.capsuleRadius)
-        : ((Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusMedium
-            : (Theme.isMinimal ? Theme.radiusSmall : Theme.radiusPill))
+        : (Theme.isT3Code ? Theme.radiusMedium
+            : (Theme.isOled ? Theme.radiusSmall : Theme.radiusPill))
 
     color: root.chromeless ? "transparent" : Theme.islandGround
     border.color: Theme.islandRim
@@ -211,31 +211,30 @@ Rectangle {
             height: parent.height + 4
             radius: height / 2
             color: Theme.accentGlow
-            opacity: Theme.useAmbientGlow && !Theme.isWindows11 ? 0.45 : 0
+            opacity: Theme.useAmbientGlow && !Theme.isT3Code ? 0.45 : 0
         }
 
-        // Windows 11 Fluent underline active indicator for written styles.
+        // T3 Code underline active indicator for written styles.
         Rectangle {
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.max(10, parent.width - 8)
             height: 3
             radius: 1.5
-            visible: Theme.isWindows11
+            visible: Theme.isT3Code
             color: Theme.accent
         }
 
         Rectangle {
             anchors.fill: parent
-            radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusSmall : height / 2
+            radius: Theme.isT3Code ? Theme.radiusSmall : height / 2
             color: Theme.isOled ? "#000000"
                 : (Theme.isT3Code ? Theme.accentWashStrong
-                    : (Theme.isWindows11 ? Theme.surfaceHoverIn(QsWindow.window)
-                        : (Theme.isMaterial3 ? Theme.m3PrimaryContainer : Theme.accent)))
+                    : (Theme.isMaterial3 ? Theme.m3PrimaryContainer : Theme.accent))
             border.color: (Theme.isT3Code || Theme.isOled) ? Theme.accent : "transparent"
             border.width: (Theme.isT3Code || Theme.isOled) ? 1 : 0
 
-            gradient: Theme.useSpecularChrome && !Theme.isWindows11 ? activePillGradient : null
+            gradient: Theme.useSpecularChrome && !Theme.isT3Code ? activePillGradient : null
 
             Gradient {
                 id: activePillGradient
@@ -252,7 +251,7 @@ Rectangle {
                 anchors.leftMargin: Math.max(5, parent.radius * 0.65)
                 anchors.rightMargin: Math.max(5, parent.radius * 0.65)
                 height: 1
-                visible: Theme.useSpecularChrome && !Theme.isWindows11
+                visible: Theme.useSpecularChrome && !Theme.isT3Code
 
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -438,7 +437,7 @@ Rectangle {
                         font.features: { "tnum": 1 }
                         color: slot.focused
                             ? (Theme.isOled ? Theme.accent
-                                : (Theme.isT3Code || Theme.isWindows11 ? Theme.text
+                                : (Theme.isT3Code ? Theme.text
                                     : (Theme.isMaterial3 ? Theme.m3OnPrimaryContainer : Theme.accentText)))
                             : slot.hovered && !root.overWallpaper ? Theme.accent
                             : slot.occupied ? Theme.text : root.dim

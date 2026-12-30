@@ -140,24 +140,24 @@ QtObject {
         },
         {
             id: "oled_pure",
-            name: "True OLED Cyan",
-            badge: "Pure #000",
+            name: "OLED Cyan",
+            badge: "Pure black · AA text",
             swatches: ["#38bdf8", "#30d158", "#ffd60a", "#ff453a"],
             colors: {
-                background: "#000000", surface: "#000000", surfaceHover: "#0e0e12",
-                border: "#222228", text: "#ffffff", textMuted: "#8e8e96",
+                background: "#000000", surface: "#000000", surfaceHover: "#17171b",
+                border: "#5a5a64", text: "#ffffff", textMuted: "#b4b4bd",
                 accent: "#38bdf8", accentHover: "#7dd3fc", accentText: "#000000",
                 red: "#ff453a", green: "#30d158", yellow: "#ffd60a", blue: "#38bdf8"
             }
         },
         {
             id: "oled_mono",
-            name: "True OLED Mono",
-            badge: "Pure #000",
+            name: "OLED Mono",
+            badge: "Pure black · AA text",
             swatches: ["#ffffff", "#a1a1aa", "#30d158", "#ff453a"],
             colors: {
-                background: "#000000", surface: "#000000", surfaceHover: "#101013",
-                border: "#26262c", text: "#ffffff", textMuted: "#8a8a93",
+                background: "#000000", surface: "#000000", surfaceHover: "#17171b",
+                border: "#5a5a64", text: "#ffffff", textMuted: "#b4b4bd",
                 accent: "#ffffff", accentHover: "#d4d4d8", accentText: "#000000",
                 red: "#ff453a", green: "#30d158", yellow: "#ffd60a", blue: "#38bdf8"
             }

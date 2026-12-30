@@ -566,11 +566,16 @@ Scope {
             const allowed = SettingsService.designSystems.map(entry => entry.id)
             if (raw === "")
                 return root.ok({ designSystem: SettingsService.designSystem, systems: allowed })
-            if (allowed.indexOf(raw) < 0)
+            const legacy = Object.prototype.hasOwnProperty.call(
+                SettingsService.legacyDesignSystemAliases, raw)
+            if (allowed.indexOf(raw) < 0 && !legacy)
                 return root.fail(`not a theme system: "${id}" (${allowed.join(", ")})`)
             const includeLayout = (mode || "").trim().toLowerCase() !== "style"
             ThemeService.applyDesignSystem(raw, includeLayout)
-            return root.ok({ designSystem: raw, includeLayout: includeLayout })
+            return root.ok({
+                designSystem: SettingsService.canonicalDesignSystem(raw),
+                includeLayout: includeLayout
+            })
         }
     }
 

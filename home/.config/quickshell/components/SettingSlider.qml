@@ -80,8 +80,7 @@ Item {
             readonly property bool m3: Theme.isMaterial3
             readonly property bool t3: Theme.isT3Code
             readonly property bool oled: Theme.isOled
-            readonly property bool win11: Theme.isWindows11
-            readonly property bool mac: Theme.isMacOS
+            readonly property bool mac: Theme.isSpatial
             readonly property real handleX: width * slider.position
             readonly property real m3HandleW: slider.pressed ? 6 : 4
             readonly property real m3Gap: 4
@@ -135,7 +134,7 @@ Item {
                 }
             }
 
-            // Standard / macOS / Windows 11 / Spatial / Minimal track.
+            // Standard / Spatial / OLED track.
             Rectangle {
                 id: track
 
@@ -143,16 +142,15 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !sliderBox.m3
-                height: (sliderBox.win11 || sliderBox.mac || sliderBox.t3 || sliderBox.oled) ? 4 : 6
+                height: (sliderBox.mac || sliderBox.t3 || sliderBox.oled) ? 4 : 6
                 radius: height / 2
                 color: sliderBox.oled ? "#000000"
                     : (sliderBox.t3 ? Theme.islandBorder
-                        : (sliderBox.win11 ? Theme.m3OutlineVariant
-                            : (sliderBox.mac ? (Theme.lightPalette ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.18))
-                                : (sliderBox.glassy ? Qt.rgba(0, 0, 0, 0.34) : Theme.island))))
-                border.color: sliderBox.oled ? "#26262e"
-                    : ((sliderBox.win11 || sliderBox.mac || sliderBox.t3) ? "transparent" : Theme.borderIn(QsWindow.window))
-                border.width: (sliderBox.win11 || sliderBox.mac || sliderBox.t3) ? 0 : 1
+                        : (sliderBox.mac ? (Theme.lightPalette ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.18))
+                            : (sliderBox.glassy ? Qt.rgba(0, 0, 0, 0.34) : Theme.island)))
+                border.color: sliderBox.oled ? Theme.islandBorder
+                    : ((sliderBox.mac || sliderBox.t3) ? "transparent" : Theme.borderIn(QsWindow.window))
+                border.width: (sliderBox.mac || sliderBox.t3) ? 0 : 1
 
                 Rectangle {
                     anchors.left: parent.left
@@ -162,7 +160,7 @@ Item {
                     radius: parent.radius
                     color: Theme.accent
 
-                    gradient: Theme.useSpecularChrome && !sliderBox.win11 && !sliderBox.mac
+                    gradient: Theme.useSpecularChrome && !sliderBox.t3 && !sliderBox.mac
                         ? spatialFillGrad : null
 
                     Gradient {
@@ -181,7 +179,7 @@ Item {
                         anchors.rightMargin: parent.radius
                         height: 1
                         color: Qt.rgba(1, 1, 1, 0.28)
-                        visible: Theme.useSpecularChrome && !sliderBox.win11 && !sliderBox.mac && parent.width > 8
+                        visible: Theme.useSpecularChrome && !sliderBox.t3 && !sliderBox.mac && parent.width > 8
                     }
                 }
             }
@@ -210,11 +208,11 @@ Item {
                 width: thumb.width
                 height: width
                 radius: width / 2
-                visible: !sliderBox.m3 && !sliderBox.win11 && !sliderBox.t3 && !sliderBox.oled
+                visible: !sliderBox.m3 && !sliderBox.t3 && !sliderBox.oled
                 color: Qt.rgba(0, 0, 0, sliderBox.mac ? 0.28 : 0.35)
             }
 
-            // Windows 11 concentric thumb / T3 Code & OLED ring thumb / macOS white knob / Spatial thumb.
+            // T3 Code and OLED ring thumbs / macOS white knob / Spatial thumb.
             Rectangle {
                 id: thumb
 
@@ -222,20 +220,16 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !sliderBox.m3
                 width: (sliderBox.t3 || sliderBox.oled) ? 14
-                    : (sliderBox.win11 ? 18
-                        : (sliderBox.mac ? 18
-                            : (slider.pressed || slider.hovered ? 18 : 14)))
+                    : (sliderBox.mac ? 18 : (slider.pressed || slider.hovered ? 18 : 14))
                 height: width
                 radius: width / 2
                 color: sliderBox.oled ? "#000000"
                     : (sliderBox.t3 ? Theme.island
-                        : (sliderBox.mac ? "#ffffff"
-                            : (sliderBox.win11 ? Theme.surfaceElevated : Theme.accentText)))
+                        : (sliderBox.mac ? "#ffffff" : Theme.accentText))
                 border.color: sliderBox.mac ? Qt.rgba(0, 0, 0, 0.14)
-                    : (sliderBox.win11 ? Theme.m3OutlineVariant
+                    : ((sliderBox.t3 || sliderBox.oled) ? Theme.islandBorder
                         : (slider.pressed ? Theme.accentHover : Theme.accent))
-                border.width: (sliderBox.mac || sliderBox.win11) ? 1
-                    : ((sliderBox.t3 || sliderBox.oled) ? 2 : 3)
+                border.width: sliderBox.mac ? 1 : ((sliderBox.t3 || sliderBox.oled) ? 2 : 3)
 
                 Behavior on width {
                     NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing }
@@ -244,7 +238,7 @@ Item {
 
                 Rectangle {
                     anchors.centerIn: parent
-                    visible: sliderBox.win11
+                    visible: sliderBox.t3
                     width: slider.pressed ? 8 : (slider.hovered ? 12 : 10)
                     height: width
                     radius: width / 2

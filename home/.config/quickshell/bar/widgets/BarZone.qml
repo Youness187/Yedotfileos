@@ -221,8 +221,8 @@ Row {
             visible: !group.own
             radius: group.capsuleRadius >= 0
                 ? Math.min(height / 2, group.capsuleRadius)
-                : ((Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusMedium
-                    : (Theme.isMinimal ? Theme.radiusSmall : height / 2))
+                : (Theme.isT3Code ? Theme.radiusMedium
+                    : (Theme.isOled ? Theme.radiusSmall : height / 2))
             color: group.chromeless ? "transparent" : Theme.islandGround
             border.color: Theme.islandRim
             border.width: group.chromeless || group.bare ? 0 : 1

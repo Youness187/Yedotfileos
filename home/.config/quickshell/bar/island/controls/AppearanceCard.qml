@@ -126,7 +126,7 @@ ClippingRectangle {
         anchors.margins: 10
         implicitWidth: systemRow.implicitWidth + 16
         implicitHeight: 24
-        radius: Theme.isWindows11 ? Theme.radiusSmall : height / 2
+        radius: Theme.isT3Code ? Theme.radiusSmall : height / 2
         color: systemMouse.containsMouse
             ? Qt.rgba(0.08, 0.10, 0.16, 0.86)
             : Qt.rgba(0.04, 0.05, 0.09, 0.68)

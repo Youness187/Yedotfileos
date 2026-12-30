@@ -53,7 +53,7 @@ Item {
         { id: "home", category: "overview", icon: "󰋜", label: Tr.t("Studio"),
           blurb: Tr.t("Quick setup, live wallpaper studio, OS theme systems and shortcuts."),
           tabs: [],
-          keywords: "home studio dashboard quick setup onboarding theme system design system material 3 expressive t3 code t3code lucide codicon oled amoled true black macos sequoia windows 11 fluent minimal spatial aurora frosted obsidian wallpaper",
+          keywords: "home studio dashboard quick setup onboarding theme system design system material 3 expressive t3 code t3code oled amoled true black minimal spatial aurora frosted obsidian wallpaper",
           page: homePage },
 
         { id: "appearance", category: "appearance", icon: "󰏘", label: Tr.t("Appearance"),
@@ -582,7 +582,7 @@ Item {
             Layout.fillHeight: true
             radius: Theme.radiusLarge
             color: Theme.isOled ? "#000000" : Theme.islandSurface
-            border.color: Theme.isOled ? "#222228" : Theme.islandBorder
+            border.color: Theme.islandBorder
             border.width: Theme.borderWidth
 
             // Subtle 2-stop vertical gradient wash across the sidebar surface.
@@ -648,36 +648,6 @@ Item {
                             font.pixelSize: 9
                             font.weight: Font.Bold
                             color: Theme.text
-                        }
-                    }
-                }
-
-                // macOS traffic-light dots shown when using macOS design system.
-                Row {
-                    Layout.leftMargin: 6
-                    Layout.topMargin: 2
-                    visible: Theme.isMacOS
-                    spacing: 7
-
-                    Repeater {
-                        model: ["#ff5f57", "#febc2e", "#28c840"]
-
-                        Rectangle {
-                            required property string modelData
-                            required property int index
-                            width: 11
-                            height: 11
-                            radius: 5.5
-                            color: modelData
-                            border.color: Qt.rgba(0, 0, 0, 0.18)
-                            border.width: 1
-
-                            MouseArea {
-                                anchors.fill: parent
-                                enabled: parent.index === 0
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: root.closed()
-                            }
                         }
                     }
                 }
@@ -891,20 +861,19 @@ Item {
                             border.color: entry.active
                                 ? (Theme.isOled ? Theme.accent
                                     : (Theme.isT3Code ? Theme.islandBorder
-                                        : (Theme.isMaterial3 || Theme.isWindows11
-                                            ? "transparent" : Qt.alpha(Theme.accent, 0.5))))
+                                        : (Theme.isMaterial3 ? "transparent" : Qt.alpha(Theme.accent, 0.5))))
                                 : "transparent"
-                            border.width: Theme.isMaterial3 || Theme.isWindows11 ? 0 : (Theme.isOled || Theme.isT3Code ? 1 : Theme.borderWidth)
+                            border.width: Theme.isMaterial3 ? 0 : (Theme.isOled ? 1 : Theme.borderWidth)
 
                             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                             Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
                             Rectangle {
                                 anchors.left: parent.left
-                                anchors.leftMargin: Theme.isWindows11 ? 2 : 3
+                                anchors.leftMargin: Theme.isT3Code ? 2 : 3
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 3
-                                height: Theme.isWindows11 ? 16 : parent.height - 12
+                                height: Theme.isT3Code ? 16 : parent.height - 12
                                 radius: 2
                                 visible: entry.active && !Theme.isMaterial3 && !Theme.isT3Code && !Theme.isOled
                                 color: Theme.accent
@@ -985,7 +954,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
-                    radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusSmall : Theme.radiusPill
+                    radius: Theme.isT3Code ? Theme.radiusSmall : Theme.radiusPill
                     color: studioPillMouse.containsMouse
                         ? Theme.accentWash
                         : (root.section === "home" ? Theme.surfaceElevated : Theme.island)
@@ -1147,7 +1116,7 @@ Item {
                         implicitHeight: heroInner.implicitHeight + 28
                         radius: Theme.radiusLarge
                         color: Theme.isOled ? "#000000" : Theme.islandSurface
-                        border.color: Theme.isOled ? "#222228" : Theme.islandBorder
+                        border.color: Theme.islandBorder
                         border.width: Theme.borderWidth
 
                         Rectangle {
