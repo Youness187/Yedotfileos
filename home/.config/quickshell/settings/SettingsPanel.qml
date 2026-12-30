@@ -246,8 +246,7 @@ Item {
         launcher: [
             "launcherResults", "launcherOrder", "launcherSearchUrl",
             "launcherFits", "launcherLayout", "launcherFeedback",
-            "launcherPreview", "launcherAllModes", "launcherPrefixes",
-            "launcherAliases",
+            "launcherPrefixes", "launcherAliases",
             "superTapLauncher", "clipboardHistory", "clipboardKeep",
             "clipboardImages", "clipboardWipeOnLock"
         ],

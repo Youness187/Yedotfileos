@@ -87,23 +87,10 @@ SettingsSection {
         }
 
         SettingRow {
-            label: Tr.t("Compact command palette")
-            reading: SettingsService.launcherCompact
-                ? Tr.t("Minimal field and one-line results")
-                : Tr.t("Classic launcher chrome")
-
-            ToggleSwitch {
-                checked: SettingsService.launcherCompact
-                onToggled: checked => SettingsService.set("launcherCompact", checked)
-            }
-        }
-
-        SettingRow {
             label: Tr.t("App view")
             reading: SettingsService.launcherLayout === "grid"
                 ? Tr.t("Four-column icon grid")
-                : (SettingsService.launcherCompact
-                    ? Tr.t("One-line app list") : Tr.t("Detailed list with subtitles"))
+                : Tr.t("List with subtitles")
 
             SegmentedControl {
                 options: [
@@ -114,30 +101,6 @@ SettingsSection {
                 iconSize: 13
                 current: SettingsService.launcherLayout
                 onSelected: id => SettingsService.set("launcherLayout", id)
-            }
-        }
-
-        SettingRow {
-            label: Tr.t("Live preview pane")
-            reading: SettingsService.launcherPreview
-                ? Tr.t("Split-pane inspector beside results (Ctrl+P)")
-                : Tr.t("Compact single-pane launcher")
-
-            ToggleSwitch {
-                checked: SettingsService.launcherPreview
-                onToggled: checked => SettingsService.set("launcherPreview", checked)
-            }
-        }
-
-        SettingRow {
-            label: Tr.t("Show niche modes in strip")
-            reading: SettingsService.launcherAllModes
-                ? Tr.t("Pass, Windows, Timer and Emoji always shown")
-                : Tr.t("Tucked under More (sigils still work)")
-
-            ToggleSwitch {
-                checked: SettingsService.launcherAllModes
-                onToggled: checked => SettingsService.set("launcherAllModes", checked)
             }
         }
 

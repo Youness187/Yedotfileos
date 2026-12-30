@@ -516,10 +516,11 @@ class TestLauncherServiceSearchAndBangs(unittest.TestCase):
         # Layout properties remain intact
         for prop in (
             "panelWidth",
+            "panelHeight",
+            "fieldHeight",
             "rowHeight",
+            "rowSpacing",
             "chromeHeight",
-            "quickApps",
-            "showsShelf",
         ):
             self.assertRegex(source, rf"\bproperty\s+\w+\s+{prop}\b")
 

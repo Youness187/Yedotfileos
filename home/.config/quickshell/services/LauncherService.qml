@@ -30,76 +30,33 @@ QtObject {
     // (`SettingsService.launcherPrefixDefaults`).
     readonly property var modes: [
         { id: "calculate", prefix: SettingsService.launcherPrefix("calculate"),
-          label: Tr.t("Calculate"), shortLabel: Tr.t("Math"), icon: IconService.glyph("mode.calculate", "󰃬"),
+          label: Tr.t("Calculate"), icon: IconService.glyph("mode.calculate", "󰃬"),
           hint: Tr.t("Work something out") },
         { id: "desk",      prefix: SettingsService.launcherPrefix("desk"),
-          label: Tr.t("Desk"), shortLabel: Tr.t("Desk"), icon: IconService.glyph("mode.desk", "󰍜"),
+          label: Tr.t("Desk"), icon: IconService.glyph("mode.desk", "󰍜"),
           hint: Tr.t("Open a panel or an action") },
         { id: "windows",   prefix: SettingsService.launcherPrefix("windows"),
-          label: Tr.t("Windows"), shortLabel: Tr.t("Windows"), icon: IconService.glyph("mode.windows", "󰖯"),
+          label: Tr.t("Windows"), icon: IconService.glyph("mode.windows", "󰖯"),
           hint: Tr.t("Find an open window") },
         { id: "timer",     prefix: SettingsService.launcherPrefix("timer"),
-          label: Tr.t("Timer"), shortLabel: Tr.t("Timer"), icon: IconService.glyph("mode.timer", "󰔟"),
+          label: Tr.t("Timer"), icon: IconService.glyph("mode.timer", "󰔟"),
           hint: Tr.t("Start a countdown") },
         { id: "clipboard", prefix: SettingsService.launcherPrefix("clipboard"),
-          label: Tr.t("Clipboard"), shortLabel: Tr.t("Clip"), icon: IconService.glyph("mode.clipboard", "󰅍"),
+          label: Tr.t("Clipboard"), icon: IconService.glyph("mode.clipboard", "󰅍"),
           hint: Tr.t("Copy something again") },
         { id: "emoji",     prefix: SettingsService.launcherPrefix("emoji"),
-          label: Tr.t("Emoji"), shortLabel: Tr.t("Emoji"), icon: IconService.glyph("mode.emoji", "󰇲"),
+          label: Tr.t("Emoji"), icon: IconService.glyph("mode.emoji", "󰇲"),
           hint: Tr.t("Copy an emoji") },
         { id: "files",     prefix: SettingsService.launcherPrefix("files"),
-          label: Tr.t("Files"), shortLabel: Tr.t("Files"), icon: IconService.glyph("mode.files", "󰈞"),
+          label: Tr.t("Files"), icon: IconService.glyph("mode.files", "󰈞"),
           hint: Tr.t("Search files in your home folder") },
         { id: "pass",      prefix: SettingsService.launcherPrefix("pass"),
-          label: Tr.t("Passwords"), shortLabel: Tr.t("Pass"), icon: IconService.glyph("mode.pass", "󰌋"),
+          label: Tr.t("Passwords"), icon: IconService.glyph("mode.pass", "󰌋"),
           hint: Tr.t("Manage passwords with pass") },
         { id: "apps",      prefix: "",
-          label: Tr.t("Apps"), shortLabel: Tr.t("Apps"), icon: IconService.glyph("mode.apps", "󰀻"),
+          label: Tr.t("Apps"), icon: IconService.glyph("mode.apps", "󰀻"),
           hint: Tr.t("Search applications") }
     ]
-
-    readonly property var primaryModeOrder: [
-        "apps", "files", "calculate", "clipboard", "desk"
-    ]
-
-    readonly property var secondaryModeOrder: [
-        "pass", "windows", "timer", "emoji"
-    ]
-
-    readonly property var modeBarOrder:
-        root.primaryModeOrder.concat(root.secondaryModeOrder)
-
-    readonly property var modeBarItems: {
-        const items = []
-        for (const id of root.modeBarOrder) {
-            const found = root.modes.find(mode => mode.id === id)
-            if (found)
-                items.push(found)
-        }
-        return items
-    }
-
-    function visibleModeItems(expanded: bool): var {
-        const showAll = SettingsService.launcherAllModes || expanded === true
-        const order = showAll
-            ? root.primaryModeOrder.concat(root.secondaryModeOrder)
-            : root.primaryModeOrder.slice()
-        if (!showAll) {
-            const activeId = root.modeFor(root.query).id
-            if (root.secondaryModeOrder.indexOf(activeId) >= 0
-                    && order.indexOf(activeId) < 0)
-                order.push(activeId)
-        }
-        const items = []
-        for (const id of order) {
-            const found = root.modes.find(mode => mode.id === id)
-            if (found)
-                items.push(found)
-        }
-        return items
-    }
-
-    readonly property var visibleModeBarItems: root.visibleModeItems(false)
 
     function modeFor(query: string): var {
         const raw = query ?? ""
@@ -146,22 +103,13 @@ QtObject {
         }
     }
 
-    function stepMode(delta: int, expanded = false): void {
-        const items = root.visibleModeItems(expanded === true)
-        if (items.length === 0)
-            return
-        const current = root.modeFor(root.query).id
-        const index = items.findIndex(item => item.id === current)
-        const next = items[(index + delta + items.length) % items.length]
-        root.query = next.prefix
-    }
-
     // ── QUERY AND SIZE ──────────────────────────────────────────────────────
     //
     // The query lives here, not in the panel, because with `launcherFits` the
     // panel height depends on the results and the island must know its size
     // before the panel exists. Cleared when the panel closes.
     property string query: ""
+    property bool passCreating: false
 
     property var fileResults: []
     property string fileTerm: ""
@@ -394,70 +342,32 @@ QtObject {
     }
 
     // Panel metrics, shared with the layout so the height math stays in sync.
-    readonly property int fieldHeight: Math.round((SettingsService.launcherCompact ? 44 : 46) * Theme.density)
-    readonly property int modeBarHeight: 30
-    readonly property int hintBarHeight: 24
-    readonly property int shelfHeight: 78
-    readonly property int inspectorWidth: 268
-    readonly property int paneSpacing: 14
-    readonly property int rowHeight: Math.round((SettingsService.launcherCompact ? 40 : 52) * Theme.density)
-    readonly property int rowSpacing: SettingsService.launcherCompact ? 2 : 4
-    readonly property int gap: SettingsService.launcherCompact ? 6 : 10
-
-    // Top up to 7 apps for the empty-query Quick-Launch App Shelf. Always
-    // ranked by frecency + dock-pin bonus, and never depends on `query`,
-    // `results`, `modeFor`, or `termFor`.
-    readonly property var quickApps: {
-        if (!root.applications || root.applications.length === 0)
-            return []
-        const list = root.applications.slice()
-        list.sort((a, b) => {
-            const weight = root.weightOf(b) - root.weightOf(a)
-            if (Math.abs(weight) > 0.0001)
-                return weight
-            const keptA = root.favourites.indexOf(a.id)
-            const keptB = root.favourites.indexOf(b.id)
-            if (keptA >= 0 && keptB >= 0 && keptA !== keptB)
-                return keptA - keptB
-            return a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
-        })
-        return list.slice(0, 7)
-    }
-
-    readonly property bool showsShelf: !SettingsService.launcherCompact && root.modeFor(root.query).id === "apps"
-        && root.termFor(root.query) === "" && root.quickApps.length > 0
+    readonly property int fieldHeight: 34
+    readonly property int rowHeight: 48
+    readonly property int rowSpacing: 2
+    readonly property int gap: 12
 
     readonly property int appColumns: 4
-    readonly property int appCellHeight: Math.round(98 * Theme.density)
+    readonly property int appCellHeight: 92
     readonly property bool appGrid:
         root.modeFor(root.query).id === "apps" && SettingsService.launcherLayout === "grid"
 
-    // The emoji mode's row of groups, under the mode strip.
+    // The emoji mode's row of groups, under the field.
     readonly property int stripHeight: 30
     readonly property bool showsStrip: root.modeFor(root.query).id === "emoji"
-    readonly property bool showsHintBar: !SettingsService.launcherCompact
 
-    readonly property int panelWidth:
-        Math.round((SettingsService.launcherPreview ? 780 : (SettingsService.launcherCompact ? 600 : 680)) * Theme.islandPanelScale)
-
-    readonly property int resultsPaneWidth: SettingsService.launcherPreview
-        ? root.panelWidth - 2 * Theme.panelPadding - root.inspectorWidth - root.paneSpacing
-        : root.panelWidth - 2 * Theme.panelPadding
+    readonly property int panelWidth: Math.round(560 * Theme.islandPanelScale)
 
     // The emoji mode is a grid of glyphs rather than rows: square cells, as
-    // many to a line as the active results pane holds.
+    // many to a line as the panel holds.
     readonly property int emojiCell: 52
     readonly property int emojiColumns:
-        Math.max(4, Math.floor(root.resultsPaneWidth / root.emojiCell))
+        Math.max(4, Math.floor((root.panelWidth - 2 * Theme.panelPadding) / root.emojiCell))
 
-    // Field, optional classic chrome, emoji groups, shelf and hint bar.
-    readonly property int chromeHeight: root.fieldHeight
-        + (SettingsService.launcherCompact ? 0 : root.modeBarHeight)
-        + (SettingsService.launcherCompact ? (root.showsStrip ? 2 : 1) : 3) * root.gap
-        + (SettingsService.launcherCompact ? 0 : 1)
-        + (root.showsShelf ? root.shelfHeight + root.gap : 0)
+    // Field, divider, and the gap on either side of the divider, plus the
+    // strip and its gap when it shows.
+    readonly property int chromeHeight: root.fieldHeight + 2 * root.gap + 1
         + (root.showsStrip ? root.stripHeight + root.gap : 0)
-        + (root.showsHintBar ? root.hintBarHeight + root.gap : 0)
 
     // At least one row, for the "no results" line. Grids count lines of
     // cells, capped at the same number as a list of rows.
@@ -484,10 +394,13 @@ QtObject {
     }
 
     // Fixed height with a scrolling list, or (`launcherFits`) sized to the
-    // results up to `maxResults` rows.
+    // results up to `maxResults` rows. Keep room for the inline pass form.
     readonly property int panelHeight:
-        SettingsService.launcherFits ? root.heightFor(root.rows)
-            : Math.round((SettingsService.launcherCompact ? 500 : 620) * Theme.islandPanelScale)
+        SettingsService.launcherFits
+            ? (root.passCreating
+                ? Math.max(root.heightFor(root.rows), Math.round(440 * Theme.islandPanelScale))
+                : root.heightFor(root.rows))
+            : Math.round(520 * Theme.islandPanelScale)
 
     // Whitelisted math identifiers mapped to JS `Math` equivalents.
     readonly property var mathSymbols: ({
