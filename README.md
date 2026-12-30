@@ -9,6 +9,7 @@ and every program around it repainted by whatever wallpaper is up.
 [The desktop](#the-desktop) ·
 [Liquid glass](#liquid-glass) ·
 [Installation](#installation) ·
+[Support boundaries](#support-boundaries) ·
 [Keys](#keys)
 
 <p align="center">
@@ -144,6 +145,7 @@ up the login screen, the plugins and the programs around the shell. Run
 ```bash
 ./setup update       # git pull, then install again — the same flags
 ./setup doctor       # check OS, Hyprland/Quickshell versions, deps and install state
+./setup recover      # move settings.json aside safely into a timestamped backup
 ./setup export       # back up shell settings, data and ~/.config/hypr/custom
 ./setup import FILE  # restore an exported backup archive
 ./setup uninstall    # remove what it installed, and put back what it moved aside
@@ -229,6 +231,41 @@ from one you have:
 They combine: <kbd>SUPER</kbd> <kbd>ALT</kbd> <kbd>SHIFT</kbd> <kbd>←</kbd>
 <kbd>→</kbd> takes the whole workspace to the next screen. <kbd>ALT</kbd>
 <kbd>Tab</kbd> and the media keys keep the meaning they have everywhere else.
+
+## Support boundaries
+
+### Platforms & versions
+
+- **Distributions**: Fedora 42–44 / Nobara and Arch Linux (rolling).
+- **Compositor**: Hyprland 0.55+ Lua configuration (`~/.config/hypr/*.lua`; 0.56+ recommended).
+- **Shell**: Quickshell 0.3+.
+
+### Default apps & browser file dialogs
+
+- **MIME associations** (`~/.config/mimeapps.list`) control which app opens files, folders, and links.
+- **D-Bus `org.freedesktop.FileManager1`** (`~/.local/share/dbus-1/services/org.freedesktop.FileManager1.service`, backed by Python `gi`) handles browser **Show in folder** requests independently of MIME defaults.
+- **`xdg-desktop-portal` `FileChooser`** (`~/.config/xdg-desktop-portal/hyprland-portals.conf`) is separate from your file manager — it controls browser open/save dialogs. Install `xdg-desktop-portal-kde` (for Dolphin-style dialogs) or `xdg-desktop-portal-termfilechooser` (for terminal pickers such as yazi), then pick the backend in **Settings → Default Apps**.
+
+### Optional hardware & feature dependencies
+
+Run `./setup doctor` or open **Settings → System → Health** for live status and distro-specific install hints:
+
+| Dependency | Enables | Notes |
+|---|---|---|
+| `bluez` (`bluez-utils` on Arch) | Bluetooth panel and toggles | Needs an adapter and `bluetoothd` |
+| `ddcutil` / `brightnessctl` | External / laptop display brightness | `ddcutil` requires the `i2c_dev` kernel module |
+| `grim` / `slurp` / `satty` / `tesseract` | Screenshot capture, annotation, OCR | `wl-screenrec` or `wf-recorder` for video |
+| `hyprsunset` | Night light and evening schedule | Optional Wayland gamma daemon |
+| `pass` / `gnupg` | Launcher password manager (`*`) | Initialize `~/.password-store` with `pass init` |
+| `hypr-dynamic-cursors` | Shake-to-find cursor magnification | Built via `./setup plugins` |
+| `hyprglass` | Window glass refraction effects | Built via `./setup plugins` |
+
+### Safe recovery
+
+- **Per-section reset**: restore individual sections in Settings without losing unrelated choices.
+- **Full JSON backup / restore**: export or import every profile and machine setting in **Settings → System → Profiles & Recovery**.
+- **Safe-mode reset**: `./setup recover` moves `~/.local/state/quickshell/settings.json` aside to a timestamped `settings.json.recovery-<YYYYMMDD-HHMMSS>` backup without touching notes, tasks, profiles, or `~/.config/hypr/custom` (supports `--dry-run`).
+- **Full state archives**: `./setup export` and `./setup import <archive.tar.gz>` back up and restore shell state plus `~/.config/hypr/custom`.
 
 ## Credits
 

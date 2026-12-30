@@ -28,6 +28,81 @@ Singleton {
     property string lastChecked: ""
     property string lastError: ""
 
-    function refresh(): void {}
-    function copyFix(command: string): void {}
+    property bool _outputHandled: false
+
+    function refresh(): void {
+        if (root.probe.running)
+            return
+        root.loading = true
+        root.lastError = ""
+        root._outputHandled = false
+        root.probe.command = ["python3", root.script]
+        root.probe.running = true
+    }
+
+    function copyFix(command: string): void {
+        const text = String(command ?? "").trim()
+        if (text === "")
+            return
+        Quickshell.execDetached(["wl-copy", "--", text])
+        OsdService.requested("󰅍", "Copied command to clipboard", -1)
+    }
+
+    function _handleOutput(raw: string): void {
+        root._outputHandled = true
+        const trimmed = String(raw ?? "").trim()
+        if (trimmed === "") {
+            const err = probeStderr.text.trim()
+            root.lastError = err !== "" ? err : "Health probe returned empty output"
+            return
+        }
+        let data = null
+        try {
+            data = JSON.parse(trimmed)
+        } catch (error) {
+            root.lastError = "Health probe returned invalid JSON"
+            return
+        }
+        if (!data || typeof data !== "object" || data.ok !== true || !Array.isArray(data.checks)) {
+            root.lastError = data && data.error
+                ? String(data.error)
+                : "Health probe returned unexpected output"
+            return
+        }
+        root.checks = data.checks
+        const counts = data.summary
+        root.summary = counts && typeof counts === "object"
+            ? {
+                ok: Number(counts.ok ?? 0),
+                warn: Number(counts.warn ?? 0),
+                missing: Number(counts.missing ?? 0),
+                total: Number(counts.total ?? data.checks.length)
+            }
+            : { ok: 0, warn: 0, missing: 0, total: data.checks.length }
+        root.distro = typeof data.distro === "string" ? data.distro : ""
+        root.lastChecked = typeof data.checkedAt === "string" ? data.checkedAt : ""
+        root.lastError = ""
+        root.loaded = true
+    }
+
+    readonly property Process probe: Process {
+        stdout: StdioCollector {
+            id: probeStdout
+            onStreamFinished: root._handleOutput(probeStdout.text)
+        }
+        stderr: StdioCollector {
+            id: probeStderr
+        }
+        onExited: (exitCode, exitStatus) => {
+            root.loading = false
+            if (exitCode !== 0 && root.lastError === "") {
+                const detail = probeStderr.text.trim()
+                root.lastError = detail !== ""
+                    ? detail
+                    : `Health probe failed (exit ${exitCode})`
+            } else if (!root._outputHandled && root.lastError === "") {
+                root.lastError = "Health probe finished without output"
+            }
+        }
+    }
 }
