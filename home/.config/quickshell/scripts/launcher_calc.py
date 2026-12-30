@@ -62,7 +62,6 @@ Live Rate Sources & Cache
 from __future__ import annotations
 
 import ast
-from decimal import Decimal
 import json
 import math
 import os
@@ -71,6 +70,7 @@ import statistics
 import sys
 import tempfile
 import time
+from decimal import Decimal
 
 # ── LIMITS & CONSTANTS ──────────────────────────────────────────────────────
 
@@ -424,7 +424,9 @@ def _preprocess_unicode(expr: str) -> str:
     )
     # Replace √(x) and √x with sqrt(...)
     text = re.sub(r"√\s*\(", "sqrt(", text)
-    text = re.sub(r"√\s*([0-9]+(?:\.[0-9]+)?|[A-Za-z_][A-Za-z0-9_]*)", r"sqrt(\1)", text)
+    text = re.sub(
+        r"√\s*([0-9]+(?:\.[0-9]+)?|[A-Za-z_][A-Za-z0-9_]*)", r"sqrt(\1)", text
+    )
     # Greek constants (word-boundary safe)
     text = text.replace("π", " pi ").replace("τ", " tau ").replace("φ", " phi ")
     return text.strip()
@@ -475,7 +477,10 @@ def _check_incomplete(tokens: list[tuple[str, str]]) -> None:
 def _convert_postfix_deg_words(
     tokens: list[tuple[str, str]],
 ) -> list[tuple[str, str]]:
-    """Turn `30 deg` or `(45+45) deg` into postfix DEG tokens (leaving `deg(x)` alone)."""
+    """Turn `30 deg` or `(45+45) deg` into postfix DEG tokens.
+
+    Leaves `deg(x)` function calls alone.
+    """
     out: list[tuple[str, str]] = []
     for idx, (kind, val) in enumerate(tokens):
         if (
@@ -503,20 +508,16 @@ def _insert_implicit_mul(
             pv_lower = pv.lower() if pk == "IDENT" else ""
             need_mul = False
             if pk == "NUM":
-                if ck == "LPAREN":
+                if ck == "LPAREN" or ck == "IDENT" and cv_lower != "of":
                     need_mul = True
-                elif ck == "IDENT" and cv_lower != "of":
-                    need_mul = True
-            elif pk in ("RPAREN", "BANG", "DEG"):
-                if ck in ("NUM", "LPAREN"):
-                    need_mul = True
-                elif ck == "IDENT" and cv_lower != "of":
-                    need_mul = True
-            elif pk == "IDENT" and pv_lower in constants:
-                if ck in ("NUM", "LPAREN"):
-                    need_mul = True
-                elif ck == "IDENT" and cv_lower != "of":
-                    need_mul = True
+            elif (
+                pk in ("RPAREN", "BANG", "DEG")
+                or pk == "IDENT" and pv_lower in constants
+            ) and (
+                ck in ("NUM", "LPAREN")
+                or ck == "IDENT" and cv_lower != "of"
+            ):
+                need_mul = True
             if need_mul:
                 out.append(("OP", "*"))
         out.append(tok)
@@ -547,9 +548,12 @@ def _pop_primary(
         if depth != 0:
             raise CalcError("Unmatched parentheses", "syntax")
         # Include leading function name if this is a call like sqrt(9)!
-        if start > 0 and out[start - 1][0] == "IDENT":
-            if out[start - 1][1].lower() in func_names:
-                start -= 1
+        if (
+            start > 0
+            and out[start - 1][0] == "IDENT"
+            and out[start - 1][1].lower() in func_names
+        ):
+            start -= 1
         segment = out[start:]
         del out[start:]
         return segment
@@ -801,7 +805,9 @@ def _eval_ast(node: ast.AST, constants: dict[str, float], depth: int = 0):
         except CalcError:
             raise
         except TypeError:
-            raise CalcError(f"Wrong number of arguments for {fname}()", "math") from None
+            raise CalcError(
+                f"Wrong number of arguments for {fname}()", "math"
+            ) from None
         except (ValueError, OverflowError, ZeroDivisionError) as exc:
             raise CalcError(str(exc), "math") from None
 
@@ -843,7 +849,7 @@ def evaluate_math(expr: str, ans: float | None = None):
 # ── NUMBER FORMATTING ───────────────────────────────────────────────────────
 
 
-def format_number(value: int | float, sig_figs: int = 12) -> str:
+def format_number(value: float, sig_figs: int = 12) -> str:
     """Format a number cleanly without floating-point representation noise."""
     if isinstance(value, bool):
         raise CalcError("Invalid numeric result", "math")
@@ -857,7 +863,7 @@ def format_number(value: int | float, sig_figs: int = 12) -> str:
     if value == 0.0:
         return "0"
 
-    # Snap near-integers (non-zero) caused by tiny float drift (e.g. 2.9999999999999996 -> 3)
+    # Snap near-integers from tiny float drift (e.g. 2.9999999999999996 -> 3)
     if abs(value) < 1e12:
         nearest = round(value)
         if nearest != 0 and abs(value - nearest) <= 1e-12 * abs(nearest):
@@ -892,7 +898,7 @@ def format_unit_number(value: float) -> str:
     return format_number(value, sig_figs=6)
 
 
-def integer_bases(value: int | float) -> dict[str, str] | None:
+def integer_bases(value: float) -> dict[str, str] | None:
     """Return hex/bin/oct representations for safe non-negative integers."""
     if isinstance(value, float):
         if not value.is_integer():
@@ -910,7 +916,7 @@ def integer_bases(value: int | float) -> dict[str, str] | None:
     return bases
 
 
-def to_json_number(value: int | float) -> int | float | None:
+def to_json_number(value: float) -> int | float | None:
     """Convert to a JSON-safe number (returns None if too large for IEEE-754)."""
     if isinstance(value, int):
         if abs(value) <= (1 << 53) - 1:
@@ -1048,12 +1054,14 @@ UNIT_DEFS: dict[str, tuple[str, str, float]] = {
 UNIT_ALIASES: dict[str, str] = {
     # Length
     "nanometer": "nm", "nanometers": "nm", "nanometre": "nm", "nanometres": "nm",
-    "µm": "um", "micrometer": "um", "micrometers": "um", "micron": "um", "microns": "um",
+    "µm": "um", "micrometer": "um", "micrometers": "um", "micron": "um",
+    "microns": "um",
     "millimeter": "mm", "millimeters": "mm", "millimetre": "mm", "millimetres": "mm",
     "centimeter": "cm", "centimeters": "cm", "centimetre": "cm", "centimetres": "cm",
     "decimeter": "dm", "decimeters": "dm",
     "meter": "m", "meters": "m", "metre": "m", "metres": "m",
-    "kilometer": "km", "kilometers": "km", "kilometre": "km", "kilometres": "km", "kms": "km",
+    "kilometer": "km", "kilometers": "km", "kilometre": "km",
+    "kilometres": "km", "kms": "km",
     "inch": "in", "inches": "in",
     "foot": "ft", "feet": "ft",
     "yard": "yd", "yards": "yd", "yds": "yd",
@@ -1101,7 +1109,8 @@ UNIT_ALIASES: dict[str, str] = {
     "fps": "ft/s",
     "kt": "kn", "kts": "kn", "knot": "kn", "knots": "kn",
     # Volume
-    "milliliter": "ml", "milliliters": "ml", "millilitre": "ml", "millilitres": "ml", "cc": "ml",
+    "milliliter": "ml", "milliliters": "ml", "millilitre": "ml",
+    "millilitres": "ml", "cc": "ml",
     "centiliter": "cl", "centiliters": "cl",
     "deciliter": "dl", "deciliters": "dl",
     "liter": "l", "liters": "l", "litre": "l", "litres": "l",
@@ -1328,7 +1337,10 @@ CRYPTO_NAME_ALIASES: dict[str, str] = {
 }
 
 # Symbols that can lead an amount like `$100` or `€50`
-LEADING_CURRENCY_SYMBOLS = ("us$", "usd$", "cad$", "aud$", "nz$", "hk$", "c$", "a$", "s$", "$", "€", "£", "¥", "₩", "₹")
+LEADING_CURRENCY_SYMBOLS = (
+    "us$", "usd$", "cad$", "aud$", "nz$", "hk$", "c$", "a$", "s$",
+    "$", "€", "£", "¥", "₩", "₹",
+)
 
 
 def resolve_fiat(raw: str) -> str | None:
@@ -1544,7 +1556,9 @@ def get_fiat_rates(offline: bool = False) -> tuple[dict[str, float], dict]:
                 "ageSeconds": int(age),
                 "date": str(cached.get("date", "")),
             }
-        raise last_err or CalcError("Offline — unable to fetch live exchange rates", "offline")
+        raise last_err or CalcError(
+            "Offline — unable to fetch live exchange rates", "offline"
+        )
 
     # Explicit offline mode: allow stale cache if present, else error
     if cached and isinstance(cached.get("rates"), dict):
@@ -1571,7 +1585,9 @@ def get_crypto_prices(
     req_vs = sorted(set([v.lower() for v in vs_currencies] + ["usd", "eur"]))
 
     cached = _read_cache("calc-crypto-rates.json") or {}
-    cached_entries = cached.get("entries") if isinstance(cached.get("entries"), dict) else {}
+    cached_entries = (
+        cached.get("entries") if isinstance(cached.get("entries"), dict) else {}
+    )
 
     def _has_fresh(ids: list[str], vs_list: list[str], allow_stale: bool = False):
         out: dict[str, dict[str, float]] = {}
@@ -1592,7 +1608,11 @@ def get_crypto_prices(
                     return None
                 stale_any = True
             oldest_age = max(oldest_age, age)
-            out[cid] = {k: float(v) for k, v in prices.items() if isinstance(v, (int, float))}
+            out[cid] = {
+                k: float(v)
+                for k, v in prices.items()
+                if isinstance(v, (int, float))
+            }
         return out, int(oldest_age), stale_any
 
     fresh = _has_fresh(req_ids, [v.lower() for v in vs_currencies], allow_stale=False)
@@ -1646,8 +1666,10 @@ def get_crypto_prices(
                     "ageSeconds": 0,
                 }
             raise CalcError("No market price data returned", "unknown_currency")
-        except CalcError as exc:
-            stale = _has_fresh(req_ids, [v.lower() for v in vs_currencies], allow_stale=True)
+        except CalcError:
+            stale = _has_fresh(
+                req_ids, [v.lower() for v in vs_currencies], allow_stale=True
+            )
             if stale is not None:
                 prices_map, age_sec, _ = stale
                 return prices_map, {
@@ -1656,7 +1678,7 @@ def get_crypto_prices(
                     "stale": True,
                     "ageSeconds": age_sec,
                 }
-            raise exc
+            raise
 
     stale = _has_fresh(req_ids, [v.lower() for v in vs_currencies], allow_stale=True)
     if stale is not None:
@@ -1716,7 +1738,10 @@ def _split_conversion(raw: str) -> tuple[str, str] | None:
 
 
 def _split_amount_and_token(lhs: str) -> tuple[str, str] | None:
-    """Split `100 usd`, `$100`, `2.5 gb`, `100°F`, `pi rad`, `(10+5) km` into `(amount_expr, token)`."""
+    """Split `100 usd`, `$100`, `2.5 gb`, `100°F`, `pi rad`, `(10+5) km`.
+
+    Returns `(amount_expr, token)`.
+    """
     text = lhs.strip()
     # Leading currency symbol: `$100`, `€50.5`, `US$20`
     lead = _split_leading_currency(text)
@@ -1735,7 +1760,7 @@ def _split_amount_and_token(lhs: str) -> tuple[str, str] | None:
     if m2 and resolve_unit(m2.group(2)) is not None:
         amt_part, tok_part = m2.group(1).strip(), m2.group(2).strip()
     else:
-        # 2. Space-separated trailing unit/currency token (e.g. `pi rad`, `100 usd`, `10 + 5 km`)
+        # 2. Space-separated trailing token (e.g. `pi rad`, `100 usd`, `10 + 5 km`)
         m1 = re.match(
             r"^(.+?)\s+([a-zA-Z°µ$€£¥₩₹][a-zA-Z0-9°µ/^²³._-]*)$",
             text,
@@ -1743,7 +1768,7 @@ def _split_amount_and_token(lhs: str) -> tuple[str, str] | None:
         if m1:
             amt_part, tok_part = m1.group(1).strip(), m1.group(2).strip()
         else:
-            # 3. Directly attached unit after digit or `)` (e.g. `100°F`, `10km`, `(2+3)mi`)
+            # 3. Attached unit after a digit or `)` (e.g. `100°F`, `10km`, `(2+3)mi`)
             m0 = re.match(
                 r"^(.+?[\d)])([a-zA-Z°µ$€£¥₩₹][a-zA-Z0-9°µ/^²³._-]*)$",
                 text,
@@ -2024,9 +2049,12 @@ def _convert_money(
         parts.append(f"{sign}{change_24h:.2f}% 24h")
     else:
         parts.append(rate_str)
-    if inv_str and not is_quote and src_kind == "crypto" and dst_kind == "crypto":
-        parts.append(inv_str)
-    elif inv_str and is_quote and amount == 1 and inv_rate > 0:
+    if (
+        inv_str
+        and not is_quote
+        and src_kind == "crypto"
+        and dst_kind == "crypto"
+    ) or (inv_str and is_quote and amount == 1 and inv_rate > 0):
         parts.append(inv_str)
     parts.append(src_badge)
 
@@ -2056,7 +2084,7 @@ def _convert_money(
 
 
 def _try_quote_or_pair(raw: str, ans: float | None, offline: bool) -> dict | None:
-    """Handle `<crypto> price [in <fiat>]`, `price of <crypto>`, `btc eur`, `100 usd eur`."""
+    """Handle `<crypto> price [in <fiat>]`, `price of <crypto>`, `btc eur`, etc."""
     text = raw.strip()
 
     # 1. `eth price`, `eth price eur`, `eth price in eur`, `price of eth`, `price eth`
@@ -2067,7 +2095,8 @@ def _try_quote_or_pair(raw: str, ans: float | None, offline: bool) -> dict | Non
     )
     if not m:
         m = re.fullmatch(
-            r"price(?:\s+of)?\s+([a-zA-Z0-9$€£¥₩₹]+)(?:\s+(?:in\s+)?([a-zA-Z$€£¥₩₹]+))?",
+            r"price(?:\s+of)?\s+([a-zA-Z0-9$€£¥₩₹]+)"
+            r"(?:\s+(?:in\s+)?([a-zA-Z$€£¥₩₹]+))?",
             text,
             flags=re.IGNORECASE,
         )
@@ -2077,9 +2106,15 @@ def _try_quote_or_pair(raw: str, ans: float | None, offline: bool) -> dict | Non
         src = resolve_money(asset_tok)
         dst = resolve_money(target_tok)
         if src is None:
-            raise CalcError(f"Unknown currency or ticker: {asset_tok.upper()}", "unknown_currency")
+            raise CalcError(
+                f"Unknown currency or ticker: {asset_tok.upper()}",
+                "unknown_currency",
+            )
         if dst is None:
-            raise CalcError(f"Unknown currency or ticker: {target_tok.upper()}", "unknown_currency")
+            raise CalcError(
+                f"Unknown currency or ticker: {target_tok.upper()}",
+                "unknown_currency",
+            )
         return _convert_money(raw, 1.0, src, dst, offline=offline, is_quote=True)
 
     # 2. Two bare tickers: `btc eur`, `eth usd`, `usd eur`
@@ -2150,16 +2185,24 @@ def evaluate_query(
                 amt_expr, src_tok = lhs_parts
                 dst_tok = rhs.strip()
 
-                # Resolve both as units and as money, disambiguating overlaps (e.g. `ton`, `pound`)
+                # Resolve both as units and as money (overlaps like `ton`, `pound`)
                 src_unit = resolve_unit(src_tok)
                 dst_unit = resolve_unit(dst_tok)
                 src_money = resolve_money(src_tok)
                 dst_money = resolve_money(dst_tok)
 
                 # Special case: `pound`/`pounds` with another money token -> GBP
-                if src_tok.lower() in ("pound", "pounds") and dst_money is not None and dst_unit is None:
+                if (
+                    src_tok.lower() in ("pound", "pounds")
+                    and dst_money is not None
+                    and dst_unit is None
+                ):
                     src_money = ("fiat", "GBP", None)
-                if dst_tok.lower() in ("pound", "pounds") and src_money is not None and src_unit is None:
+                if (
+                    dst_tok.lower() in ("pound", "pounds")
+                    and src_money is not None
+                    and src_unit is None
+                ):
                     dst_money = ("fiat", "GBP", None)
 
                 amount = _parse_amount(amt_expr, ans=ans)
@@ -2207,11 +2250,12 @@ def evaluate_query(
                     r"[a-zA-Z]{2,5}", dst_tok
                 ):
                     raise CalcError(
-                        f"Unknown unit or currency: {src_tok.upper()} → {dst_tok.upper()}",
+                        f"Unknown unit or currency: {src_tok.upper()} "
+                        f"→ {dst_tok.upper()}",
                         "unknown_currency",
                     )
 
-        # 2. Quotes and short currency/crypto pairs (`eth price`, `btc eur`, `100 usd eur`)
+        # 2. Quotes and pairs (`eth price`, `btc eur`, `100 usd eur`)
         quote_res = _try_quote_or_pair(raw, ans=ans, offline=offline)
         if quote_res is not None:
             return quote_res
@@ -2270,7 +2314,10 @@ def evaluate_query(
 def _parse_cli(argv: list[str]) -> tuple[str, str, str, float | None, int | None, bool]:
     """Parse CLI arguments safely even when expression starts with `-`."""
     if len(argv) < 2:
-        raise ValueError("Usage: launcher_calc.py eval [--mode calc|plain] [--ans N] [--req-id N] [--offline] -- <query>")
+        raise ValueError(
+            "Usage: launcher_calc.py eval "
+            "[--mode calc|plain] [--ans N] [--req-id N] [--offline] -- <query>"
+        )
 
     action = argv[1]
     mode = "calc"

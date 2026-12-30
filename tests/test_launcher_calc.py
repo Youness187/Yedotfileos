@@ -98,7 +98,9 @@ class TestMathEvaluator(unittest.TestCase):
         self.assertEqual(calc.evaluate_query("cbrt(-27)")["formatted"], "-3")
         self.assertEqual(calc.evaluate_query("abs(-42)")["formatted"], "42")
         self.assertEqual(calc.evaluate_query("round(3.14159, 2)")["formatted"], "3.14")
-        self.assertEqual(calc.evaluate_query("floor(2.9) + ceil(2.1)")["formatted"], "5")
+        self.assertEqual(
+            calc.evaluate_query("floor(2.9) + ceil(2.1)")["formatted"], "5"
+        )
 
         self.assertEqual(calc.evaluate_query("sin(pi/2)")["formatted"], "1")
         self.assertEqual(calc.evaluate_query("sin(pi)")["formatted"], "0")
@@ -112,7 +114,9 @@ class TestMathEvaluator(unittest.TestCase):
         self.assertAlmostEqual(
             calc.evaluate_query("rad(180)")["numericValue"], 3.141592653589793, places=9
         )
-        self.assertEqual(calc.evaluate_query("sinh(0) + cosh(0) + tanh(0)")["formatted"], "1")
+        self.assertEqual(
+            calc.evaluate_query("sinh(0) + cosh(0) + tanh(0)")["formatted"], "1"
+        )
 
         self.assertEqual(calc.evaluate_query("ln(e)")["formatted"], "1")
         self.assertEqual(calc.evaluate_query("log(1000)")["formatted"], "3")
@@ -235,7 +239,9 @@ class TestUnitConversions(unittest.TestCase):
         self.assertAlmostEqual(
             calc.evaluate_query("1 gal to l")["numericValue"], 3.785411784, places=4
         )
-        self.assertEqual(calc.evaluate_query("(10 + 5) km to m")["formatted"], "15000 m")
+        self.assertEqual(
+            calc.evaluate_query("(10 + 5) km to m")["formatted"], "15000 m"
+        )
         self.assertEqual(calc.evaluate_query("pi rad to deg")["formatted"], "180 °")
 
     def test_temperature_and_mismatch(self):
@@ -272,7 +278,9 @@ class TestCurrencyAndCrypto(unittest.TestCase):
             "date": "2026-12-30",
             "rates": {"USD": 1.085, "GBP": 0.85, "JPY": 165.0},
         }
-        with mock.patch("urllib.request.urlopen", return_value=_FakeResponse(ecb_payload)) as m_open:
+        with mock.patch(
+            "urllib.request.urlopen", return_value=_FakeResponse(ecb_payload)
+        ) as m_open:
             res = calc.evaluate_query("100 usd to eur")
             self.assertTrue(res["ok"])
             self.assertEqual(res["category"], "currency")
@@ -316,7 +324,9 @@ class TestCurrencyAndCrypto(unittest.TestCase):
                 "eur": 2995.0,
             },
         }
-        with mock.patch("urllib.request.urlopen", return_value=_FakeResponse(cg_payload)) as m_open:
+        with mock.patch(
+            "urllib.request.urlopen", return_value=_FakeResponse(cg_payload)
+        ) as m_open:
             res = calc.evaluate_query("0.25 btc to usd")
             self.assertTrue(res["ok"])
             self.assertEqual(res["category"], "crypto")
@@ -441,7 +451,11 @@ class TestCurrencyAndCrypto(unittest.TestCase):
 
 def _extract_qml_function(source: str, name: str) -> str:
     """Extract a QML JS function and strip Qt type annotations for Node execution."""
-    pattern = re.compile(rf"^\s*function\s+{re.escape(name)}\s*\(([^)]*)\)\s*(?::\s*\w+)?\s*\{{", re.M)
+    pattern = re.compile(
+        rf"^\s*function\s+{re.escape(name)}\s*\(([^)]*)\)\s*"
+        rf"(?::\s*\w+)?\s*\{{",
+        re.MULTILINE,
+    )
     match = pattern.search(source)
     if not match:
         raise AssertionError(f"Could not find function {name} in LauncherService.qml")
@@ -465,11 +479,13 @@ def _extract_qml_function(source: str, name: str) -> str:
 def _extract_qml_property_expr(source: str, prop_name: str) -> str:
     """Extract a readonly property initializer from LauncherService.qml."""
     pattern = re.compile(
-        rf"^\s*readonly\s+property\s+\w+\s+{re.escape(prop_name)}\s*:\s*", re.M
+        rf"^\s*readonly\s+property\s+\w+\s+{re.escape(prop_name)}\s*:\s*", re.MULTILINE
     )
     match = pattern.search(source)
     if not match:
-        raise AssertionError(f"Could not find property {prop_name} in LauncherService.qml")
+        raise AssertionError(
+            f"Could not find property {prop_name} in LauncherService.qml"
+        )
     pos = match.end()
     while pos < len(source) and source[pos] in " \t\n":
         pos += 1
@@ -498,10 +514,18 @@ class TestLauncherServiceSearchAndBangs(unittest.TestCase):
         # YouTube URL constant
         self.assertIn("https://www.youtube.com/results?search_query=", source)
         # Layout properties remain intact
-        for prop in ("panelWidth", "rowHeight", "chromeHeight", "quickApps", "showsShelf"):
+        for prop in (
+            "panelWidth",
+            "rowHeight",
+            "chromeHeight",
+            "quickApps",
+            "showsShelf",
+        ):
             self.assertRegex(source, rf"\bproperty\s+\w+\s+{prop}\b")
 
-    @unittest.skipUnless(shutil.which("node"), "node is required to execute QML JS helpers")
+    @unittest.skipUnless(
+        shutil.which("node"), "node is required to execute QML JS helpers"
+    )
     def test_bangs_search_rows_and_plain_detection_in_node(self):
         source = LAUNCHER_SERVICE.read_text(encoding="utf-8")
         math_func_lead = _extract_qml_property_expr(source, "mathFuncLead")
@@ -562,7 +586,9 @@ const root = {{
     aliasMatches() {{ return {{ rows: [], appIds: {{}} }}; }},
     matchProviders() {{ return []; }},
     rank(term) {{
-        const list = root.applications.filter(a => !term || a.name.toLowerCase().includes(term));
+        const list = root.applications.filter(
+            a => !term || a.name.toLowerCase().includes(term)
+        );
         list.sort((a, b) => {{
             const la = a.name.toLowerCase().startsWith(term) ? 0 : 1;
             const lb = b.name.toLowerCase().startsWith(term) ? 0 : 1;
@@ -648,17 +674,25 @@ out.calcSuccess = normRows(root.calculate("100 usd to eur", true));
 
 root.calcTerm = "100 usd to eur";
 root.calcMode = "calculate";
-root.calcResult = {{ ok: false, errorCode: "offline", error: "Offline — unable to fetch live exchange rates" }};
+root.calcResult = {{
+    ok: false,
+    errorCode: "offline",
+    error: "Offline — unable to fetch live exchange rates"
+}};
 out.calcOffline = normRows(root.calculate("100 usd to eur", true));
 
 root.calcTerm = "2 +";
 root.calcMode = "calculate";
-root.calcResult = {{ ok: false, errorCode: "incomplete", error: "Incomplete expression" }};
+root.calcResult = {{
+    ok: false, errorCode: "incomplete", error: "Incomplete expression"
+}};
 out.calcIncomplete = normRows(root.calculate("2 +", true));
 
 root.calcTerm = "100 usd to zzz";
 root.calcMode = "apps";
-root.calcResult = {{ ok: false, errorCode: "unknown_currency", error: "Unknown currency" }};
+root.calcResult = {{
+    ok: false, errorCode: "unknown_currency", error: "Unknown currency"
+}};
 out.calcPlainError = normRows(root.calculate("100 usd to zzz", false));
 
 console.log(JSON.stringify(out));
@@ -687,7 +721,9 @@ console.log(JSON.stringify(out));
             "yt_dlp",
             "youtube_word",
         ):
-            self.assertIsNone(data["bangs"][non_bang], f"{non_bang} must not match bang")
+            self.assertIsNone(
+                data["bangs"][non_bang], f"{non_bang} must not match bang"
+            )
 
         # Plain search fallbacks include both web and YouTube via xdg-open
         plain_ids = [row["id"] for row in data["plainSearch"]]
@@ -736,10 +772,36 @@ console.log(JSON.stringify(out));
         self.assertEqual(addr_ids[:3], ["open", "web", "youtube"])
 
         # Plain-mode detection
-        for key in ("fiat", "crypto", "quote", "pair", "unit", "data", "temp", "implicit", "fact", "pct", "hex"):
-            self.assertTrue(data["looksLikeMath"][key], f"looksLikeMath should be True for {key}")
-        for key in ("app_firefox", "app_gimp", "app_yazi", "app_ytdlp", "arch", "english_price", "english_pair"):
-            self.assertFalse(data["looksLikeMath"][key], f"looksLikeMath should be False for {key}")
+        for key in (
+            "fiat",
+            "crypto",
+            "quote",
+            "pair",
+            "unit",
+            "data",
+            "temp",
+            "implicit",
+            "fact",
+            "pct",
+            "hex",
+        ):
+            self.assertTrue(
+                data["looksLikeMath"][key],
+                f"looksLikeMath should be True for {key}",
+            )
+        for key in (
+            "app_firefox",
+            "app_gimp",
+            "app_yazi",
+            "app_ytdlp",
+            "arch",
+            "english_price",
+            "english_pair",
+        ):
+            self.assertFalse(
+                data["looksLikeMath"][key],
+                f"looksLikeMath should be False for {key}",
+            )
 
         # Network classification
         self.assertTrue(data["looksLikeNetwork"]["fiat"])
