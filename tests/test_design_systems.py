@@ -45,6 +45,7 @@ class DesignSystemsTest(unittest.TestCase):
         systems = systems.split("readonly property var legacyDesignSystemAliases", 1)[0]
         ids = re.findall(r'\bid:\s*"([a-z0-9_]+)"', systems)
         self.assertEqual(ids, ["material3", "t3code", "oled", "spatial"])
+        self.assertEqual(systems.count("\n        },\n        {"), 3)
         for old, new in (("macos", "spatial"), ("windows11", "t3code"), ("minimal", "oled")):
             self.assertIn(f'{old}: "{new}"', settings)
         self.assertIn("config.designSystem = root.canonicalDesignSystem", settings)

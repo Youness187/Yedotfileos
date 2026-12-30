@@ -290,7 +290,7 @@ Singleton {
             motionScale: 105,
             motionCurve: "OutBack",
             animationPreset: "springy"
-        }
+        },
         {
             id: "t3code",
             name: "T3 Code",
