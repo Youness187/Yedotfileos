@@ -50,7 +50,9 @@ Error payload::
 
 Live Rate Sources & Cache
 -------------------------
-* Fiat: Frankfurter (ECB) keyless API, cached under
+* Fiat: Frankfurter (ECB) for official ECB rates, with a broad
+  ExchangeRate-API / currency-api fallback for the full ISO currency list
+  (including MAD), cached under
   ``$XDG_CACHE_HOME/yedotfileos/calc-fiat-rates.json`` (TTL: 6 hours).
 * Crypto: CoinGecko ``/api/v3/simple/price`` keyless API, cached under
   ``$XDG_CACHE_HOME/yedotfileos/calc-crypto-rates.json`` (TTL: 3 minutes).
@@ -89,6 +91,13 @@ CRYPTO_CACHE_TTL_SECONDS = 3 * 60  # 3 minutes
 FRANKFURTER_URLS = (
     "https://api.frankfurter.dev/v1/latest?base=EUR",
     "https://api.frankfurter.app/latest?from=EUR",
+)
+BROAD_FIAT_URLS = (
+    "https://open.er-api.com/v6/latest/USD",
+    (
+        "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/"
+        "v1/currencies/usd.json"
+    ),
 )
 COINGECKO_SIMPLE_PRICE_URL = (
     "https://api.coingecko.com/api/v3/simple/price"
@@ -1210,14 +1219,32 @@ def _convert_temperature(value: float, src: str, dst: str) -> float:
 # ── FIAT & CRYPTO DEFINITIONS ───────────────────────────────────────────────
 
 FIAT_CODES: set[str] = {
-    "AUD", "BGN", "BRL", "CAD", "CHF", "CNY", "CZK", "DKK", "EUR", "GBP",
-    "HKD", "HUF", "IDR", "ILS", "INR", "ISK", "JPY", "KRW", "MXN", "MYR",
-    "NOK", "NZD", "PHP", "PLN", "RON", "SEK", "SGD", "THB", "TRY", "USD",
-    "ZAR",
+    "AED", "AFN", "ALL", "AMD", "ANG", "AOA", "ARS", "AUD",
+    "AWG", "AZN", "BAM", "BBD", "BDT", "BGN", "BHD", "BIF",
+    "BMD", "BND", "BOB", "BRL", "BSD", "BTN", "BWP", "BYN",
+    "BZD", "CAD", "CDF", "CHF", "CLF", "CLP", "CNH", "CNY",
+    "COP", "CRC", "CUP", "CVE", "CZK", "DJF", "DKK", "DOP",
+    "DZD", "EGP", "ERN", "ETB", "EUR", "FJD", "FKP", "FOK",
+    "GBP", "GEL", "GGP", "GHS", "GIP", "GMD", "GNF", "GTQ",
+    "GYD", "HKD", "HNL", "HRK", "HTG", "HUF", "IDR", "ILS",
+    "IMP", "INR", "IQD", "IRR", "ISK", "JEP", "JMD", "JOD",
+    "JPY", "KES", "KGS", "KHR", "KID", "KMF", "KRW", "KWD",
+    "KYD", "KZT", "LAK", "LBP", "LKR", "LRD", "LSL", "LYD",
+    "MAD", "MDL", "MGA", "MKD", "MMK", "MNT", "MOP", "MRU",
+    "MUR", "MVR", "MWK", "MXN", "MYR", "MZN", "NAD", "NGN",
+    "NIO", "NOK", "NPR", "NZD", "OMR", "PAB", "PEN", "PGK",
+    "PHP", "PKR", "PLN", "PYG", "QAR", "RON", "RSD", "RUB",
+    "RWF", "SAR", "SBD", "SCR", "SDG", "SEK", "SGD", "SHP",
+    "SLE", "SLL", "SOS", "SRD", "SSP", "STN", "SYP", "SZL",
+    "THB", "TJS", "TMT", "TND", "TOP", "TRY", "TTD", "TVD",
+    "TWD", "TZS", "UAH", "UGX", "USD", "UYU", "UZS", "VES",
+    "VND", "VUV", "WST", "XAF", "XCD", "XCG", "XDR", "XOF",
+    "XPF", "YER", "ZAR", "ZMW", "ZWG", "ZWL",
 }
 
 FIAT_ALIASES: dict[str, str] = {
-    "$": "USD", "us$": "USD", "usd$": "USD", "dollar": "USD", "dollars": "USD",
+    "$": "USD", "us$": "USD", "usd$": "USD",
+    "dollar": "USD", "dollars": "USD",
     "€": "EUR", "euro": "EUR", "euros": "EUR",
     "£": "GBP", "quid": "GBP", "sterling": "GBP",
     "¥": "JPY", "yen": "JPY",
@@ -1228,15 +1255,43 @@ FIAT_ALIASES: dict[str, str] = {
     "nz$": "NZD",
     "hk$": "HKD",
     "s$": "SGD",
+    "r$": "BRL",
     "franc": "CHF", "francs": "CHF",
     "yuan": "CNY", "rmb": "CNY",
     "reais": "BRL", "real": "BRL",
     "peso": "MXN", "pesos": "MXN",
+    "argentine peso": "ARS", "chilean peso": "CLP",
+    "colombian peso": "COP", "philippine peso": "PHP",
     "zloty": "PLN",
     "shekel": "ILS", "shekels": "ILS",
     "rand": "ZAR",
     "baht": "THB",
     "lira": "TRY",
+    "dirham": "MAD", "dirhams": "MAD", "dh": "MAD",
+    "moroccan dirham": "MAD", "moroccan dirhams": "MAD",
+    "uae dirham": "AED", "emirati dirham": "AED",
+    "riyal": "SAR", "riyals": "SAR",
+    "qatari riyal": "QAR", "omani rial": "OMR",
+    "kuwaiti dinar": "KWD", "bahraini dinar": "BHD",
+    "jordanian dinar": "JOD", "algerian dinar": "DZD",
+    "tunisian dinar": "TND", "libyan dinar": "LYD",
+    "iraqi dinar": "IQD",
+    "egyptian pound": "EGP", "lebanese pound": "LBP",
+    "syrian pound": "SYP",
+    "taka": "BDT", "rufiyaa": "MVR", "kyat": "MMK",
+    "forint": "HUF", "koruna": "CZK",
+    "krona": "SEK", "kronor": "SEK",
+    "norwegian krone": "NOK", "danish krone": "DKK",
+    "ruble": "RUB", "rubles": "RUB", "rouble": "RUB",
+    "hryvnia": "UAH", "tenge": "KZT", "dong": "VND",
+    "naira": "NGN", "cedi": "GHS", "birr": "ETB",
+    "dram": "AMD", "lari": "GEL", "manat": "AZN",
+    "somoni": "TJS", "som": "KGS",
+    "colon": "CRC", "quetzal": "GTQ", "lempira": "HNL",
+    "cordoba": "NIO", "balboa": "PAB", "bolivar": "VES",
+    "guarani": "PYG",
+    "₺": "TRY", "₪": "ILS", "₦": "NGN",
+    "₴": "UAH", "₸": "KZT", "₫": "VND", "₽": "RUB",
 }
 
 FIAT_SYMBOLS: dict[str, str] = {
@@ -1258,9 +1313,20 @@ FIAT_SYMBOLS: dict[str, str] = {
     "PLN": "zł",
     "THB": "฿",
     "PHP": "₱",
+    "NGN": "₦",
+    "VND": "₫",
+    "UAH": "₴",
+    "KZT": "₸",
+    "RUB": "₽",
+    "ZAR": "R",
+    "MXN": "MX$",
+    "TWD": "NT$",
 }
 
-ZERO_DECIMAL_FIAT: set[str] = {"JPY", "KRW", "HUF", "ISK", "IDR"}
+ZERO_DECIMAL_FIAT: set[str] = {
+    "BIF", "CLP", "DJF", "GNF", "HUF", "IDR", "ISK", "JPY", "KMF",
+    "KRW", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF",
+}
 
 # Ticker (uppercase) -> CoinGecko ID
 CRYPTO_TICKERS: dict[str, str] = {
@@ -1339,7 +1405,8 @@ CRYPTO_NAME_ALIASES: dict[str, str] = {
 # Symbols that can lead an amount like `$100` or `€50`
 LEADING_CURRENCY_SYMBOLS = (
     "us$", "usd$", "cad$", "aud$", "nz$", "hk$", "c$", "a$", "s$",
-    "$", "€", "£", "¥", "₩", "₹",
+    "r$", "$", "€", "£", "¥", "₩", "₹",
+    "₺", "₪", "₦", "₴", "₸", "₫", "₽",
 )
 
 
@@ -1495,85 +1562,198 @@ def fetch_json(url: str, timeout: float = HTTP_TIMEOUT_SECONDS) -> dict:
         ) from None
 
 
-def get_fiat_rates(offline: bool = False) -> tuple[dict[str, float], dict]:
-    """Return `(eur_based_rates, meta)` using disk cache and Frankfurter API."""
+def _normalize_rate_table(doc: dict) -> tuple[dict[str, float], str]:
+    """Parse a provider payload into EUR-based rates plus a date label."""
+    if doc.get("result") not in (None, "success"):
+        raise CalcError("Exchange rate provider returned an error", "offline")
+
+    currency_api = False
+    raw_rates = doc.get("rates")
+    if not isinstance(raw_rates, dict):
+        if isinstance(doc.get("usd"), dict):
+            raw_rates = doc["usd"]
+            currency_api = True
+        else:
+            raise CalcError("Empty exchange rate table", "offline")
+
+    base = str(doc.get("base_code") or doc.get("base") or "USD").upper()
+    if currency_api:
+        base = "USD"
+
+    rates: dict[str, float] = {}
+    for key, value in raw_rates.items():
+        code = str(key).upper()
+        if currency_api and code != "EUR" and code not in FIAT_CODES:
+            continue
+        try:
+            rate = float(value)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(rate) and rate > 0:
+            rates[code] = rate
+    if not rates:
+        raise CalcError("Empty exchange rate table", "offline")
+
+    rates.setdefault(base, 1.0)
+    if base != "EUR":
+        eur_factor = rates.get("EUR")
+        if not eur_factor or eur_factor <= 0:
+            raise CalcError("Exchange rate table has no EUR rate", "offline")
+        rates = {code: rate / eur_factor for code, rate in rates.items()}
+    rates["EUR"] = 1.0
+    date = str(
+        doc.get("date")
+        or doc.get("time_last_update_utc")
+        or ""
+    )
+    return rates, date
+
+
+def _cached_fiat_table(
+    cached: dict | None,
+) -> tuple[dict[str, float], float, str, str]:
+    if not cached or not isinstance(cached.get("rates"), dict):
+        return {}, 0.0, "ECB", ""
+    rates: dict[str, float] = {}
+    for key, value in cached["rates"].items():
+        try:
+            rate = float(value)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(rate) and rate > 0:
+            rates[str(key).upper()] = rate
+    if rates:
+        rates["EUR"] = 1.0
+    try:
+        fetched_at = float(cached.get("fetchedAt") or 0)
+    except (TypeError, ValueError):
+        fetched_at = 0.0
+    source = str(cached.get("source") or "ECB")
+    date = str(cached.get("date") or "")
+    return rates, fetched_at, source, date
+
+
+def _fiat_meta(
+    source: str,
+    cached: bool,
+    stale: bool,
+    age_seconds: int,
+    date: str,
+) -> dict:
+    return {
+        "source": source,
+        "cached": cached,
+        "stale": stale,
+        "ageSeconds": age_seconds,
+        "date": date,
+    }
+
+
+def _is_broad_source(source: str) -> bool:
+    return "ExchangeRate-API" in source or "currency-api" in source
+
+
+def get_fiat_rates(
+    offline: bool = False,
+    required: set[str] | None = None,
+) -> tuple[dict[str, float], dict]:
+    """Return `(eur_based_rates, meta)` using cache, ECB, then broad APIs."""
+    req = {str(code).upper() for code in (required or set())}
     now = time.time()
     cached = _read_cache("calc-fiat-rates.json")
-    if cached and isinstance(cached.get("rates"), dict):
-        fetched_at = float(cached.get("fetchedAt", 0))
-        age = max(0.0, now - fetched_at)
-        if age < FIAT_CACHE_TTL_SECONDS:
-            rates = {str(k).upper(): float(v) for k, v in cached["rates"].items()}
-            rates["EUR"] = 1.0
-            return rates, {
-                "source": "ECB",
-                "cached": True,
-                "stale": False,
-                "ageSeconds": int(age),
-                "date": str(cached.get("date", "")),
-            }
+    cached_rates, fetched_at, cached_source, cached_date = _cached_fiat_table(
+        cached
+    )
+    age = max(0.0, now - fetched_at)
+    cache_fresh = bool(cached_rates) and age < FIAT_CACHE_TTL_SECONDS
 
-    if not offline:
-        last_err: CalcError | None = None
-        for url in FRANKFURTER_URLS:
-            try:
-                doc = fetch_json(url)
-                raw_rates = doc.get("rates")
-                if not isinstance(raw_rates, dict) or not raw_rates:
-                    raise CalcError("Empty exchange rate table", "offline")
-                rates = {str(k).upper(): float(v) for k, v in raw_rates.items()}
-                base = str(doc.get("base", "EUR")).upper()
-                rates[base] = 1.0
-                # Normalize to EUR base if API returned another base
-                if base != "EUR" and "EUR" in rates and rates["EUR"] > 0:
-                    eur_factor = rates["EUR"]
-                    rates = {k: v / eur_factor for k, v in rates.items()}
-                    rates["EUR"] = 1.0
-                payload = {
-                    "fetchedAt": now,
-                    "date": str(doc.get("date", "")),
-                    "rates": rates,
-                }
-                _write_cache("calc-fiat-rates.json", payload)
-                return rates, {
-                    "source": "ECB",
-                    "cached": False,
-                    "stale": False,
-                    "ageSeconds": 0,
-                    "date": payload["date"],
-                }
-            except CalcError as exc:
-                last_err = exc
-        if cached and isinstance(cached.get("rates"), dict):
-            fetched_at = float(cached.get("fetchedAt", 0))
-            age = max(0.0, now - fetched_at)
-            rates = {str(k).upper(): float(v) for k, v in cached["rates"].items()}
-            rates["EUR"] = 1.0
-            return rates, {
-                "source": "ECB",
-                "cached": True,
-                "stale": True,
-                "ageSeconds": int(age),
-                "date": str(cached.get("date", "")),
-            }
-        raise last_err or CalcError(
-            "Offline — unable to fetch live exchange rates", "offline"
+    def cached_covered(rates: dict[str, float]) -> bool:
+        return bool(rates) and (not req or req <= rates.keys())
+
+    if cache_fresh and cached_covered(cached_rates):
+        return cached_rates, _fiat_meta(
+            cached_source, True, False, int(age), cached_date
+        )
+    if cache_fresh and _is_broad_source(cached_source):
+        # Broad provider table is already loaded; missing codes are unknown.
+        return cached_rates, _fiat_meta(
+            cached_source, True, False, int(age), cached_date
         )
 
-    # Explicit offline mode: allow stale cache if present, else error
-    if cached and isinstance(cached.get("rates"), dict):
-        fetched_at = float(cached.get("fetchedAt", 0))
-        age = max(0.0, now - fetched_at)
-        rates = {str(k).upper(): float(v) for k, v in cached["rates"].items()}
+    if offline:
+        if cached_covered(cached_rates):
+            return cached_rates, _fiat_meta(
+                cached_source, True, True, int(age), cached_date
+            )
+        raise CalcError("Offline — unable to fetch live exchange rates", "offline")
+
+    last_err: CalcError | None = None
+    rates: dict[str, float] = {}
+    sources: list[str] = []
+    date = cached_date
+    broad_ok = False
+
+    # Reuse a fresh ECB-only cache when only an extra currency is missing.
+    if cache_fresh:
+        rates.update(cached_rates)
+        sources.append("ECB")
+    else:
+        for url in FRANKFURTER_URLS:
+            try:
+                parsed, parsed_date = _normalize_rate_table(fetch_json(url))
+                rates = parsed
+                date = parsed_date or date
+                sources = ["ECB"]
+                break
+            except CalcError as exc:
+                last_err = exc
+
+    if not rates or not (req <= rates.keys()):
+        for url in BROAD_FIAT_URLS:
+            try:
+                parsed, parsed_date = _normalize_rate_table(fetch_json(url))
+                broad_rates = {
+                    code: rate
+                    for code, rate in parsed.items()
+                    if code == "EUR" or code in FIAT_CODES
+                }
+                if not broad_rates:
+                    raise CalcError("Empty exchange rate table", "offline")
+                if rates:
+                    for code, rate in broad_rates.items():
+                        rates.setdefault(code, rate)
+                else:
+                    rates = broad_rates
+                    date = parsed_date or date
+                if "ExchangeRate-API" not in sources:
+                    sources.append("ExchangeRate-API")
+                if not date:
+                    date = parsed_date
+                last_err = None
+                broad_ok = True
+                break
+            except CalcError as exc:
+                last_err = exc
+
+    if rates and (broad_ok or req <= rates.keys()):
         rates["EUR"] = 1.0
-        return rates, {
-            "source": "ECB",
-            "cached": True,
-            "stale": True,
-            "ageSeconds": int(age),
-            "date": str(cached.get("date", "")),
+        source_label = " + ".join(sources) if sources else "ECB"
+        payload = {
+            "fetchedAt": now,
+            "date": date,
+            "source": source_label,
+            "rates": rates,
         }
-    raise CalcError("Offline — unable to fetch live exchange rates", "offline")
+        _write_cache("calc-fiat-rates.json", payload)
+        return rates, _fiat_meta(source_label, False, False, 0, date)
+
+    if cached_covered(cached_rates):
+        return cached_rates, _fiat_meta(
+            cached_source, True, True, int(age), cached_date
+        )
+    raise last_err or CalcError(
+        "Offline — unable to fetch live exchange rates", "offline"
+    )
 
 
 def get_crypto_prices(
@@ -1762,7 +1942,7 @@ def _split_amount_and_token(lhs: str) -> tuple[str, str] | None:
     else:
         # 2. Space-separated trailing token (e.g. `pi rad`, `100 usd`, `10 + 5 km`)
         m1 = re.match(
-            r"^(.+?)\s+([a-zA-Z°µ$€£¥₩₹][a-zA-Z0-9°µ/^²³._-]*)$",
+            r"^(.+?)\s+([a-zA-Z°µ$€£¥₩₹₺₪₦₴₸₫₽][a-zA-Z0-9°µ/^²³._-]*)$",
             text,
         )
         if m1:
@@ -1770,7 +1950,7 @@ def _split_amount_and_token(lhs: str) -> tuple[str, str] | None:
         else:
             # 3. Attached unit after a digit or `)` (e.g. `100°F`, `10km`, `(2+3)mi`)
             m0 = re.match(
-                r"^(.+?[\d)])([a-zA-Z°µ$€£¥₩₹][a-zA-Z0-9°µ/^²³._-]*)$",
+                r"^(.+?[\d)])([a-zA-Z°µ$€£¥₩₹₺₪₦₴₸₫₽][a-zA-Z0-9°µ/^²³._-]*)$",
                 text,
             )
             if not m0:
@@ -1920,7 +2100,9 @@ def _convert_money(
 
     # Fiat -> Fiat via ECB (Frankfurter)
     if src_kind == "fiat" and dst_kind == "fiat":
-        rates, meta = get_fiat_rates(offline=offline)
+        rates, meta = get_fiat_rates(
+            offline=offline, required={src_code, dst_code}
+        )
         if src_code not in rates:
             raise CalcError(f"Unsupported currency: {src_code}", "unknown_currency")
         if dst_code not in rates:
@@ -1976,7 +2158,9 @@ def _convert_money(
     def _fiat_in_usd(code: str) -> float:
         if code == "USD":
             return 1.0
-        fiat_rates, _ = get_fiat_rates(offline=offline)
+        fiat_rates, _ = get_fiat_rates(
+            offline=offline, required={code, "USD"}
+        )
         if code not in fiat_rates or "USD" not in fiat_rates:
             raise CalcError(f"Unsupported currency: {code}", "unknown_currency")
         return fiat_rates["USD"] / fiat_rates[code]
