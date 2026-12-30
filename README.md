@@ -367,6 +367,26 @@ python3 tests/audit_dead_qml.py            # qmldir entries, SettingsService par
 
 ---
 
+## Branches
+
+Three long-lived branches, from most to least tested:
+
+| Branch | Purpose |
+|---|---|
+| `stable` | Released versions only — the branch to install for daily use. Currently at v2.0.0. Only advances by merging a tested `main`, then tagging (e.g. `v2.1.0`). |
+| `main` | Integration branch — the second tier, what runs on the maintainer's desktop while it is being tested for the next stable release. |
+| `test` | Experiments and work in progress. Anything may break here; promote to `main` only once it works on the live desktop. |
+
+Flow: `test` → `main` → `stable` → tag a release. CI (`.github/workflows/check.yml`) runs on all three; the release workflow accepts tags on `main` or `stable`.
+
+```bash
+git checkout test    # experiment
+git checkout main    # tested on the desktop
+git checkout stable  # released version to install
+```
+
+---
+
 ## Project layout
 
 ```
