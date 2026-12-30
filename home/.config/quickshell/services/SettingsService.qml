@@ -184,8 +184,6 @@ Singleton {
     readonly property alias iconScale: config.iconScale
     readonly property alias launcherLayout: config.launcherLayout
     readonly property alias launcherFeedback: config.launcherFeedback
-    readonly property alias launcherPreview: config.launcherPreview
-    readonly property alias launcherAllModes: config.launcherAllModes
     readonly property alias onboardingDismissed: config.onboardingDismissed
     readonly property alias schemaVersion: config.schemaVersion
     readonly property alias themePacks: config.themePacks
@@ -1358,8 +1356,6 @@ Singleton {
         property int iconScale: 100
         property string launcherLayout: "list"
         property bool launcherFeedback: true
-        property bool launcherPreview: false
-        property bool launcherAllModes: false
         property bool onboardingDismissed: false
         property int schemaVersion: 3
         property var themePacks: []

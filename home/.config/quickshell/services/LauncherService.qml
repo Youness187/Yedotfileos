@@ -30,76 +30,50 @@ QtObject {
     // (`SettingsService.launcherPrefixDefaults`).
     readonly property var modes: [
         { id: "calculate", prefix: SettingsService.launcherPrefix("calculate"),
-          label: Tr.t("Calculate"), shortLabel: Tr.t("Math"), icon: IconService.glyph("mode.calculate", "󰃬"),
+          label: Tr.t("Calculate"), icon: IconService.glyph("mode.calculate", "󰃬"),
           hint: Tr.t("Work something out") },
         { id: "desk",      prefix: SettingsService.launcherPrefix("desk"),
-          label: Tr.t("Desk"), shortLabel: Tr.t("Desk"), icon: IconService.glyph("mode.desk", "󰍜"),
+          label: Tr.t("Desk"), icon: IconService.glyph("mode.desk", "󰍜"),
           hint: Tr.t("Open a panel or an action") },
         { id: "windows",   prefix: SettingsService.launcherPrefix("windows"),
-          label: Tr.t("Windows"), shortLabel: Tr.t("Windows"), icon: IconService.glyph("mode.windows", "󰖯"),
+          label: Tr.t("Windows"), icon: IconService.glyph("mode.windows", "󰖯"),
           hint: Tr.t("Find an open window") },
         { id: "timer",     prefix: SettingsService.launcherPrefix("timer"),
-          label: Tr.t("Timer"), shortLabel: Tr.t("Timer"), icon: IconService.glyph("mode.timer", "󰔟"),
+          label: Tr.t("Timer"), icon: IconService.glyph("mode.timer", "󰔟"),
           hint: Tr.t("Start a countdown") },
         { id: "clipboard", prefix: SettingsService.launcherPrefix("clipboard"),
-          label: Tr.t("Clipboard"), shortLabel: Tr.t("Clip"), icon: IconService.glyph("mode.clipboard", "󰅍"),
+          label: Tr.t("Clipboard"), icon: IconService.glyph("mode.clipboard", "󰅍"),
           hint: Tr.t("Copy something again") },
         { id: "emoji",     prefix: SettingsService.launcherPrefix("emoji"),
-          label: Tr.t("Emoji"), shortLabel: Tr.t("Emoji"), icon: IconService.glyph("mode.emoji", "󰇲"),
+          label: Tr.t("Emoji"), icon: IconService.glyph("mode.emoji", "󰇲"),
           hint: Tr.t("Copy an emoji") },
         { id: "files",     prefix: SettingsService.launcherPrefix("files"),
-          label: Tr.t("Files"), shortLabel: Tr.t("Files"), icon: IconService.glyph("mode.files", "󰈞"),
+          label: Tr.t("Files"), icon: IconService.glyph("mode.files", "󰈞"),
           hint: Tr.t("Search files in your home folder") },
         { id: "pass",      prefix: SettingsService.launcherPrefix("pass"),
-          label: Tr.t("Passwords"), shortLabel: Tr.t("Pass"), icon: IconService.glyph("mode.pass", "󰌋"),
+          label: Tr.t("Passwords"), icon: IconService.glyph("mode.pass", "󰌋"),
           hint: Tr.t("Manage passwords with pass") },
         { id: "apps",      prefix: "",
-          label: Tr.t("Apps"), shortLabel: Tr.t("Apps"), icon: IconService.glyph("mode.apps", "󰀻"),
+          label: Tr.t("Apps"), icon: IconService.glyph("mode.apps", "󰀻"),
           hint: Tr.t("Search applications") }
     ]
 
-    readonly property var primaryModeOrder: [
-        "apps", "files", "calculate", "clipboard", "desk"
-    ]
-
-    readonly property var secondaryModeOrder: [
+    // Tab / Shift+Tab cycles through the modes even though the classic panel
+    // shows only the active mode glyph. Emoji mode uses Tab for its groups.
+    readonly property var modeCycleOrder: [
+        "apps", "files", "calculate", "clipboard", "desk",
         "pass", "windows", "timer", "emoji"
     ]
 
-    readonly property var modeBarOrder:
-        root.primaryModeOrder.concat(root.secondaryModeOrder)
-
-    readonly property var modeBarItems: {
-        const items = []
-        for (const id of root.modeBarOrder) {
-            const found = root.modes.find(mode => mode.id === id)
-            if (found)
-                items.push(found)
-        }
-        return items
+    function stepMode(delta: int): void {
+        const order = root.modeCycleOrder
+        const current = root.modeFor(root.query).id
+        const index = order.indexOf(current)
+        const next = order[(index + delta + order.length) % order.length]
+        const found = root.modes.find(mode => mode.id === next)
+        if (found)
+            root.query = found.prefix
     }
-
-    function visibleModeItems(expanded: bool): var {
-        const showAll = SettingsService.launcherAllModes || expanded === true
-        const order = showAll
-            ? root.primaryModeOrder.concat(root.secondaryModeOrder)
-            : root.primaryModeOrder.slice()
-        if (!showAll) {
-            const activeId = root.modeFor(root.query).id
-            if (root.secondaryModeOrder.indexOf(activeId) >= 0
-                    && order.indexOf(activeId) < 0)
-                order.push(activeId)
-        }
-        const items = []
-        for (const id of order) {
-            const found = root.modes.find(mode => mode.id === id)
-            if (found)
-                items.push(found)
-        }
-        return items
-    }
-
-    readonly property var visibleModeBarItems: root.visibleModeItems(false)
 
     function modeFor(query: string): var {
         const raw = query ?? ""
@@ -117,7 +91,7 @@ QtObject {
     function emptyText(modeId: string, query: string): string {
         switch (modeId) {
         case "calculate":
-            return Tr.t("Try 12 * 34, 15% of 240, sqrt(144), 0xff + 1")
+            return Tr.t("Try 12 * 34, 15% of 240, 10 km to miles, 100 usd to eur, btc price")
         case "desk":
             return Tr.t("Nothing on the desk by that name")
         case "windows":
@@ -146,28 +120,37 @@ QtObject {
         }
     }
 
-    function stepMode(delta: int, expanded = false): void {
-        const items = root.visibleModeItems(expanded === true)
-        if (items.length === 0)
-            return
-        const current = root.modeFor(root.query).id
-        const index = items.findIndex(item => item.id === current)
-        const next = items[(index + delta + items.length) % items.length]
-        root.query = next.prefix
-    }
-
     // ── QUERY AND SIZE ──────────────────────────────────────────────────────
     //
     // The query lives here, not in the panel, because with `launcherFits` the
     // panel height depends on the results and the island must know its size
     // before the panel exists. Cleared when the panel closes.
     property string query: ""
+    property bool passCreating: false
 
     property var fileResults: []
     property string fileTerm: ""
     property bool fileSearching: false
 
+    readonly property string calcScript:
+        Quickshell.shellPath("scripts/launcher_calc.py")
+    property var calcResult: null
+    property string calcTerm: ""
+    property string calcMode: ""
+    property string calcPendingTerm: ""
+    property string calcPendingMode: ""
+    property string calcActiveTerm: ""
+    property string calcActiveMode: ""
+    property bool calcLoading: false
+    property int calcSeq: 0
+    property var lastCalcAnswer: null
+
     onQueryChanged: {
+        root.updateFileSearch()
+        root.updateCalcSearch()
+    }
+
+    function updateFileSearch(): void {
         if (root.modeFor(root.query).id !== "files") {
             root.fileDebounce.stop()
             root.fileSearching = false
@@ -184,6 +167,106 @@ QtObject {
             return
         }
         root.fileDebounce.restart()
+    }
+
+    function updateCalcSearch(): void {
+        const modeId = root.modeFor(root.query).id
+        const raw = root.termFor(root.query)
+        const isCalcMode = modeId === "calculate"
+        const isPlainCalc = modeId === "apps"
+            && !root.parseSearchBang(raw)
+            && root.looksLikeMath(raw)
+
+        if ((!isCalcMode && !isPlainCalc) || raw === "") {
+            root.calcDebounce.stop()
+            root.calcProcess.running = false
+            root.calcLoading = false
+            root.calcPendingTerm = ""
+            root.calcPendingMode = ""
+            if (root.calcResult !== null || root.calcTerm !== "") {
+                root.calcTerm = ""
+                root.calcMode = ""
+                root.calcResult = null
+            }
+            return
+        }
+
+        if (root.calcTerm === raw && root.calcMode === modeId && root.calcResult !== null) {
+            root.calcDebounce.stop()
+            root.calcLoading = false
+            return
+        }
+
+        root.calcPendingTerm = raw
+        root.calcPendingMode = modeId
+        root.calcDebounce.interval = root.looksLikeNetworkCalc(raw) ? 220 : 45
+        root.calcDebounce.restart()
+    }
+
+    readonly property Timer calcDebounce: Timer {
+        interval: 45
+        onTriggered: root.runCalc()
+    }
+
+    function runCalc(): void {
+        const modeId = root.modeFor(root.query).id
+        const raw = root.termFor(root.query)
+        if (raw === "" || raw !== root.calcPendingTerm || modeId !== root.calcPendingMode)
+            return
+        root.calcSeq = root.calcSeq + 1
+        const reqId = root.calcSeq
+        root.calcActiveTerm = raw
+        root.calcActiveMode = modeId
+        root.calcLoading = true
+        root.calcProcess.running = false
+        const args = [
+            "python3",
+            root.calcScript,
+            "eval",
+            "--mode", modeId === "calculate" ? "calc" : "plain",
+            "--req-id", String(reqId)
+        ]
+        if (typeof root.lastCalcAnswer === "number" && Number.isFinite(root.lastCalcAnswer))
+            args.push("--ans", String(root.lastCalcAnswer))
+        args.push("--", raw)
+        root.calcProcess.command = args
+        root.calcProcess.running = true
+    }
+
+    readonly property Process calcProcess: Process {
+        onExited: {
+            if (!root.calcProcess.running)
+                root.calcLoading = false
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const trimmed = (text ?? "").trim()
+                if (trimmed === "") {
+                    if (!root.calcProcess.running)
+                        root.calcLoading = false
+                    return
+                }
+                let data = null
+                try {
+                    data = JSON.parse(trimmed)
+                } catch (error) {
+                    console.warn("Cannot parse launcher calc result:", error)
+                    if (!root.calcProcess.running)
+                        root.calcLoading = false
+                    return
+                }
+                if (!data || data.reqId !== root.calcSeq)
+                    return
+                const modeId = root.modeFor(root.query).id
+                const raw = root.termFor(root.query)
+                if (raw !== root.calcActiveTerm || modeId !== root.calcActiveMode)
+                    return
+                root.calcLoading = false
+                root.calcTerm = raw
+                root.calcMode = modeId
+                root.calcResult = data
+            }
+        }
     }
 
     readonly property Timer fileDebounce: Timer {
@@ -276,68 +359,38 @@ QtObject {
     }
 
     // Panel metrics, shared with the layout so the height math stays in sync.
-    readonly property int fieldHeight: 46
-    readonly property int modeBarHeight: 30
-    readonly property int hintBarHeight: 24
-    readonly property int shelfHeight: 78
-    readonly property int inspectorWidth: 268
-    readonly property int paneSpacing: 14
-    readonly property int rowHeight: Math.round(52 * Theme.density)
-    readonly property int rowSpacing: 4
-    readonly property int gap: 10
-
-    // Top up to 7 apps for the empty-query Quick-Launch App Shelf. Always
-    // ranked by frecency + dock-pin bonus, and never depends on `query`,
-    // `results`, `modeFor`, or `termFor`.
-    readonly property var quickApps: {
-        if (!root.applications || root.applications.length === 0)
-            return []
-        const list = root.applications.slice()
-        list.sort((a, b) => {
-            const weight = root.weightOf(b) - root.weightOf(a)
-            if (Math.abs(weight) > 0.0001)
-                return weight
-            const keptA = root.favourites.indexOf(a.id)
-            const keptB = root.favourites.indexOf(b.id)
-            if (keptA >= 0 && keptB >= 0 && keptA !== keptB)
-                return keptA - keptB
-            return a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
-        })
-        return list.slice(0, 7)
-    }
-
-    readonly property bool showsShelf: root.modeFor(root.query).id === "apps"
-        && root.termFor(root.query) === "" && root.quickApps.length > 0
+    readonly property int fieldHeight: 34
+    readonly property int rowHeight: 48
+    readonly property int rowSpacing: 2
+    readonly property int gap: 12
 
     readonly property int appColumns: 4
-    readonly property int appCellHeight: Math.round(98 * Theme.density)
+    readonly property int appCellHeight: 92
+    // The grid is only for an all-app result set (normally the empty query).
+    // Calculations, fallbacks and other non-app rows stay in the classic list
+    // so their text and subtitles remain readable.
     readonly property bool appGrid:
-        root.modeFor(root.query).id === "apps" && SettingsService.launcherLayout === "grid"
+        root.modeFor(root.query).id === "apps"
+        && SettingsService.launcherLayout === "grid"
+        && root.results.length > 0
+        && root.results.every(entry => entry.kind === "app")
 
-    // The emoji mode's row of groups, under the mode strip.
+    // The emoji mode's row of groups, under the field.
     readonly property int stripHeight: 30
     readonly property bool showsStrip: root.modeFor(root.query).id === "emoji"
-    readonly property bool showsHintBar: true
 
-    readonly property int panelWidth:
-        Math.round((SettingsService.launcherPreview ? 780 : 680) * Theme.islandPanelScale)
-
-    readonly property int resultsPaneWidth: SettingsService.launcherPreview
-        ? root.panelWidth - 2 * Theme.panelPadding - root.inspectorWidth - root.paneSpacing
-        : root.panelWidth - 2 * Theme.panelPadding
+    readonly property int panelWidth: Math.round(560 * Theme.islandPanelScale)
 
     // The emoji mode is a grid of glyphs rather than rows: square cells, as
-    // many to a line as the active results pane holds.
+    // many to a line as the panel holds.
     readonly property int emojiCell: 52
     readonly property int emojiColumns:
-        Math.max(4, Math.floor(root.resultsPaneWidth / root.emojiCell))
+        Math.max(4, Math.floor((root.panelWidth - 2 * Theme.panelPadding) / root.emojiCell))
 
-    // Field, mode bar, optional quick-launch shelf or emoji strip, divider, hint bar, gaps.
-    readonly property int chromeHeight: root.fieldHeight + root.modeBarHeight
-        + 3 * root.gap + 1
-        + (root.showsShelf ? root.shelfHeight + root.gap : 0)
+    // Field, divider, and the gap on either side of the divider, plus the
+    // strip and its gap when it shows.
+    readonly property int chromeHeight: root.fieldHeight + 2 * root.gap + 1
         + (root.showsStrip ? root.stripHeight + root.gap : 0)
-        + (root.showsHintBar ? root.hintBarHeight + root.gap : 0)
 
     // At least one row, for the "no results" line. Grids count lines of
     // cells, capped at the same number as a list of rows.
@@ -364,9 +417,13 @@ QtObject {
     }
 
     // Fixed height with a scrolling list, or (`launcherFits`) sized to the
-    // results up to `maxResults` rows.
+    // results up to `maxResults` rows. Keep room for the inline pass form.
     readonly property int panelHeight:
-        SettingsService.launcherFits ? root.heightFor(root.rows) : Math.round(620 * Theme.islandPanelScale)
+        SettingsService.launcherFits
+            ? (root.passCreating
+                ? Math.max(root.heightFor(root.rows), Math.round(440 * Theme.islandPanelScale))
+                : root.heightFor(root.rows))
+            : Math.round(520 * Theme.islandPanelScale)
 
     // Whitelisted math identifiers mapped to JS `Math` equivalents.
     readonly property var mathSymbols: ({
@@ -396,7 +453,49 @@ QtObject {
     })
 
     readonly property var mathFuncLead:
-        /^(sqrt|cbrt|abs|round|floor|ceil|sin|cos|tan|asin|acos|atan|log|log10|log2|ln|exp|pow|min|max)\s*\(/i
+        /^(sqrt|cbrt|abs|round|floor|ceil|trunc|sign|sin|cos|tan|asin|acos|atan|atan2|sind|cosd|tand|asind|acosd|atand|sinh|cosh|tanh|asinh|acosh|atanh|log|log10|log2|ln|exp|pow|hypot|min|max|sum|mean|avg|median|stddev|pstdev|stdev|variance|gcd|lcm|fact|factorial|ncr|comb|choose|npr|perm|deg|degrees|rad|radians|mod|xor)\s*\(/i
+
+    // Known fiat/crypto tickers and aliases for plain-mode quote/pair detection
+    // and network debounce classification.
+    readonly property var calcMoneyTokens: ({
+        aave: true, ada: true, aed: true, afn: true, algo: true, algorand: true, all: true, amd: true,
+        ang: true, aoa: true, apt: true, aptos: true, arb: true, arbitrum: true, ars: true, atom: true,
+        aud: true, avalanche: true, avax: true, awg: true, azn: true, baht: true, balboa: true, bam: true,
+        bbd: true, bch: true, bdt: true, bgn: true, bhd: true, bif: true, birr: true, bitcoin: true,
+        bmd: true, bnb: true, bnd: true, bob: true, bolivar: true, brl: true, bsd: true, btc: true,
+        btn: true, bwp: true, byn: true, bzd: true, cad: true, cardano: true, cdf: true, cedi: true,
+        chainlink: true, chf: true, clf: true, clp: true, cnh: true, cny: true, colon: true, cop: true,
+        cordoba: true, cosmos: true, crc: true, cup: true, cve: true, czk: true, dai: true, dash: true,
+        dh: true, dirham: true, dirhams: true, djf: true, dkk: true, doge: true, dogecoin: true, dollar: true,
+        dollars: true, dong: true, dop: true, dot: true, dram: true, dzd: true, egp: true, ern: true,
+        etb: true, etc: true, eth: true, ether: true, ethereum: true, eur: true, euro: true, euros: true,
+        fil: true, filecoin: true, fjd: true, fkp: true, fok: true, forint: true, franc: true, francs: true,
+        gbp: true, gel: true, ggp: true, ghs: true, gip: true, gmd: true, gnf: true, gtq: true,
+        guarani: true, gyd: true, hbar: true, hedera: true, hkd: true, hnl: true, hrk: true, hryvnia: true,
+        htg: true, huf: true, icp: true, idr: true, ils: true, imp: true, inr: true, iqd: true,
+        irr: true, isk: true, jep: true, jmd: true, jod: true, jpy: true, kes: true, kgs: true,
+        khr: true, kid: true, kmf: true, koruna: true, krona: true, kronor: true, krw: true, kwd: true,
+        kyat: true, kyd: true, kzt: true, lak: true, lari: true, lbp: true, lempira: true, link: true,
+        lira: true, litecoin: true, lkr: true, lrd: true, lsl: true, ltc: true, lyd: true, mad: true,
+        manat: true, matic: true, mdl: true, mga: true, mkd: true, mmk: true, mnt: true, monero: true,
+        mop: true, mru: true, mur: true, mvr: true, mwk: true, mxn: true, myr: true, mzn: true,
+        nad: true, naira: true, near: true, ngn: true, nio: true, nok: true, npr: true, nzd: true,
+        omr: true, op: true, optimism: true, pab: true, pen: true, pepe: true, peso: true, pesos: true,
+        pgk: true, php: true, pkr: true, pln: true, pol: true, polkadot: true, polygon: true, pound: true,
+        pounds: true, pyg: true, qar: true, quetzal: true, quid: true, rand: true, reais: true, real: true,
+        ripple: true, riyal: true, riyals: true, rmb: true, ron: true, rouble: true, rsd: true, rub: true,
+        ruble: true, rubles: true, rufiyaa: true, rupee: true, rupees: true, rwf: true, sar: true, sbd: true,
+        scr: true, sdg: true, sek: true, sgd: true, shekel: true, shekels: true, shib: true, shp: true,
+        sle: true, sll: true, sol: true, solana: true, som: true, somoni: true, sos: true, srd: true,
+        ssp: true, stellar: true, sterling: true, stn: true, sui: true, syp: true, szl: true, taka: true,
+        tenge: true, tether: true, thb: true, tjs: true, tmt: true, tnd: true, ton: true, toncoin: true,
+        top: true, tron: true, trx: true, "try": true, ttd: true, tvd: true, twd: true, tzs: true,
+        uah: true, ugx: true, uni: true, uniswap: true, usd: true, usdc: true, usdt: true, uyu: true,
+        uzs: true, vechain: true, ves: true, vet: true, vnd: true, vuv: true, won: true, wst: true,
+        xaf: true, xbt: true, xcd: true, xcg: true, xdr: true, xlm: true, xmr: true, xof: true,
+        xpf: true, xrp: true, yen: true, yer: true, yuan: true, zar: true, zcash: true, zec: true,
+        zloty: true, zmw: true, zwg: true, zwl: true
+    })
 
     property var applications: []
     property var providers: []
@@ -558,16 +657,96 @@ QtObject {
         root.refreshProviders()
     }
 
+    function isMoneyToken(token: string): bool {
+        const clean = String(token ?? "").trim().toLowerCase()
+        if (clean === "")
+            return false
+        if (/^(?:us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|r\$|[$€£¥₩₹₺₪₦₴₸₫₽])$/.test(clean))
+            return true
+        return root.calcMoneyTokens[clean] === true
+    }
+
+    function looksLikeConversion(raw: string): bool {
+        return /^(?:(?:us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|r\$|[$€£¥₩₹₺₪₦₴₸₫₽])\s*)?(?:[+-]?[\d.(]|(?:pi|tau|phi|e|ans|π|τ|φ)\b).+?(?:\s+(?:to|in|as)\s+|\s*(?:->|→)\s*)[a-zA-Z°µ$€£¥₩₹₺₪₦₴₸₫₽][a-zA-Z0-9°µ\/^²³._\s-]*$/i.test(raw)
+    }
+
+    function looksLikeQuoteOrPair(raw: string): bool {
+        const priceLead = raw.match(/^(?:price(?:\s+of)?\s+([a-zA-Z0-9$€£¥₩₹₺₪₦₴₸₫₽]+)(?:\s+(?:in\s+)?([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]+))?|([a-zA-Z0-9$€£¥₩₹₺₪₦₴₸₫₽]+)\s+price(?:\s+(?:in\s+)?([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]+))?)$/i)
+        if (priceLead) {
+            const asset = priceLead[1] || priceLead[3] || ""
+            return root.isMoneyToken(asset)
+        }
+        const pair = raw.match(/^([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]{1,12})\s+([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]{1,12})$/)
+        if (pair && root.isMoneyToken(pair[1]) && root.isMoneyToken(pair[2]))
+            return true
+        const leadSym = raw.match(/^(us\$|usd\$|cad\$|aud\$|nz\$|hk\$|c\$|a\$|s\$|r\$|[$€£¥₩₹₺₪₦₴₸₫₽])\s*[\d,._+\-*/() ]+\s+([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]{1,12})$/i)
+        if (leadSym && root.isMoneyToken(leadSym[2]))
+            return true
+        const amtPair = raw.match(/^[+-]?[\d,._]+\s+([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]{1,12})\s+([a-zA-Z$€£¥₩₹₺₪₦₴₸₫₽]{1,12})$/)
+        if (amtPair && root.isMoneyToken(amtPair[1]) && root.isMoneyToken(amtPair[2]))
+            return true
+        return false
+    }
+
+    function looksLikeNetworkCalc(raw: string): bool {
+        const text = String(raw ?? "").trim()
+        if (text === "")
+            return false
+        if (/[$€£¥₩₹₺₪₦₴₸₫₽]/.test(text) || /\bprice\b/i.test(text))
+            return true
+        const words = text.toLowerCase().match(/[a-z]{2,12}/g)
+        if (!words)
+            return false
+        for (const w of words) {
+            if (root.calcMoneyTokens[w] === true)
+                return true
+        }
+        return false
+    }
+
     function looksLikeMath(raw: string): bool {
         if (raw === "")
             return false
+        if (root.looksLikeConversion(raw) || root.looksLikeQuoteOrPair(raw))
+            return true
         if (/\d\s*%\s*of\s*-?\d/i.test(raw))
             return true
         if (root.mathFuncLead.test(raw))
             return true
-        if (/^0[xb][0-9a-f]+/i.test(raw))
+        if (/^0[xbo][0-9a-f_]+/i.test(raw))
             return true
-        return /\d/.test(raw) && /[+\-*/^%×÷−]/.test(raw)
+        if (/\d\s*!/.test(raw) || /^√/.test(raw))
+            return true
+        if (/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*(?:pi|tau|phi|π|τ|φ|e\b|\(|[a-z]+\()/i.test(raw))
+            return true
+        if (/^\s*\([^)]*\d/.test(raw))
+            return true
+        if (/\b(?:pi|tau|phi)\b|[πτφ]/i.test(raw) && /[+\-*/^%×÷−()]/.test(raw))
+            return true
+        if (typeof root.lastCalcAnswer === "number" && /\bans\b/i.test(raw))
+            return true
+        return /\d/.test(raw)
+            && /[+\-*/^%×÷−&|<>~]/.test(raw)
+            && !/^[a-zA-Z][a-zA-Z0-9_-]*-[a-zA-Z0-9_-]*$/.test(raw)
+    }
+
+    // Direct search bangs in plain mode: `g <query>` (web) and `yt <query>` (YouTube).
+    // The space + non-empty query is required so app names starting with `g` or `y`
+    // continue searching applications normally.
+    function parseSearchBang(raw: string): var {
+        const text = String(raw ?? "").trim()
+        const match = text.match(/^(g|yt)\s+(.+)$/i)
+        if (!match)
+            return null
+        const query = match[2].trim()
+        if (query === "")
+            return null
+        const bang = match[1].toLowerCase()
+        return {
+            bang: bang,
+            kind: bang === "yt" ? "youtube" : "web",
+            query: query
+        }
     }
 
     function search(query: string): var {
@@ -594,7 +773,19 @@ QtObject {
             return root.pass(raw)
         }
 
-        // A sum typed without the calculator's prefix, first.
+        const bang = root.parseSearchBang(raw)
+        if (bang) {
+            const primaryRow = bang.kind === "youtube"
+                ? root.youtubeSearchRow(bang.query)
+                : root.webSearchRow(bang.query)
+            const aliasMatch = root.aliasMatches(term)
+            const appRows = root.rank(term).filter(app => !aliasMatch.appIds[app.id])
+            const providerRows = root.matchProviders(term)
+            const extraFallbacks = root.fallbacks(raw, bang.kind, bang.query)
+            return [primaryRow].concat(aliasMatch.rows, appRows, providerRows, extraFallbacks)
+        }
+
+        // A sum, unit/currency conversion, or quote typed without the calculator's prefix, first.
         const sum = root.looksLikeMath(raw) ? root.calculate(raw, false) : []
         const aliasMatch = root.aliasMatches(term)
         const appRows = root.rank(term).filter(app => !aliasMatch.appIds[app.id])
@@ -702,25 +893,49 @@ QtObject {
     // background or in a terminal that stays open. Each row carries its
     // `argv`, not a function, which a model would drop on the way to a click.
     readonly property string defaultSearchUrl: "https://www.google.com/search?q="
+    readonly property string youtubeSearchUrl: "https://www.youtube.com/results?search_query="
 
     // Optional scheme, a dotted host, optional port and path, no spaces.
     readonly property var addressPattern: /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/
 
-    function fallbacks(text: string): var {
+    function webSearchRow(query: string): var {
+        const searchUrl = SettingsService.launcherSearchUrl || root.defaultSearchUrl
+        const searchHost = (searchUrl.match(/^https?:\/\/([^\/?#]+)/) ?? [])[1] ?? ""
+        return {
+            kind: "command",
+            id: "web",
+            icon: "󰜏",
+            name: Tr.t("Search the web for “%1”").arg(query),
+            subtitle: searchHost || Tr.t("Web search"),
+            argv: ["xdg-open", searchUrl + encodeURIComponent(query)]
+        }
+    }
+
+    function youtubeSearchRow(query: string): var {
+        return {
+            kind: "command",
+            id: "youtube",
+            icon: "󰗃",
+            name: Tr.t("Search YouTube for “%1”").arg(query),
+            subtitle: "youtube.com",
+            argv: ["xdg-open", root.youtubeSearchUrl + encodeURIComponent(query)]
+        }
+    }
+
+    function fallbacks(text: string, skipId = "", searchQueryOverride = ""): var {
         const query = text.trim()
         if (query === "")
             return []
-        const searchUrl = SettingsService.launcherSearchUrl || root.defaultSearchUrl
-        const searchHost = (searchUrl.match(/^https?:\/\/([^\/?#]+)/) ?? [])[1] ?? ""
+        const searchQuery = (searchQueryOverride || query).trim()
         const rows = []
         if (root.addressPattern.test(query))
             rows.push({ kind: "command", id: "open", icon: "󰖟",
                         name: Tr.t("Open %1").arg(query), subtitle: Tr.t("In the browser"),
                         argv: ["xdg-open", /^https?:\/\//.test(query) ? query : `https://${query}`] })
-        rows.push({ kind: "command", id: "web", icon: "󰜏",
-                    name: Tr.t("Search the web for “%1”").arg(query),
-                    subtitle: searchHost || Tr.t("Web search"),
-                    argv: ["xdg-open", searchUrl + encodeURIComponent(query)] })
+        if (skipId !== "web")
+            rows.push(root.webSearchRow(searchQuery))
+        if (skipId !== "youtube")
+            rows.push(root.youtubeSearchRow(searchQuery))
         rows.push({ kind: "command", id: "run", icon: "󰆍",
                     name: Tr.t("Run %1").arg(query), subtitle: Tr.t("As a command, in the background"),
                     argv: ["sh", "-c", query] })
@@ -777,21 +992,84 @@ QtObject {
     function calculate(expression: string, showBases: bool): var {
         if (expression === "")
             return []
-        const value = root.evaluate(expression)
-        if (value === null)
+        const expectedMode = showBases ? "calculate" : "apps"
+        if (root.calcTerm === expression && root.calcMode === expectedMode && root.calcResult !== null) {
+            const res = root.calcResult
+            if (res.ok === true) {
+                const num = typeof res.numericValue === "number" && Number.isFinite(res.numericValue)
+                    ? res.numericValue : null
+                let subtitle = String(res.subtitle ?? "")
+                if (subtitle === "") {
+                    const parts = [String(res.expression || expression)]
+                    if (showBases && res.bases) {
+                        if (res.bases.hex) parts.push(String(res.bases.hex))
+                        if (res.bases.bin) parts.push(String(res.bases.bin))
+                    }
+                    parts.push(Tr.t("Enter copies it"))
+                    subtitle = parts.join("  ·  ")
+                }
+                const formatted = String(res.formatted ?? "")
+                return [{
+                    kind: "calculation",
+                    id: String(res.category || "calc"),
+                    icon: "󰃬",
+                    name: formatted,
+                    subtitle: subtitle,
+                    expression: String(res.expression || expression),
+                    numericValue: num,
+                    copyText: String(res.copyText ?? formatted)
+                }]
+            }
+            if (!showBases)
+                return []
+            const code = String(res.errorCode ?? "")
+            if (code === "offline" || code === "unknown_currency"
+                    || code === "unit_mismatch" || code === "math") {
+                return [{
+                    kind: "calculation",
+                    id: "calc-info",
+                    icon: "󰃬",
+                    name: String(res.error || Tr.t("Could not evaluate expression")),
+                    subtitle: String(res.hint || expression),
+                    expression: expression,
+                    numericValue: null,
+                    copyable: false
+                }]
+            }
             return []
-        const parts = [expression]
-        if (showBases && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff) {
-            parts.push(`0x${value.toString(16)}`)
-            if (value <= 0xffff)
-                parts.push(`0b${value.toString(2)}`)
         }
-        parts.push(Tr.t("Enter copies it"))
-        return [{
-            kind: "calculation", id: "", icon: "󰃬",
-            name: `${value}`, subtitle: parts.join("  ·  "),
-            expression: expression, numericValue: value
-        }]
+
+        // Fast synchronous preview for basic arithmetic while `launcher_calc.py` runs.
+        const value = root.evaluate(expression)
+        if (value !== null) {
+            const parts = [expression]
+            if (showBases && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff) {
+                parts.push(`0x${value.toString(16)}`)
+                if (value <= 0xffff)
+                    parts.push(`0b${value.toString(2)}`)
+            }
+            parts.push(Tr.t("Enter copies it"))
+            return [{
+                kind: "calculation", id: "", icon: "󰃬",
+                name: `${value}`, subtitle: parts.join("  ·  "),
+                expression: expression, numericValue: value,
+                copyText: `${value}`
+            }]
+        }
+
+        if (showBases && root.calcLoading && root.looksLikeNetworkCalc(expression)) {
+            return [{
+                kind: "calculation",
+                id: "calc-info",
+                icon: "󰃬",
+                name: Tr.t("Fetching rates…"),
+                subtitle: expression,
+                expression: expression,
+                numericValue: null,
+                copyable: false
+            }]
+        }
+        return []
     }
 
     function evaluate(expression: string): var {
@@ -1070,8 +1348,14 @@ QtObject {
         else if (entry.kind === "window")
             HyprlandService.focusWindow(entry.id)
         else if (entry.kind === "calculation") {
-            root.copy(entry.name)
-            OsdService.requested("󰃬", Tr.t("Copied %1").arg(entry.name), -1)
+            if (entry.copyable === false || entry.id === "calc-info")
+                return
+            const toCopy = entry.copyText !== undefined && String(entry.copyText) !== ""
+                ? String(entry.copyText) : String(entry.name)
+            if (typeof entry.numericValue === "number" && Number.isFinite(entry.numericValue))
+                root.lastCalcAnswer = entry.numericValue
+            root.copy(toCopy)
+            OsdService.requested("󰃬", Tr.t("Copied %1").arg(toCopy), -1)
         }
         else if (entry.kind === "clip") {
             ClipboardService.copy(entry.id)

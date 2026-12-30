@@ -89,7 +89,8 @@ SettingsSection {
         SettingRow {
             label: Tr.t("App view")
             reading: SettingsService.launcherLayout === "grid"
-                ? Tr.t("Four-column icon grid") : Tr.t("Detailed list with subtitles")
+                ? Tr.t("Four-column icon grid")
+                : Tr.t("List with subtitles")
 
             SegmentedControl {
                 options: [
@@ -100,30 +101,6 @@ SettingsSection {
                 iconSize: 13
                 current: SettingsService.launcherLayout
                 onSelected: id => SettingsService.set("launcherLayout", id)
-            }
-        }
-
-        SettingRow {
-            label: Tr.t("Live preview pane")
-            reading: SettingsService.launcherPreview
-                ? Tr.t("Split-pane inspector beside results (Ctrl+P)")
-                : Tr.t("Compact single-pane launcher")
-
-            ToggleSwitch {
-                checked: SettingsService.launcherPreview
-                onToggled: checked => SettingsService.set("launcherPreview", checked)
-            }
-        }
-
-        SettingRow {
-            label: Tr.t("Show niche modes in strip")
-            reading: SettingsService.launcherAllModes
-                ? Tr.t("Pass, Windows, Timer and Emoji always shown")
-                : Tr.t("Tucked under More (sigils still work)")
-
-            ToggleSwitch {
-                checked: SettingsService.launcherAllModes
-                onToggled: checked => SettingsService.set("launcherAllModes", checked)
             }
         }
 
