@@ -1,7 +1,7 @@
 // ╭──────────────────────────────────────────────────────────────────────────╮
 // │                                                                          │
 // │   S T U D I O   H O M E   S E C T I O N                                  │
-// │   settings · live wallpaper studio, vibe presets and quick links         │
+// │   settings · live wallpaper studio, quick setup and theme systems        │
 // │                                                                          │
 // │   github.com/andreumassanet/impasto                                      │
 // │                                                                          │
@@ -17,8 +17,8 @@ import "../services"
 import "../components"
 
 // The landing studio dashboard inside Settings: live wallpaper hero banner,
-// current system aesthetics strip, one-click vibe presets, and quick jumps
-// into the most-used customization sections.
+// dismissible first-run quick setup card, current system aesthetics strip,
+// canonical OS theme systems picker, and quick jumps into settings sections.
 SettingsSection {
     id: root
 
@@ -26,6 +26,7 @@ SettingsSection {
     property string tab: ""
 
     signal openSection(string sectionId)
+    signal openTab(string sectionId, string tabId)
     signal panelRequested(string panel)
 
     property bool applySystemLayout: true
@@ -34,100 +35,74 @@ SettingsSection {
         ThemeService.designSystemOf(SettingsService.designSystem)
         ?? SettingsService.designSystems[0]
 
-    readonly property var presets: [
-        {
-            id: "spatial_midnight",
-            name: "Spatial Midnight",
-            tagline: "Deep slate & crisp depth",
-            palette: "eclipse",
-            shellMood: "spatial",
-            surfaceStyle: "classic",
-            uiBorderStyle: "subtle",
-            uiRadius: "default",
-            uiDensity: "comfortable"
-        },
-        {
-            id: "aurora_studio",
-            name: "Aurora Studio",
-            tagline: "Luminous glass & glow",
-            palette: "tokyo_night",
-            shellMood: "aurora",
-            surfaceStyle: "glass",
-            uiBorderStyle: "accent",
-            uiRadius: "soft",
-            uiDensity: "comfortable"
-        },
-        {
-            id: "arctic_liquid",
-            name: "Arctic Liquid",
-            tagline: "Frosted cool spacious pane",
-            palette: "nord",
-            shellMood: "frosted",
-            surfaceStyle: "liquid",
-            uiBorderStyle: "luminous",
-            uiRadius: "soft",
-            uiDensity: "spacious"
-        },
-        {
-            id: "alabaster_light",
-            name: "Alabaster Light",
-            tagline: "Crisp light Orrery studio",
-            palette: "zenith",
-            shellMood: "frosted",
-            surfaceStyle: "liquid",
-            uiBorderStyle: "luminous",
-            uiRadius: "default",
-            uiDensity: "comfortable"
-        },
-        {
-            id: "cyber_noir",
-            name: "Cyber Noir",
-            tagline: "OLED sharp high-contrast",
-            palette: "cassini",
-            shellMood: "obsidian",
-            surfaceStyle: "classic",
-            uiBorderStyle: "accent",
-            uiRadius: "sharp",
-            uiDensity: "compact"
-        }
-    ]
+    readonly property string setupBrowserName:
+        DefaultsService.roleOf("browser")?.currentApp?.name || Tr.t("Not set")
+    readonly property string setupFilesName:
+        DefaultsService.roleOf("files")?.currentApp?.name || Tr.t("Not set")
 
     readonly property var quickLinks: [
         {
             section: "appearance",
+            tab: "wallpaper",
             icon: IconService.glyph("nav.appearance", "󰏘"),
             title: Tr.t("Appearance"),
-            detail: Tr.t("Mood, wallpaper, palette & type")
+            detail: Tr.t("Atmosphere, wallpaper, palette & type")
         },
         {
             section: "icons",
+            tab: "",
             icon: IconService.glyph("nav.icons", "󰀻"),
             title: Tr.t("Icons"),
             detail: Tr.t("Icon packs, glyphs & overrides")
         },
         {
             section: "bar",
+            tab: "",
             icon: IconService.glyph("nav.bar", "󰧨"),
             title: Tr.t("Bar"),
             detail: Tr.t("Layout, style & workspaces")
         },
         {
+            section: "dock",
+            tab: "",
+            icon: IconService.glyph("nav.dock", "󱂩"),
+            title: Tr.t("Dock"),
+            detail: Tr.t("Pinned apps, edge & magnify")
+        },
+        {
             section: "launcher",
+            tab: "",
             icon: IconService.glyph("nav.launcher", "󰍉"),
             title: Tr.t("Launcher"),
-            detail: Tr.t("Preview pane, sigils & clipboard")
+            detail: Tr.t("Modes, preview pane & clipboard")
+        },
+        {
+            section: "defaults",
+            tab: "",
+            icon: IconService.glyph("nav.defaults", "󰣆"),
+            title: Tr.t("Default Apps"),
+            detail: Tr.t("Browser, files, terminal & media")
         },
         {
             section: "windows",
+            tab: "",
             icon: IconService.glyph("nav.windows", "󰖯"),
             title: Tr.t("Windows"),
             detail: Tr.t("Gaps, glass, shadows & motion")
         },
         {
+            section: "keys",
+            tab: "",
+            icon: IconService.glyph("nav.keys", "󰌌"),
+            title: Tr.t("Keys"),
+            detail: Tr.t("Shell & Hyprland shortcuts")
+        },
+        {
             section: "system",
+            tab: "",
             icon: IconService.glyph("nav.system", "󰍛"),
-            title: Tr.t("System"),
-            detail: Tr.t("Profiles, language & diagnostics")
+            title: Tr.t("System & Health"),
+            detail: Tr.t("Profiles, recovery, health & machine")
         }
     ]
 
@@ -157,36 +132,8 @@ SettingsSection {
         return Tr.t("Classic")
     }
 
-    function presetActive(preset: var): bool {
-        return SettingsService.shellMood === preset.shellMood
-            && SettingsService.surfaceStyle === preset.surfaceStyle
-            && SettingsService.uiBorderStyle === preset.uiBorderStyle
-            && SettingsService.uiRadius === preset.uiRadius
-            && SettingsService.uiDensity === preset.uiDensity
-            && ThemeService.activeId === preset.palette
-            && SettingsService.customAccent === ""
-    }
-
-    function applyPreset(preset: var): void {
-        SettingsService.set("shellMood", preset.shellMood)
-        SettingsService.set("surfaceStyle", preset.surfaceStyle)
-        SettingsService.set("uiBorderStyle", preset.uiBorderStyle)
-        SettingsService.set("uiRadius", preset.uiRadius)
-        SettingsService.set("uiDensity", preset.uiDensity)
-        SettingsService.set("customAccent", "")
-        ThemeService.setTheme(preset.palette)
-        OsdService.requested("󰏘", Tr.t("Applied %1").arg(preset.name), -1)
-    }
-
     function paletteOf(paletteId: string): var {
         return Palettes.byId(paletteId)
-    }
-
-    function previewGround(moodId: string): color {
-        if (moodId === "aurora") return "#0d1220"
-        if (moodId === "frosted") return "#151b28"
-        if (moodId === "obsidian") return "#050507"
-        return "#0b0d13"
     }
 
     // ── LIVE WALLPAPER HERO BANNER ──────────────────────────────────────────
@@ -322,12 +269,9 @@ SettingsSection {
                         HeroMetaPill {
                             visible: SettingsService.gameMode
                             icon: "󰺵"
-                            text: Tr.t("Game mode · Off")
+                            text: Tr.t("Game mode active · Open menu")
                             clickable: true
-                            onClicked: {
-                                SettingsService.set("gameMode", false)
-                                OsdService.requested("󰺵", Tr.t("Game mode off"), -1)
-                            }
+                            onClicked: root.panelRequested("session")
                         }
 
                         Item { Layout.fillWidth: true }
@@ -384,6 +328,172 @@ SettingsSection {
         }
     }
 
+    // ── FIRST-RUN QUICK SETUP ───────────────────────────────────────────────
+
+    Rectangle {
+        id: quickSetupCard
+
+        Layout.fillWidth: true
+        visible: !SettingsService.onboardingDismissed
+        implicitHeight: setupCol.implicitHeight + 28
+        radius: Theme.radiusLarge
+        color: Theme.surfaceIn(QsWindow.window)
+        border.color: Qt.alpha(Theme.accent, 0.35)
+        border.width: Theme.borderWidth
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: quickSetupCard.border.width
+            visible: Theme.useSpecularChrome
+            radius: Math.max(0, quickSetupCard.radius - quickSetupCard.border.width)
+
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.accentWash }
+                GradientStop { position: 0.45; color: Theme.cardWashTop }
+                GradientStop { position: 1.0; color: Theme.cardWashBottom }
+            }
+        }
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.topMargin: quickSetupCard.border.width
+            anchors.leftMargin: Math.max(12, quickSetupCard.radius * 0.75)
+            anchors.rightMargin: Math.max(12, quickSetupCard.radius * 0.75)
+            height: 1
+            visible: Theme.useSpecularChrome
+            color: Theme.specularLine
+        }
+
+        ColumnLayout {
+            id: setupCol
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 14
+            spacing: 10
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+
+                Rectangle {
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
+                    radius: Theme.radiusMedium
+                    color: Theme.accentWashStrong
+                    border.color: Qt.alpha(Theme.accent, 0.45)
+                    border.width: 1
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰓅"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 14
+                        color: Theme.accent
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: Tr.t("Quick setup")
+                        elide: Text.ElideRight
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeRegular
+                        font.weight: Font.DemiBold
+                        color: Theme.text
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: Tr.t("Configure the essentials for your desk")
+                        elide: Text.ElideRight
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeLabel
+                        color: Theme.textMuted
+                    }
+                }
+
+                PillButton {
+                    text: Tr.t("Dismiss")
+                    implicitHeight: 26
+                    onClicked: SettingsService.set("onboardingDismissed", true)
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                color: Theme.borderIn(QsWindow.window)
+            }
+
+            SetupRow {
+                icon: IconService.glyph("nav.appearance", "󰏘")
+                label: Tr.t("Theme & Look")
+                reading: `${root.activeSystem.shortLabel} · ${Tr.t(Theme.activeName)}`
+
+                PillButton {
+                    text: Tr.t("Open")
+                    implicitHeight: 26
+                    onClicked: root.openTab("appearance", "wallpaper")
+                }
+            }
+
+            SetupRow {
+                icon: IconService.glyph("nav.defaults", "󰣆")
+                label: Tr.t("Default Browser & Files")
+                reading: `${root.setupBrowserName} · ${root.setupFilesName}`
+
+                PillButton {
+                    text: Tr.t("Open")
+                    implicitHeight: 26
+                    onClicked: root.openTab("defaults", "")
+                }
+            }
+
+            SetupRow {
+                icon: IconService.glyph("nav.monitors", "󰍹")
+                label: Tr.t("Displays")
+                reading: Tr.t("%1 connected").arg(MonitorService.monitors.length)
+
+                PillButton {
+                    text: Tr.t("Open")
+                    implicitHeight: 26
+                    onClicked: root.openTab("monitors", "")
+                }
+            }
+
+            SetupRow {
+                icon: IconService.glyph("nav.keys", "󰌌")
+                label: Tr.t("Keys & Feature Health")
+                reading: Tr.t("Shortcuts and dependency checks")
+
+                RowLayout {
+                    spacing: 6
+
+                    PillButton {
+                        text: Tr.t("Keys")
+                        implicitHeight: 26
+                        onClicked: root.openTab("keys", "")
+                    }
+
+                    PillButton {
+                        text: Tr.t("Health")
+                        active: true
+                        implicitHeight: 26
+                        onClicked: root.openTab("system", "health")
+                    }
+                }
+            }
+        }
+    }
+
     // ── LIVE STATUS STRIP ───────────────────────────────────────────────────
 
     RowLayout {
@@ -401,10 +511,10 @@ SettingsSection {
 
         StatusPillCard {
             Layout.fillWidth: true
-            eyebrow: Tr.t("MOOD")
+            eyebrow: Tr.t("ATMOSPHERE")
             value: root.activeMoodLabel
             detail: SettingsService.gameMode
-                ? Tr.t("Game mode override") : Tr.t("Shell atmosphere")
+                ? Tr.t("Game mode override") : Tr.t("Surface atmosphere")
             icon: "󰖨"
         }
 
@@ -721,224 +831,7 @@ SettingsSection {
         }
     }
 
-    // ── VIBE PRESETS ────────────────────────────────────────────────────────
-
-    SettingGroup {
-        bare: true
-        title: Tr.t("Vibe presets")
-        note: Tr.t("One-click desktop themes pairing shell mood, surface material, borders, corners, density and palette.")
-
-        Flow {
-            id: presetFlow
-
-            Layout.fillWidth: true
-            spacing: 10
-
-            readonly property int columns: presetFlow.width >= 760 ? 5 : 3
-            readonly property int tileWidth: Math.max(
-                148,
-                Math.floor((presetFlow.width - (presetFlow.columns - 1) * presetFlow.spacing)
-                    / presetFlow.columns))
-
-            Repeater {
-                model: root.presets
-
-                delegate: Rectangle {
-                    id: presetCard
-
-                    required property var modelData
-                    readonly property var pal: root.paletteOf(presetCard.modelData.palette)
-                    readonly property var palColors: presetCard.pal?.colors ?? null
-                    readonly property color swatchAccent: presetCard.palColors?.accent ?? Theme.accent
-                    readonly property color swatchBg: presetCard.palColors?.background ?? root.previewGround(presetCard.modelData.shellMood)
-                    readonly property bool active: root.presetActive(presetCard.modelData)
-
-                    width: presetFlow.tileWidth
-                    implicitHeight: presetCol.implicitHeight + 20
-                    radius: Theme.radiusLarge
-                    color: presetCard.active
-                        ? Theme.surfaceElevated : Theme.surfaceIn(QsWindow.window)
-                    border.color: presetCard.active
-                        ? Theme.accent
-                        : (presetMouse.containsMouse
-                            ? Qt.alpha(Theme.accent, 0.55) : Theme.borderIn(QsWindow.window))
-                    border.width: presetCard.active ? 2 : Theme.borderWidth
-
-                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
-                    Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
-
-                    // Subtle wash overlay.
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: presetCard.border.width
-                        radius: Math.max(0, presetCard.radius - presetCard.border.width)
-
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0.0
-                                color: presetCard.active
-                                    ? Theme.accentWash : Theme.cardWashTop
-                            }
-                            GradientStop { position: 1.0; color: Theme.cardWashBottom }
-                        }
-                    }
-
-                    // Specular top edge.
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.topMargin: presetCard.border.width
-                        anchors.leftMargin: Math.max(10, presetCard.radius * 0.7)
-                        anchors.rightMargin: Math.max(10, presetCard.radius * 0.7)
-                        height: 1
-                        color: presetCard.active ? Qt.alpha(Theme.accent, 0.55) : Theme.specularLine
-                    }
-
-                    MouseArea {
-                        id: presetMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.applyPreset(presetCard.modelData)
-                    }
-
-                    ColumnLayout {
-                        id: presetCol
-
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: 10
-                        spacing: 9
-
-                        // Mini mood + palette preview strip.
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 54
-                            radius: Theme.radiusSmall
-                            color: presetCard.swatchBg
-                            border.color: presetCard.modelData.uiBorderStyle === "accent"
-                                ? Qt.alpha(presetCard.swatchAccent, 0.65)
-                                : (presetCard.modelData.uiBorderStyle === "luminous"
-                                    ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(1, 1, 1, 0.12))
-                            border.width: 1
-
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: 1
-                                radius: Math.max(0, parent.radius - 1)
-
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: "transparent" }
-                                    GradientStop { position: 1.0; color: Qt.alpha(presetCard.swatchAccent, 0.22) }
-                                }
-                            }
-
-                            // Mini bar capsule at top.
-                            Rectangle {
-                                anchors.top: parent.top
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.topMargin: 7
-                                width: Math.min(parent.width - 20, 68)
-                                height: 9
-                                radius: presetCard.modelData.uiRadius === "sharp" ? 2 : 5
-                                color: presetCard.palColors?.surface ?? root.previewGround(presetCard.modelData.shellMood)
-                                border.color: Qt.alpha(presetCard.swatchAccent, 0.45)
-                                border.width: 1
-                            }
-
-                            // Colour swatch row.
-                            Row {
-                                anchors.bottom: parent.bottom
-                                anchors.left: parent.left
-                                anchors.margins: 8
-                                spacing: 4
-
-                                Repeater {
-                                    model: presetCard.pal?.swatches ?? []
-
-                                    Rectangle {
-                                        required property string modelData
-                                        width: 10
-                                        height: 10
-                                        radius: presetCard.modelData.uiRadius === "sharp" ? 2 : 5
-                                        color: modelData
-                                        border.color: Qt.rgba(0, 0, 0, 0.2)
-                                        border.width: 1
-                                    }
-                                }
-                            }
-
-                            // Active checkmark badge.
-                            Rectangle {
-                                anchors.bottom: parent.bottom
-                                anchors.right: parent.right
-                                anchors.margins: 6
-                                visible: presetCard.active
-                                width: 18
-                                height: 18
-                                radius: 9
-                                color: Theme.accent
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰄬"
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 10
-                                    color: Theme.accentText
-                                }
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: Tr.t(presetCard.modelData.name)
-                                elide: Text.ElideRight
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeSmall
-                                font.weight: Font.DemiBold
-                                color: presetCard.active ? Theme.accent : Theme.text
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: Tr.t(presetCard.modelData.tagline)
-                                elide: Text.ElideRight
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
-                                color: Theme.textMuted
-                            }
-                        }
-
-                        Rectangle {
-                            implicitWidth: moodTag.implicitWidth + 12
-                            implicitHeight: 18
-                            radius: Theme.radiusPill
-                            color: presetCard.active
-                                ? Theme.accentWashStrong : Theme.surfaceHoverIn(QsWindow.window)
-
-                            Text {
-                                id: moodTag
-                                anchors.centerIn: parent
-                                text: `${presetCard.modelData.shellMood} · ${presetCard.modelData.surfaceStyle}`
-                                font.family: Theme.fontMono
-                                font.pixelSize: 8
-                                color: presetCard.active ? Theme.accent : Theme.textMuted
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // ── QUICK CUSTOMISE (3 × 2 GRID) ────────────────────────────────────────
+    // ── QUICK CUSTOMISE (3 × 3 GRID) ────────────────────────────────────────
 
     SettingGroup {
         bare: true
@@ -998,7 +891,9 @@ SettingsSection {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.openSection(linkCard.modelData.section)
+                        onClicked: root.openTab(
+                            linkCard.modelData.section,
+                            linkCard.modelData.tab ?? "")
                     }
 
                     RowLayout {
@@ -1071,6 +966,66 @@ SettingsSection {
     }
 
     // ── LOCAL HELPERS ───────────────────────────────────────────────────────
+
+    component SetupRow: RowLayout {
+        id: setupRow
+
+        property string icon: ""
+        property string label: ""
+        property string reading: ""
+        default property alias action: actionSlot.data
+
+        Layout.fillWidth: true
+        spacing: 10
+
+        Rectangle {
+            Layout.preferredWidth: 26
+            Layout.preferredHeight: 26
+            radius: Theme.radiusSmall
+            color: Theme.island
+            border.color: Theme.borderIn(QsWindow.window)
+            border.width: 1
+
+            Text {
+                anchors.centerIn: parent
+                text: setupRow.icon
+                font.family: Theme.fontMono
+                font.pixelSize: 12
+                color: Theme.accent
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
+
+            Text {
+                Layout.fillWidth: true
+                text: setupRow.label
+                elide: Text.ElideRight
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeSmall
+                font.weight: Font.Medium
+                color: Theme.text
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: setupRow.reading !== ""
+                text: setupRow.reading
+                elide: Text.ElideRight
+                font.family: Theme.fontFamily
+                font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
+                color: Theme.textMuted
+            }
+        }
+
+        RowLayout {
+            id: actionSlot
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 6
+        }
+    }
 
     component HeroMetaPill: Rectangle {
         id: metaPill

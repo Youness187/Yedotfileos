@@ -68,7 +68,12 @@ FocusScope {
     function toggleGameMode(): void {
         const next = !SettingsService.gameMode
         SettingsService.set("gameMode", next)
-        OsdService.requested("󰺵", Tr.t(next ? "Game mode on" : "Game mode off"), -1)
+        OsdService.requested(
+            "󰺵",
+            next
+                ? Tr.t("Game mode on — animations, blur, shadow & glass off")
+                : Tr.t("Game mode off"),
+            -1)
     }
 
     Keys.onLeftPressed: root.move(-1)
@@ -92,7 +97,7 @@ FocusScope {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 12
+        spacing: 10
 
         // ── HEADER ──────────────────────────────────────────────────────────
 
@@ -370,6 +375,53 @@ FocusScope {
                             root.activate(tile.modelData)
                         }
                     }
+                }
+            }
+        }
+
+        // ── GAME MODE STATUS / HINT ─────────────────────────────────────────
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: SettingsService.gameMode ? 24 : 16
+            Layout.fillHeight: false
+            radius: Theme.radiusPill
+            color: SettingsService.gameMode ? Theme.accentWash : "transparent"
+            border.color: SettingsService.gameMode ? Qt.alpha(Theme.accent, 0.4) : "transparent"
+            border.width: SettingsService.gameMode ? 1 : 0
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: SettingsService.gameMode ? 10 : 2
+                anchors.rightMargin: SettingsService.gameMode ? 10 : 2
+                spacing: 6
+
+                Text {
+                    text: "󰺵"
+                    font.family: Theme.fontMono
+                    font.pixelSize: Math.max(10, Theme.fontSizeLabel)
+                    color: SettingsService.gameMode ? Theme.accent : Theme.textMuted
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: SettingsService.gameMode
+                        ? Tr.t("Game mode active · Disables animations, blur, shadow and glass")
+                        : Tr.t("Press G for Game mode · Disables animations, blur, shadow and glass")
+                    elide: Text.ElideRight
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
+                    font.weight: SettingsService.gameMode ? Font.Medium : Font.Normal
+                    color: SettingsService.gameMode ? Theme.text : Theme.textMuted
+                }
+
+                Text {
+                    visible: SettingsService.gameMode
+                    text: Tr.t("G · Turn off")
+                    font.family: Theme.fontMono
+                    font.pixelSize: Math.max(8, Theme.fontSizeLabel - 2)
+                    font.weight: Font.DemiBold
+                    color: Theme.accent
                 }
             }
         }
