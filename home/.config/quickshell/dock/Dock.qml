@@ -40,6 +40,7 @@ PanelWindow {
     signal launcherRequested()
 
     readonly property string screenName: root.screen?.name ?? ""
+    readonly property var displayLayout: MonitorService.layoutForScreen(root.screenName)
 
     // Whether this is the screen being worked on — the same answer the island
     // uses, so the two never disagree about where you are (`shell.qml`).
@@ -209,8 +210,13 @@ PanelWindow {
     // the launcher button it is never empty. Set to one dock, it is drawn only
     // on the screen being worked on; it reserves nothing either way, so a
     // crossing moves no window.
-    visible: DockService.shownOn(root.screenName)
-        && (DockService.everywhere || root.live)
+    readonly property bool dockAllowedHere: root.displayLayout.dockEnabled === true
+        ? (DockService.count > 0 || DockService.hasLauncher)
+            && DockService.coveredScreens.indexOf(" " + root.screenName + " ") < 0
+        : (root.displayLayout.dockEnabled === false ? false : DockService.shownOn(root.screenName))
+
+    visible: root.dockAllowedHere
+        && (root.displayLayout.dockEnabled === true || DockService.everywhere || root.live)
 
     // ── CONTEXT MENU ────────────────────────────────────────────────────────
     //

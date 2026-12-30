@@ -12,7 +12,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Wayland
+
+import "../theme"
 
 // Idle lock, screen off and suspend, in place of hypridle.
 //
@@ -31,6 +34,61 @@ Singleton {
     // a new session starts as the settings say.
     property bool keepAwake: false
 
+    // External blocking inhibitors read on demand via `systemd-inhibit`.
+    property var externalInhibitors: []
+
+    readonly property var activeReasons: {
+        const reasons = []
+        if (root.keepAwake)
+            reasons.push(Tr.t("Keep awake toggle"))
+        if (RecorderService.recording)
+            reasons.push(Tr.t("Screen recording"))
+        for (const entry of root.externalInhibitors)
+            reasons.push(entry)
+        return reasons
+    }
+
+    readonly property bool inhibited: root.activeReasons.length > 0
+
+    readonly property Process inhibitorProbe: Process {
+        command: ["systemd-inhibit", "--list", "--mode=block", "--no-legend"]
+        stdout: StdioCollector {
+            onStreamFinished: root.ingestInhibitors(text)
+        }
+        onExited: exitCode => {
+            if (exitCode !== 0)
+                root.externalInhibitors = []
+        }
+    }
+
+    function refreshInhibitors(): void {
+        if (!root.inhibitorProbe.running)
+            root.inhibitorProbe.running = true
+    }
+
+    function ingestInhibitors(raw: string): void {
+        const found = []
+        const pattern = /^(.+?)\s+(\d+)\s+(\S+)\s+(\d+)\s+(\S+)\s+((?:shutdown|sleep|idle|handle-[a-z-]+)(?::(?:shutdown|sleep|idle|handle-[a-z-]+))*)\s+(.+?)\s+(block(?:-weak)?|delay)$/
+        for (const line of String(raw ?? "").split("\n")) {
+            const trimmed = line.trim()
+            if (trimmed === "")
+                continue
+            const match = trimmed.match(pattern)
+            if (!match)
+                continue
+            const who = match[1].trim()
+            const what = match[6].trim()
+            const why = match[7].trim()
+            const scopes = what.split(":")
+            if (scopes.indexOf("idle") < 0 && scopes.indexOf("sleep") < 0)
+                continue
+            const label = (why !== "" && why !== "-") ? `${who} — ${why}` : `${who} (${what})`
+            if (found.indexOf(label) < 0)
+                found.push(label)
+        }
+        root.externalInhibitors = found
+    }
+
     // A screen already turned off by idle comes back on when keeping awake
     // starts: nothing but this and SUPER + SHIFT + D wakes it.
     onKeepAwakeChanged: {
@@ -39,7 +97,7 @@ Singleton {
     }
 
     readonly property IdleMonitor lockWatch: IdleMonitor {
-        enabled: root.lockAfter > 0 && !root.keepAwake
+        enabled: root.lockAfter > 0 && !root.keepAwake && !RecorderService.recording
         timeout: root.lockAfter * 60
         respectInhibitors: true
 
@@ -51,14 +109,14 @@ Singleton {
     }
 
     readonly property IdleMonitor screenWatch: IdleMonitor {
-        enabled: root.screenAfter > 0 && !root.keepAwake
+        enabled: root.screenAfter > 0 && !root.keepAwake && !RecorderService.recording
         timeout: root.screenAfter * 60
         respectInhibitors: true
         onIsIdleChanged: root.screen(!screenWatch.isIdle)
     }
 
     readonly property IdleMonitor sleepWatch: IdleMonitor {
-        enabled: root.suspendAfter > 0 && !root.keepAwake
+        enabled: root.suspendAfter > 0 && !root.keepAwake && !RecorderService.recording
         timeout: root.suspendAfter * 60
         respectInhibitors: true
 

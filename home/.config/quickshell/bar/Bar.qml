@@ -94,7 +94,9 @@ PanelWindow {
     // outer gap so the bar lines up with tiled windows.
     readonly property int edgeMargin: SettingsService.barSideMargin
 
-    readonly property string style: SettingsService.barStyle
+    readonly property var displayLayout: MonitorService.layoutForScreen(root.screen?.name ?? "")
+
+    readonly property string style: root.displayLayout.barStyle || SettingsService.barStyle
     readonly property bool spread: root.style === "spread"
     // The bezel is one capsule too, spanning the top edge.
     readonly property bool unified: root.style === "island" || root.style === "bezel"
@@ -252,7 +254,9 @@ PanelWindow {
     // window is zen on its own, and only the readout rises over the window.
     readonly property bool covered: !!root.screen
         && DockService.coveredScreens.includes(` ${root.screen.name} `)
-    readonly property bool zen: SettingsService.barHidden || root.covered
+    readonly property bool screenBarHidden: SettingsService.barHidden
+        || root.displayLayout.barHidden === true
+    readonly property bool zen: root.screenBarHidden || root.covered
         || (root.autohide && !root.edgePeek && !root.panelOpen)
 
     // ── AUTOHIDE ────────────────────────────────────────────────────────────
@@ -270,7 +274,7 @@ PanelWindow {
     // The input follows each side's own extent rather than the whole band, so
     // the gaps between the capsules stay usable. A bezel is the band, and is
     // kept whole.
-    readonly property bool narrowBand: root.autohide && !SettingsService.barHidden
+    readonly property bool narrowBand: root.autohide && !root.screenBarHidden
         && !root.edgeToEdge
     readonly property bool sidesLive: root.narrowBand && !root.inert && !root.sidesAway
     readonly property point leftAt: {
@@ -285,7 +289,7 @@ PanelWindow {
     // The strip along the top edge keeps taking input while the bar is down,
     // so a pointer resting on the edge between two capsules does not make the
     // bar come and go.
-    readonly property bool edgeArmed: root.autohide && !SettingsService.barHidden
+    readonly property bool edgeArmed: root.autohide && !root.screenBarHidden
         && !root.panelOpen && root.painted
 
     Item {

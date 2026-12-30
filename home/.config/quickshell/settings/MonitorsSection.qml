@@ -8,6 +8,7 @@
 // ╰──────────────────────────────────────────────────────────────────────────╯
 
 import QtQuick
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import Quickshell
 
@@ -84,6 +85,41 @@ SettingsSection {
         { id: 2, label: "180°" },
         { id: 3, label: "270°" }
     ]
+
+    readonly property var currentLayout: root.current
+        ? MonitorService.layoutForDescription(root.current.description) : ({})
+    readonly property bool hasLayoutOverrides: Object.keys(root.currentLayout).length > 0
+    readonly property string currentBarMode: root.currentLayout.barHidden === true
+        ? "hidden" : (root.currentLayout.barStyle || "global")
+    readonly property string currentDockMode: root.currentLayout.dockEnabled === true
+        ? "show" : (root.currentLayout.dockEnabled === false ? "hide" : "global")
+    readonly property string currentWallpaperOverride:
+        typeof root.currentLayout.wallpaper === "string" ? root.currentLayout.wallpaper : ""
+
+    function localPath(url: var): string {
+        const text = String(url)
+        return text.startsWith("file://") ? decodeURIComponent(text.slice(7)) : text
+    }
+
+    function setBarMode(mode: string): void {
+        if (!root.current)
+            return
+        if (mode === "global")
+            MonitorService.setDisplayLayout(root.current.description, { barStyle: null, barHidden: null })
+        else if (mode === "hidden")
+            MonitorService.setDisplayLayout(root.current.description, { barStyle: null, barHidden: true })
+        else
+            MonitorService.setDisplayLayout(root.current.description, { barStyle: mode, barHidden: null })
+    }
+
+    function setDockMode(mode: string): void {
+        if (!root.current)
+            return
+        if (mode === "global")
+            MonitorService.setDisplayLayout(root.current.description, { dockEnabled: null })
+        else
+            MonitorService.setDisplayLayout(root.current.description, { dockEnabled: mode === "show" })
+    }
 
 
     // ── ARRANGEMENT ─────────────────────────────────────────────────────────
@@ -418,6 +454,100 @@ SettingsSection {
             }
         }
 
+        // Per-display shell chrome and wallpaper overrides.
+        SettingGroup {
+            visible: !!root.current
+            title: Tr.t("Per-display layout & wallpaper")
+            note: Tr.t("Overrides for this monitor only, keyed by monitor model and serial.")
+
+            SettingBlock {
+                SettingLabel {
+                    Layout.fillWidth: true
+                    label: Tr.t("Bar on this screen")
+                    reading: root.currentBarMode === "hidden"
+                        ? Tr.t("Hidden on this monitor")
+                        : (root.currentBarMode === "global"
+                            ? Tr.t("Follows the global bar setting")
+                            : Tr.t("Custom bar style for this monitor"))
+                }
+
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    stretch: true
+                    options: [
+                        { id: "global", label: Tr.t("Follow global") },
+                        { id: "grouped", label: Tr.t("Grouped") },
+                        { id: "spread", label: Tr.t("Spread") },
+                        { id: "island", label: Tr.t("One island") },
+                        { id: "bezel", label: Tr.t("Bezel") },
+                        { id: "hidden", label: Tr.t("Hidden") }
+                    ]
+                    current: root.currentBarMode
+                    onSelected: id => root.setBarMode(id)
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Dock on this screen")
+                reading: root.currentDockMode === "show"
+                    ? Tr.t("Always shown on this monitor")
+                    : (root.currentDockMode === "hide"
+                        ? Tr.t("Hidden on this monitor")
+                        : Tr.t("Follows the global dock setting"))
+
+                SegmentedControl {
+                    options: [
+                        { id: "global", label: Tr.t("Follow global") },
+                        { id: "show", label: Tr.t("Show") },
+                        { id: "hide", label: Tr.t("Hide") }
+                    ]
+                    current: root.currentDockMode
+                    onSelected: id => root.setDockMode(id)
+                }
+            }
+
+            SettingRow {
+                label: Tr.t("Wallpaper override")
+                reading: root.currentWallpaperOverride !== ""
+                    ? root.currentWallpaperOverride.split("/").pop()
+                    : Tr.t("Follow global")
+
+                Row {
+                    spacing: 6
+
+                    PillButton {
+                        text: Tr.t("Choose…")
+                        onClicked: wallpaperDialog.open()
+                    }
+
+                    PillButton {
+                        text: Tr.t("Clear")
+                        visible: root.currentWallpaperOverride !== ""
+                        onClicked: {
+                            if (root.current)
+                                MonitorService.setDisplayLayout(
+                                    root.current.description, { wallpaper: null })
+                        }
+                    }
+                }
+            }
+
+            SettingRow {
+                visible: root.hasLayoutOverrides
+                label: Tr.t("Reset screen overrides")
+                reading: Tr.t("Clear custom bar, dock and wallpaper for this monitor")
+
+                PillButton {
+                    text: Tr.t("Reset screen overrides")
+                    icon: "󰜉"
+                    onClicked: {
+                        if (root.current)
+                            MonitorService.clearDisplayLayout(root.current.description)
+                    }
+                }
+            }
+        }
+
         // Every screen's brightness, not the selected one's.
         SettingGroup {
             title: Tr.t("Brightness")
@@ -540,6 +670,21 @@ SettingsSection {
                     color: Theme.textMuted
                 }
             }
+        }
+    }
+
+    FileDialog {
+        id: wallpaperDialog
+
+        title: Tr.t("Choose wallpaper override")
+        nameFilters: [Tr.t("Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif)")]
+        onAccepted: {
+            if (!root.current)
+                return
+            const path = root.localPath(wallpaperDialog.selectedFile)
+            if (path !== "")
+                MonitorService.setDisplayLayout(
+                    root.current.description, { wallpaper: path })
         }
     }
 }
