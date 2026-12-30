@@ -171,6 +171,11 @@ Singleton {
     readonly property alias launcherPreview: config.launcherPreview
     readonly property alias launcherAllModes: config.launcherAllModes
     readonly property alias onboardingDismissed: config.onboardingDismissed
+    readonly property alias schemaVersion: config.schemaVersion
+    readonly property alias themePacks: config.themePacks
+    readonly property alias launcherAliases: config.launcherAliases
+    readonly property alias displayLayouts: config.displayLayouts
+    readonly property alias updateChannel: config.updateChannel
     readonly property alias windowRules: config.windowRules
     readonly property alias language: config.language
 
@@ -639,6 +644,37 @@ Singleton {
     // the first bundled profile.
     property bool fresh: false
 
+    readonly property var numericBounds: ({
+        uiScale: [85, 130],
+        barOpacity: [35, 100],
+        dockOpacity: [35, 100],
+        barHeight: [24, 48],
+        barMargin: [0, 36],
+        barSideMargin: [0, 48],
+        dockIconSize: [28, 64],
+        dockMargin: [0, 36],
+        dockMagnifyScale: [100, 220],
+        motionScale: [0, 200],
+        launcherResults: [4, 14],
+        clipboardKeep: [20, 500],
+        lockBlur: [0, 64],
+        nightTemperature: [2500, 6000],
+        notificationTimeout: [1000, 30000],
+        uiBorderWidth: [0, 2],
+        textTracking: [0, 10],
+        iconScale: [85, 130],
+        volumeMax: [100, 150],
+        workspaceCount: [1, 10],
+        workspaceMax: [1, 20]
+    })
+
+    function clampValue(key: string, value: var): var {
+        const bounds = root.numericBounds[key]
+        if (bounds && typeof value === "number" && Number.isFinite(value))
+            return Math.max(bounds[0], Math.min(bounds[1], value))
+        return value
+    }
+
     function set(key: string, value: var): void {
         if (config[key] === undefined) {
             console.warn("Unknown setting:", key)
@@ -648,7 +684,7 @@ Singleton {
             console.warn("Settings not read yet; refusing to write", key)
             return
         }
-        config[key] = value
+        config[key] = root.clampValue(key, value)
     }
 
     // ── PROFILES ────────────────────────────────────────────────────────────
@@ -666,7 +702,8 @@ Singleton {
         "gameMode", "powerTileProfile", "brightnessBelowFloor", "themeTargets", "calendarLinks",
         "wallpaperFavourites", "wallpaperRotateMinutes", "wallpaperRotateFavourites",
         "recorderAudio", "recorderAudioMode", "captureShape", "captureKind",
-        "onboardingDismissed"
+        "onboardingDismissed", "schemaVersion", "themePacks", "displayLayouts",
+        "updateChannel"
     ]
 
     // A Store never read from disk: its initialisers are the defaults.
@@ -797,7 +834,7 @@ Singleton {
                 continue
             if (!root.accepts(key, source[key]))
                 continue
-            pending[key] = root.copy(source[key])
+            pending[key] = root.clampValue(key, root.copy(source[key]))
             count++
         }
         if (count === 0)
@@ -805,6 +842,31 @@ Singleton {
         for (const key of Object.keys(pending))
             config[key] = pending[key]
         return { ok: true, count: count }
+    }
+
+    // Upgrades older settings files cleanly and clamps bounded numeric fields.
+    function migrate(rawText: string): void {
+        const text = rawText ?? ""
+        for (const key of ["surfaceStyle", "dockGround"])
+            if (config[key] === "frosted")
+                config[key] = "glass"
+        if (config.dockGround === "")
+            config.dockGround = config.surfaceStyle
+        if (!/"dockShadow"/.test(text))
+            config.dockShadow = config.barShadow
+        if (/"barFullWidth":\s*true/.test(text) && config.barStyle === "island")
+            config.barStyle = "bezel"
+        if (!/"recorderAudioMode"/.test(text) && config.recorderAudio)
+            config.recorderAudioMode = "system"
+        for (const key of Object.keys(root.numericBounds)) {
+            const clamped = root.clampValue(key, config[key])
+            if (clamped !== config[key])
+                config[key] = clamped
+        }
+        if (config.updateChannel !== "stable" && config.updateChannel !== "main")
+            config.updateChannel = "main"
+        if (config.schemaVersion < 2)
+            config.schemaVersion = 2
     }
 
     // A new desk types in the machine's layout, the one systemd-localed wrote
@@ -843,22 +905,7 @@ Singleton {
         onLoaded: {
             root.arrived = true
             root.welcomeActivities()
-            // A ground named "frosted" is read as glass, and an empty one,
-            // which followed the bar's, takes the bar's.
-            for (const key of ["surfaceStyle", "dockGround"])
-                if (config[key] === "frosted")
-                    config[key] = "glass"
-            if (config.dockGround === "")
-                config.dockGround = config.surfaceStyle
-            // The dock shared the bar's shadow before it had its own.
-            if (!/"dockShadow"/.test(file.text()))
-                config.dockShadow = config.barShadow
-            // One island spanning the screen is the bezel now.
-            if (/"barFullWidth":\s*true/.test(file.text()) && config.barStyle === "island")
-                config.barStyle = "bezel"
-            // Audio mode replaced the boolean recorder toggle.
-            if (!/"recorderAudioMode"/.test(file.text()) && config.recorderAudio)
-                config.recorderAudioMode = "system"
+            root.migrate(file.text())
         }
         // First run: write the defaults, which then count as read.
         onLoadFailed: error => {
@@ -1320,6 +1367,11 @@ Singleton {
         property bool launcherPreview: false
         property bool launcherAllModes: false
         property bool onboardingDismissed: false
+        property int schemaVersion: 2
+        property var themePacks: []
+        property var launcherAliases: ({})
+        property var displayLayouts: ({})
+        property string updateChannel: "main"
 
         // GUI-managed Hyprland window rules written by compositor.py.
         property var windowRules: []

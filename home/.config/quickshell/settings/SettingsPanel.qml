@@ -62,15 +62,17 @@ Item {
                  { id: "style", label: Tr.t("UI & Borders") },
                  { id: "terminal", label: Tr.t("Terminal") },
                  { id: "type", label: Tr.t("Type") },
-                 { id: "motion", label: Tr.t("Motion") }],
+                 { id: "motion", label: Tr.t("Motion") },
+                 { id: "gallery", label: Tr.t("Gallery") }],
           tabKeywords: ({
-              wallpaper: "theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override reset wallpaper rescan scan favourite favourites favorite auto rotate transition fade wipe wave circle random applications kitty btop cava yazi nvim imv gtk qt nautilus",
+              wallpaper: "theme colour color palette eclipse zenith cassini orrery adaptive custom accent hex override reset wallpaper rescan scan favourite favourites favorite auto rotate transition fade wipe wave circle random applications kitty btop cava yazi nvim imv gtk qt nautilus pack theme pack export import",
               style: "design language theme system surface atmosphere shell mood spatial aurora frosted obsidian border borders width hairline crisp subtle luminous accent corner roundness radius sharp soft default density compact comfortable spacious spacing padding tracking letter spacing typography preview",
               terminal: "terminal kitty ground glass classic liquid greeting fastfetch fa scene lava lamp critters koi invaders",
               type: "font family sans mono nerd icons typeface scale text size",
-              motion: "animation speed pace scale duration curve easing smooth snappy springy linear flat motion performance"
+              motion: "animation speed pace scale duration curve easing smooth snappy springy linear flat motion performance",
+              gallery: "gallery components showcase preview button toggle slider tile badge tokens"
           }),
-          keywords: "appearance theme design language system surface atmosphere shell mood spatial aurora frosted obsidian colour color palette eclipse zenith cassini orrery adaptive custom accent hex override reset border borders width hairline crisp subtle luminous roundness radius sharp soft default density compact comfortable spacious spacing tracking letter spacing wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion performance",
+          keywords: "appearance theme design language system surface atmosphere shell mood spatial aurora frosted obsidian colour color palette eclipse zenith cassini orrery adaptive custom accent hex override reset border borders width hairline crisp subtle luminous roundness radius sharp soft default density compact comfortable spacious spacing tracking letter spacing wallpaper rescan scan favourite favourites favorite transition fade wipe wave circle random terminal kitty ground glass greeting fastfetch fa scene lava lamp critters koi invaders font family sans mono nerd icons typeface animation speed pace scale duration curve easing motion performance pack theme pack export import gallery components showcase preview button toggle slider tile badge tokens",
           page: appearancePage },
 
         { id: "icons", category: "appearance", icon: "󰀻", label: Tr.t("Icons"),
@@ -134,11 +136,11 @@ Item {
                  { id: "sigils", label: Tr.t("Sigils") },
                  { id: "clipboard", label: Tr.t("Clipboard") }],
           tabKeywords: ({
-              results: "launcher search apps results fallback fallbacks web address url browser terminal command calculate run window timer note task board order recent frequency preview inspector split pane grid list niche modes more strip feedback",
+              results: "launcher search apps results fallback fallbacks web address url browser terminal command calculate run window timer note task board order recent frequency preview inspector split pane grid list niche modes more strip feedback alias aliases provider providers bookmarks custom",
               sigils: "prefix sigil sigils calculate desk windows timer clipboard emoji files pass password passwords otp",
               clipboard: "clipboard history copy paste images wipe lock keep retention"
           }),
-          keywords: "launcher search apps results fallback fallbacks web address url browser terminal command calculate run window timer note task board prefix sigil order recent frequency clipboard history copy paste images wipe lock pass password passwords otp preview inspector split pane niche modes more strip",
+          keywords: "launcher search apps results fallback fallbacks web address url browser terminal command calculate run window timer note task board prefix sigil order recent frequency clipboard history copy paste images wipe lock pass password passwords otp preview inspector split pane niche modes more strip alias aliases provider providers bookmarks custom",
           page: launcherPage },
 
         { id: "defaults", category: "apps", icon: "󰣆", label: Tr.t("Default Apps"),
@@ -166,10 +168,10 @@ Item {
                  { id: "lid", label: Tr.t("The lid") }],
           tabKeywords: ({
               arrangement: "displays monitor arrangement position mirror extend primary layout",
-              screen: "resolution refresh rate scale rotate transform vrr brightness dim darker below backlight floor",
+              screen: "resolution refresh rate scale rotate transform vrr brightness dim darker below backlight floor per display per monitor override bar dock wallpaper",
               lid: "lid clamshell laptop close suspend power"
           }),
-          keywords: "displays monitor screen resolution refresh scale rotate transform vrr mirror extend primary lid clamshell laptop close brightness dim darker below backlight floor",
+          keywords: "displays monitor screen resolution refresh scale rotate transform vrr mirror extend primary lid clamshell laptop close brightness dim darker below backlight floor per display per monitor override bar dock wallpaper",
           page: monitorsPage },
 
         { id: "input", category: "apps", icon: "󰍽", label: Tr.t("Input"),
@@ -207,10 +209,10 @@ Item {
                  { id: "machine", label: Tr.t("This machine") }],
           tabKeywords: ({
               profiles: "profile profiles switch rename duplicate delete backup restore export import reset recovery safe mode file json confirm defaults",
-              health: "health diagnostics dependencies missing packages portal file chooser upload bluetooth audio pipewire wifi capture brightness ddcutil pass font nerd font",
-              machine: "about cpu memory uptime language reload quickshell restart shell onboarding setup quick setup spanish english quick panels bluetooth appearance"
+              health: "health diagnostics bundle report dependencies missing packages portal file chooser upload bluetooth audio pipewire wifi capture brightness ddcutil pass font nerd font",
+              machine: "about cpu memory uptime language reload quickshell restart shell onboarding setup quick setup spanish english quick panels bluetooth appearance version changelog update channel rollback"
           }),
-          keywords: "system about cpu memory uptime reset confirm defaults language spanish english profile profiles switch rename duplicate delete import export backup restore recovery safe mode file json reload quickshell restart shell quick panels health diagnostics dependencies missing packages portal upload file chooser bluetooth audio pipewire wifi capture brightness ddcutil pass font onboarding setup quick setup",
+          keywords: "system about cpu memory uptime reset confirm defaults language spanish english profile profiles switch rename duplicate delete import export backup restore recovery safe mode file json reload quickshell restart shell quick panels health diagnostics bundle report dependencies missing packages portal upload file chooser bluetooth audio pipewire wifi capture brightness ddcutil pass font onboarding setup quick setup version changelog update channel rollback",
           page: systemPage }
     ]
 
@@ -241,6 +243,7 @@ Item {
             "launcherResults", "launcherOrder", "launcherSearchUrl",
             "launcherFits", "launcherLayout", "launcherFeedback",
             "launcherPreview", "launcherAllModes", "launcherPrefixes",
+            "launcherAliases",
             "superTapLauncher", "clipboardHistory", "clipboardKeep",
             "clipboardImages", "clipboardWipeOnLock"
         ],

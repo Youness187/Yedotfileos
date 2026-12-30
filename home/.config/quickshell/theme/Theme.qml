@@ -217,14 +217,89 @@ QtObject {
     readonly property color cardWashBottom: root.lightPalette ? Qt.rgba(0, 0, 0, 0.03)
         : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.015) : Qt.rgba(0, 0, 0, 0.04))
 
+    // Data-driven per-system design token table (v2.0.0).
+    readonly property var systemTokens: ({
+        material3: {
+            radiusSmall: 12, radiusMedium: 18, radiusLarge: 26, radiusPill: 999,
+            tileInactiveRadius: 20, solidFillActive: true,
+            useSpecularChrome: false, useAmbientGlow: false,
+            barCorner: 999, dockCorner: 24,
+            surfaceBase: "#141218", surfaceRaised: "#1d1b20",
+            surfaceHover: "#2b2930", surfaceBorder: "#49454f",
+            accentBorderAlpha: 0.55
+        },
+        t3code: {
+            radiusSmall: 4, radiusMedium: 6, radiusLarge: 8, radiusPill: 999,
+            tileInactiveRadius: 6, solidFillActive: false,
+            useSpecularChrome: false, useAmbientGlow: false,
+            barCorner: 0, dockCorner: 8,
+            surfaceBase: "#09090b", surfaceRaised: "#111114",
+            surfaceHover: "#1c1c21", surfaceBorder: "#27272a",
+            accentBorderAlpha: 0.55
+        },
+        oled: {
+            radiusSmall: 8, radiusMedium: 12, radiusLarge: 18, radiusPill: 999,
+            tileInactiveRadius: 12, solidFillActive: false,
+            useSpecularChrome: false, useAmbientGlow: false,
+            barCorner: 999, dockCorner: 18,
+            surfaceBase: "#000000", surfaceRaised: "#000000",
+            surfaceHover: "#0d0d11", surfaceBorder: "#222228",
+            accentBorderAlpha: 0.72
+        },
+        macos: {
+            radiusSmall: 8, radiusMedium: 14, radiusLarge: 20, radiusPill: 999,
+            tileInactiveRadius: 16, solidFillActive: false,
+            useSpecularChrome: true, useAmbientGlow: false,
+            barCorner: 0, dockCorner: 20,
+            surfaceBase: "#1a1a1d", surfaceRaised: "#242428",
+            surfaceHover: "#303036", surfaceBorder: "#3a3a40",
+            accentBorderAlpha: 0.55
+        },
+        windows11: {
+            radiusSmall: 4, radiusMedium: 8, radiusLarge: 12, radiusPill: 999,
+            tileInactiveRadius: 8, solidFillActive: true,
+            useSpecularChrome: true, useAmbientGlow: false,
+            barCorner: 0, dockCorner: 8,
+            surfaceBase: "#1c1c1c", surfaceRaised: "#272729",
+            surfaceHover: "#323235", surfaceBorder: "#3a3a3e",
+            accentBorderAlpha: 0.55
+        },
+        spatial: {
+            radiusSmall: 8, radiusMedium: 14, radiusLarge: 22, radiusPill: 999,
+            tileInactiveRadius: 14, solidFillActive: false,
+            useSpecularChrome: true, useAmbientGlow: true,
+            barCorner: 999, dockCorner: 20,
+            surfaceBase: "#0b0d13", surfaceRaised: "#131620",
+            surfaceHover: "#1d2232", surfaceBorder: "#2c3242",
+            accentBorderAlpha: 0.55
+        },
+        minimal: {
+            radiusSmall: 4, radiusMedium: 6, radiusLarge: 10, radiusPill: 999,
+            tileInactiveRadius: 6, solidFillActive: false,
+            useSpecularChrome: false, useAmbientGlow: false,
+            barCorner: 6, dockCorner: 8,
+            surfaceBase: "#090a0d", surfaceRaised: "#111318",
+            surfaceHover: "#1a1d25", surfaceBorder: "#242833",
+            accentBorderAlpha: 0.50
+        }
+    })
+    readonly property var activeTokens:
+        root.systemTokens[root.designSystem] ?? root.systemTokens.spatial
+
+    function token(name: string, fallback: var): var {
+        const value = root.activeTokens[name]
+        return value === undefined ? fallback : value
+    }
+
     // Design-system chrome switches & expressive geometry tokens.
     readonly property bool useSpecularChrome:
-        !root.isMaterial3 && !root.isMinimal && !root.isT3Code && !root.isOled && root.lively
-    readonly property bool useAmbientGlow: (root.isSpatial || root.shellMood === "aurora")
+        root.token("useSpecularChrome", true) && root.lively
+    readonly property bool useAmbientGlow:
+        (root.token("useAmbientGlow", false) || (root.shellMood === "aurora" && root.isSpatial))
         && !root.isMaterial3 && !root.isWindows11 && !root.isMinimal
         && !root.isT3Code && !root.isOled && root.lively
     readonly property int tileActiveRadius: root.isMaterial3 ? root.radiusPill : root.radiusMedium
-    readonly property int tileInactiveRadius: root.isMaterial3 ? 20 : root.radiusMedium
+    readonly property int tileInactiveRadius: root.token("tileInactiveRadius", root.radiusMedium)
 
     // The dock has a ground of its own (`SettingsService.dockGround`).
     readonly property string dockStyle: SettingsService.gameMode ? "classic"
