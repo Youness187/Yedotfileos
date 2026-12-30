@@ -4,6 +4,24 @@ All notable changes to **Yedotfileos** are documented here.
 
 Yedotfileos is a fork of [impasto](https://github.com/andreumassanet/impasto) by Andreu Massanet (GNU GPL-3.0).
 
+## [v3.0.0] — "Version 3 — Customizable, Cohesive, Clear"
+
+### Added
+
+- **Screen customization in Settings:** control the screen corner radius, bar capsule radius, island position and resting/expanded size, Control Center scale and surface controls, and per-monitor bar height, margins, corner radius and screen corner radius.
+- **Four focused design systems:** Spatial OS, Material 3 Expressive, T3 Code and OLED Minimal. Existing `macos`, `windows11` and `minimal` settings and theme packs migrate to the new systems.
+- **OLED contrast enforcement:** OLED Minimal keeps true black surfaces, readable text and separators, and replaces dim accents with accessible bright accents and black label text.
+- **Hardware-aware setup and support guidance:** health checks and onboarding report detected battery, monitor count and GPU vendors; added a support matrix and condensed the README feature inventory.
+- **Launcher provider validation:** `launcher_providers.py validate` checks static JSON providers (`schemaVersion`, item shape, actions and separators) without executing script providers, with tests and a provider guide covering schema, setup and the script trust boundary.
+- **Icon pack coverage:** wired Ethernet now follows the selected glyph pack with dedicated wired, Wi-Fi, off and searching state icons and a **Wired network** override. Added Adwaita to the Arch and Fedora package lists alongside Papirus and Breeze.
+
+### Fixed
+
+- Restored missing separators and the closing parenthesis in the four-theme picker and Studio theme card, with regression coverage.
+- Removed stale macOS/Windows 11/Minimal theme branches and aligned theme pickers, previews, controls and dock styling with the four-theme model.
+- Aligned README support guidance with `./setup doctor` and the support matrix.
+- Settings schema migration now advances to `schemaVersion: 3` and maps retired design-system IDs.
+
 ## [v2.0.0] — "Version 2 — Dependable, Extensible, Multi-Display"
 
 ### Added

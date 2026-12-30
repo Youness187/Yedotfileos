@@ -466,7 +466,7 @@ SettingsSection {
 
                     Text {
                         Layout.fillWidth: true
-                        text: Tr.t("Follow the 5 essentials for Yedotfileos v2.0.0")
+                        text: Tr.t("Follow the 5 essentials for Yedotfileos v3.0.0")
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeLabel

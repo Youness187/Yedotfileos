@@ -1,4 +1,4 @@
-"""Tests for v2.0.0 release metadata and custom launcher providers."""
+"""Tests for release metadata and custom launcher providers."""
 
 import json
 import os
@@ -17,9 +17,25 @@ PROVIDERS_SCRIPT = (
 class TestV2Extensibility(unittest.TestCase):
     def test_version_and_changelog(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        self.assertEqual(version, "2.0.0")
+        self.assertEqual(version, "3.0.0")
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertIn("2.0.0", changelog)
+        self.assertIn("## [v3.0.0]", changelog)
+        self.assertIn("## [v2.0.0]", changelog)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("# Yedotfileos v3.0.0", readme)
+        self.assertIn("Version 3.0.0", readme)
+        self.assertIn("Currently at v3.0.0", readme)
+        system = (
+            ROOT / "home" / ".config" / "quickshell" / "settings" / "SystemSection.qml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("Version 3 & Updates", system)
+        self.assertIn("Yedotfileos v3.0.0", system)
+        for relative in (
+            "home/.config/quickshell/settings/AppearanceSection.qml",
+            "home/.config/quickshell/settings/StudioHomeSection.qml",
+        ):
+            source = (ROOT / relative).read_text(encoding="utf-8")
+            self.assertIn("v3.0.0", source)
 
     def test_support_matrix_matches_documented_minimums(self):
         matrix = (ROOT / "docs" / "support-matrix.md").read_text(encoding="utf-8")

@@ -1,9 +1,9 @@
-# Yedotfileos v2.0.0
+# Yedotfileos v3.0.0
 
 **A Hyprland desktop shell and dotfiles set whose colours come from your wallpaper.**
 One black island that changes shape, a clean bar and dock, and every program around it repainted by whatever wallpaper is up.
 
-> **Version 2.0.0 — Dependable, Extensible, Multi-Display.** See [CHANGELOG.md](CHANGELOG.md) for the full release notes.
+> **Version 3.0.0 — Customizable, Cohesive, Clear.** See [CHANGELOG.md](CHANGELOG.md) for the full release notes.
 
 Yedotfileos is a personal fork and continuation of **[impasto](https://github.com/andreumassanet/impasto)** by **Andreu Massanet**. The upstream project is the foundation for everything here: the dynamic island, the bar, the dock, the lock screen, the wallpaper-driven palette system, the setup tooling and the original design. All credit for the original work belongs to the impasto project and its author.
 
@@ -45,11 +45,12 @@ The original header comments in many files still point at `github.com/andreumass
 ### Scope and changes
 
 - **Kept the shell focused:** removed the upstream games, pets, camera, desktop-widget, and edge-note-deck features, along with duplicate or unused controls.
-- **Expanded the visual system:** four design systems (Spatial, Material 3 Expressive, T3 Code, and OLED Minimal), shell moods, icon packs, curated palettes, theme packs, and a live component gallery.
+- **Expanded the visual system:** four design systems (Spatial OS, Material 3 Expressive, T3 Code, and OLED Minimal), shell moods, icon packs with wired-network state glyphs, curated palettes, theme packs, and a live component gallery.
+- **Deep screen customization:** tune the island, bar, Control Center, rounded screen corners and per-monitor bar sizing directly from Settings.
 - **Improved daily workflows:** per-display layouts, default-app management, wired networking, launcher providers, clipboard and notification controls, and a themed lock screen.
-- **Raised the recovery bar:** dependency health checks, redacted diagnostics, backups, rollback, setup recovery, and CI checks for scripts and QML structure.
+- **Raised the recovery bar:** hardware-aware health reports, a support matrix, redacted diagnostics, backups, rollback, setup recovery, and CI checks for scripts and QML structure.
 
-See [the v2 changelog](CHANGELOG.md) for the full feature history. This README focuses on what the desktop does and how to use it.
+See [the v3 changelog](CHANGELOG.md) for the full feature history. This README focuses on what the desktop does and how to use it.
 
 ---
 
@@ -77,7 +78,7 @@ See [the v2 changelog](CHANGELOG.md) for the full feature history. This README f
 
 Themes are layered in a clear hierarchy:
 
-1. **Theme system** — layout, controls, radius, density, motion and component anatomy (7 systems listed above).
+1. **Theme system** — layout, controls, radius, density, motion and component anatomy (4 systems listed above).
 2. **Shell mood** — `spatial`, `aurora`, `frosted` or `obsidian` surface treatment.
 3. **Palette** — curated colours or wallpaper-adaptive, plus optional custom accent hex.
 4. **Icon pack** — Nerd, T3 Code, Minimal, Geometric or Classic glyphs.
@@ -121,7 +122,7 @@ Themes are layered in a clear hierarchy:
 - **Clipboard & notification guards** — expanded password-manager MIME hint filtering in `scripts/clipboard.py`, clipboard entry/pinned counts in Launcher settings, and proactive inline **Add app rule** creation in **Settings → Island → Notifications**.
 - **Shell watchdog (`yedotfileos-shell`)** — launched by Hyprland autostart; supports `--status` (JSON PID & crash counts), `--once` (no respawn), `--safe` (moves `settings.json` aside), and automatic safe boot after 3+ crashes in 60 seconds.
 - **Health** tab showing core and optional dependencies with distro-specific install hints and one-click **Copy diagnostics** (redacted Markdown bundle stripping `$HOME`, `$USER`, hostname, IPs and secret tokens).
-- **Version 2 & Updates** on **Settings → System → This machine** with `Yedotfileos v2.0.0`, `main`/`stable` channel selector, **Run update**, and **Copy rollback cmd**.
+- **Version 3 & Updates** on **Settings → System → This machine** with `Yedotfileos v3.0.0`, `main`/`stable` channel selector, **Run update**, and **Copy rollback cmd**.
 - `./setup recover` moves a broken `settings.json` aside without touching notes, tasks, profiles or `~/.config/hypr/custom`.
 - `./setup rollback` restores the newest pre-update snapshot saved by `./setup update` and prints the saved `last-good-commit` SHA.
 
@@ -146,7 +147,7 @@ yedotfileos capture screen
 Theme systems, moods, defaults and health are also available directly over Quickshell IPC:
 
 ```bash
-qs ipc call theme system material3      # or t3code, oled, macos, windows11, spatial, minimal
+qs ipc call theme system material3      # or t3code, oled, spatial
 qs ipc call theme mood obsidian         # spatial, aurora, frosted, obsidian
 qs ipc call theme accent "#8b5cf6"      # or empty/"auto" to follow the palette
 qs ipc call defaults list
@@ -288,8 +289,8 @@ They combine: <kbd>SUPER</kbd> <kbd>ALT</kbd> <kbd>SHIFT</kbd> <kbd>←</kbd> <k
 
 ### Platforms and versions
 
-- **Distributions:** Fedora 42–44 / Nobara and Arch Linux (rolling).
-- **Compositor:** Hyprland 0.55+ Lua configuration (`~/.config/hypr/*.lua`; 0.56+ recommended).
+- **Distributions:** Fedora / Nobara and Arch Linux (rolling). See the [support matrix](docs/support-matrix.md) for current validation status.
+- **Compositor:** Hyprland 0.56+ with Lua configuration (`~/.config/hypr/*.lua`).
 - **Shell:** Quickshell 0.3+.
 
 ### Default apps and browser file dialogs
@@ -339,7 +340,7 @@ Three long-lived branches, from most to least tested:
 
 | Branch | Purpose |
 |---|---|
-| `stable` | Released versions only — the branch to install for daily use. Currently at v2.0.0. Only advances by merging a tested `main`, then tagging (e.g. `v2.1.0`). |
+| `stable` | Released versions only — the branch to install for daily use. Currently at v3.0.0. Only advances by merging a tested `main`, then tagging (e.g. `v3.0.1`). |
 | `main` | Integration branch — the second tier, what runs on the maintainer's desktop while it is being tested for the next stable release. |
 | `test` | Experiments and work in progress. Anything may break here; promote to `main` only once it works on the live desktop. |
 
@@ -367,7 +368,7 @@ home/.local/share/wallpapers       bundled wallpapers
 system/                            login screen, printing and system drop-ins
 packages/                          dnf, pacman and AUR package lists
 tests/                             automated stdlib unittest suite and QML audit script
-VERSION                            release version (2.0.0)
+VERSION                            release version (3.0.0)
 CHANGELOG.md                       release history
 setup                              installer, updater, rollback, doctor, recovery and backup tool
 revert                             undo dotfiles and settings without removing packages

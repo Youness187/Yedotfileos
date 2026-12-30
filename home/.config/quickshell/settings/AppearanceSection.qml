@@ -201,7 +201,7 @@ SettingsSection {
     property bool galleryToggleOff: false
     property real gallerySlider: 65
     property bool galleryTileActive: true
-    property string galleryText: "yedotfileos v2.0.0"
+    property string galleryText: "yedotfileos v3.0.0"
     property bool galleryIconActive: false
 
     readonly property var accentChips: [
@@ -1486,7 +1486,7 @@ SettingsSection {
 
         SettingGroup {
             title: Tr.t("Component gallery")
-            note: Tr.t("Interactive specimens of core yedotfileos v2.0.0 primitives in the active theme.")
+            note: Tr.t("Interactive specimens of core yedotfileos v3.0.0 primitives in the active theme.")
 
             SettingRow {
                 label: Tr.t("PillButton")

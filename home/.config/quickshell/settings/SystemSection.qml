@@ -775,7 +775,7 @@ SettingsSection {
         }
 
         SettingGroup {
-            title: Tr.t("Version 2 & Updates")
+            title: Tr.t("Version 3 & Updates")
             note: Tr.t("Release version, update channel, and rollback.")
             hint: Tr.t("./setup update snapshots shell state and saves the last good commit before pulling, so ./setup rollback can restore it.")
 
@@ -783,7 +783,7 @@ SettingsSection {
                 label: Tr.t("Release")
 
                 Text {
-                    text: "Yedotfileos v2.0.0"
+                    text: "Yedotfileos v3.0.0"
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeLabel
                     font.weight: Font.Medium

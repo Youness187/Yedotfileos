@@ -207,7 +207,7 @@ QtObject {
     readonly property color cardWashBottom: root.lightPalette ? Qt.rgba(0, 0, 0, 0.03)
         : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.015) : Qt.rgba(0, 0, 0, 0.04))
 
-    // Data-driven per-system design token table (v2.0.0).
+    // Data-driven per-system design token table (v3.0.0).
     readonly property var systemTokens: ({
         material3: {
             radiusSmall: 12, radiusMedium: 18, radiusLarge: 26, radiusPill: 999,
