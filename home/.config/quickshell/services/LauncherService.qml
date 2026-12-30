@@ -366,8 +366,14 @@ QtObject {
 
     readonly property int appColumns: 4
     readonly property int appCellHeight: 92
+    // The grid is only for an all-app result set (normally the empty query).
+    // Calculations, fallbacks and other non-app rows stay in the classic list
+    // so their text and subtitles remain readable.
     readonly property bool appGrid:
-        root.modeFor(root.query).id === "apps" && SettingsService.launcherLayout === "grid"
+        root.modeFor(root.query).id === "apps"
+        && SettingsService.launcherLayout === "grid"
+        && root.results.length > 0
+        && root.results.every(entry => entry.kind === "app")
 
     // The emoji mode's row of groups, under the field.
     readonly property int stripHeight: 30
