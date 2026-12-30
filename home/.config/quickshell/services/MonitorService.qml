@@ -146,6 +146,52 @@ Singleton {
         return (root.arrangement?.monitors ?? ({}))[description] ?? null
     }
 
+    // Per-display shell overrides (`barStyle`, `barHidden`, `dockEnabled`,
+    // `wallpaper`), keyed by monitor description and independent of the
+    // compositor arrangement profile.
+    function layoutForDescription(description: string): var {
+        if (!description)
+            return ({})
+        const found = (SettingsService.displayLayouts ?? ({}))[description]
+        return (found && typeof found === "object") ? found : ({})
+    }
+
+    function layoutForScreen(screenName: string): var {
+        if (!screenName)
+            return ({})
+        const description = root.descriptionFor(screenName)
+        return description ? root.layoutForDescription(description) : ({})
+    }
+
+    function setDisplayLayout(description: string, fields: var): void {
+        if (!description)
+            return
+        const all = Object.assign({}, SettingsService.displayLayouts ?? ({}))
+        const next = Object.assign({}, all[description] ?? ({}))
+        for (const key in fields) {
+            const value = fields[key]
+            if (value === undefined || value === null || value === "")
+                delete next[key]
+            else
+                next[key] = value
+        }
+        if (Object.keys(next).length === 0)
+            delete all[description]
+        else
+            all[description] = next
+        SettingsService.set("displayLayouts", all)
+    }
+
+    function clearDisplayLayout(description: string): void {
+        if (!description)
+            return
+        const all = Object.assign({}, SettingsService.displayLayouts ?? ({}))
+        if (!(description in all))
+            return
+        delete all[description]
+        SettingsService.set("displayLayouts", all)
+    }
+
     // The stored rule plus mirroring. A mirrored screen gets no position,
     // which Hyprland would ignore, so `differs` never compares one.
     function effectiveRule(description: string): var {

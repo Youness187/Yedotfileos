@@ -56,10 +56,22 @@ Singleton {
         && root.powerProfile !== "balanced"
 
     // The power page, declared since the island takes its size before the
-    // panel exists: a heading and one row per profile.
+    // panel exists: profiles, optional battery health, and awake status.
+    readonly property int profileRows: root.powerAvailable
+        ? Math.max(1, root.powerProfiles.length) : 1
+    readonly property int batteryRows: BatteryService.available
+        ? 1
+            + (BatteryService.watts > 0 ? 1 : 0)
+            + (BatteryService.effectiveHealthKnown ? 1 : 0)
+            + (BatteryService.cycleCount >= 0 ? 1 : 0)
+        : 0
+    readonly property int awakeRows: 1 + Math.max(1, IdleService.activeReasons.length)
     readonly property int panelWidth: 440
-    readonly property int panelHeight: 2 * Theme.panelPadding + Theme.detailHeader
-        + Theme.detailSection(root.powerProfiles.length)
+    readonly property int panelHeight: Math.min(580,
+        2 * Theme.panelPadding + Theme.detailHeader
+        + Theme.detailSection(root.profileRows)
+        + (root.batteryRows > 0 ? Theme.detailSection(root.batteryRows) : 0)
+        + Theme.detailSection(root.awakeRows))
 
     readonly property Process statusProcess: Process {
         command: [root.script, "status"]

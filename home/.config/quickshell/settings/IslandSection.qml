@@ -23,6 +23,18 @@ SettingsSection {
 
     // The visible part; set by `SettingsPanel`.
     property string tab: ""
+    property string newRuleApp: ""
+    property string newRuleMode: "mute"
+
+    function addAppRule(): void {
+        const name = root.newRuleApp.trim()
+        if (name === "")
+            return
+        const rules = Object.assign({}, SettingsService.notificationRules ?? ({}))
+        rules[name] = root.newRuleMode
+        SettingsService.set("notificationRules", rules)
+        root.newRuleApp = ""
+    }
 
     // A live clock, so the format tiles show the real time in the real
     // typeface.
@@ -323,9 +335,79 @@ SettingsSection {
 
     // The applications that have notified this session, and any with a rule.
     SettingGroup {
-        visible: root.tab === "notifications" && appRules.count > 0
+        visible: root.tab === "notifications"
         title: Tr.t("Per application")
         note: Tr.t("What each application's notifications do.")
+
+        SettingBlock {
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Theme.segmentHeight
+                    radius: Theme.radiusSmall
+                    color: Theme.island
+                    border.color: newRuleInput.activeFocus
+                        ? Theme.accent : Theme.borderIn(QsWindow.window)
+                    border.width: 1
+
+                    Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                    TextInput {
+                        id: newRuleInput
+
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        verticalAlignment: TextInput.AlignVCenter
+                        text: root.newRuleApp
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.text
+                        selectByMouse: true
+                        selectionColor: Theme.accent
+                        selectedTextColor: Theme.accentText
+                        clip: true
+
+                        onTextEdited: root.newRuleApp = newRuleInput.text
+                        onAccepted: root.addAppRule()
+                        Keys.onEscapePressed: {
+                            newRuleInput.text = ""
+                            root.newRuleApp = ""
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width
+                            visible: newRuleInput.text === ""
+                            text: Tr.t("Add app rule (e.g. Discord)")
+                            elide: Text.ElideRight
+                            font: newRuleInput.font
+                            color: Theme.textMuted
+                        }
+                    }
+                }
+
+                SegmentedControl {
+                    options: [
+                        { id: "mute", label: Tr.t("Mute") },
+                        { id: "silent", label: Tr.t("Silent") },
+                        { id: "popup", label: Tr.t("Popup only") }
+                    ]
+                    current: root.newRuleMode
+                    onSelected: id => root.newRuleMode = id
+                }
+
+                PillButton {
+                    text: Tr.t("Add")
+                    enabled: root.newRuleApp.trim() !== ""
+                    active: root.newRuleApp.trim() !== ""
+                    onClicked: root.addAppRule()
+                }
+            }
+        }
 
         // The applications that have notified, and any with a rule.
         Repeater {

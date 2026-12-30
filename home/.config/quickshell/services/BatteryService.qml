@@ -11,6 +11,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 
 import "../theme"
@@ -88,6 +89,61 @@ Singleton {
     readonly property bool healthKnown: root.available && root.device.healthSupported
     readonly property int health: root.healthKnown
         ? Math.round(root.device.healthPercentage) : 0
+
+    // Sysfs fallback for cycle count and capacity ratio when UPower omits them.
+    // Probed once on load and on demand when PowerDetail opens (zero polling).
+    property int cycleCount: -1
+    property int sysfsHealth: -1
+    readonly property bool effectiveHealthKnown: root.healthKnown || root.sysfsHealth > 0
+    readonly property int effectiveHealth: root.healthKnown
+        ? root.health : (root.sysfsHealth > 0 ? root.sysfsHealth : 0)
+
+    readonly property Process detailsProbe: Process {
+        command: [
+            "sh", "-c",
+            "for d in /sys/class/power_supply/BAT*; do "
+            + "[ -d \"$d\" ] || continue; "
+            + "[ -r \"$d/cycle_count\" ] || [ -r \"$d/energy_full\" ] || [ -r \"$d/charge_full\" ] || continue; "
+            + "printf 'cycle=%s\\n' \"$(cat \"$d/cycle_count\" 2>/dev/null)\"; "
+            + "printf 'ef=%s\\n' \"$(cat \"$d/energy_full\" 2>/dev/null)\"; "
+            + "printf 'efd=%s\\n' \"$(cat \"$d/energy_full_design\" 2>/dev/null)\"; "
+            + "printf 'cf=%s\\n' \"$(cat \"$d/charge_full\" 2>/dev/null)\"; "
+            + "printf 'cfd=%s\\n' \"$(cat \"$d/charge_full_design\" 2>/dev/null)\"; "
+            + "break; done"
+        ]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: root.ingestDetails(text)
+        }
+    }
+
+    function refreshDetails(): void {
+        if (!root.detailsProbe.running)
+            root.detailsProbe.running = true
+    }
+
+    function ingestDetails(raw: string): void {
+        const fields = ({})
+        for (const line of String(raw ?? "").split("\n")) {
+            const cut = line.indexOf("=")
+            if (cut <= 0)
+                continue
+            fields[line.slice(0, cut).trim()] = line.slice(cut + 1).trim()
+        }
+        const cycle = parseInt(fields.cycle ?? "", 10)
+        root.cycleCount = (!isNaN(cycle) && cycle >= 0) ? cycle : -1
+
+        const ef = Number(fields.ef ?? 0)
+        const efd = Number(fields.efd ?? 0)
+        const cf = Number(fields.cf ?? 0)
+        const cfd = Number(fields.cfd ?? 0)
+        if (ef > 0 && efd > 0)
+            root.sysfsHealth = Math.max(1, Math.min(100, Math.round((ef / efd) * 100)))
+        else if (cf > 0 && cfd > 0)
+            root.sysfsHealth = Math.max(1, Math.min(100, Math.round((cf / cfd) * 100)))
+        else
+            root.sysfsHealth = -1
+    }
 
     readonly property string stateWord: {
         if (!root.available)

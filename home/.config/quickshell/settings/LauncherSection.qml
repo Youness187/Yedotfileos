@@ -22,6 +22,40 @@ SettingsSection {
     // The visible part; set by `SettingsPanel`.
     property string tab: ""
 
+    readonly property var aliasEntries: {
+        const map = SettingsService.launcherAliases ?? ({})
+        const out = []
+        if (map && typeof map === "object") {
+            for (const key of Object.keys(map)) {
+                const target = String(map[key] ?? "").trim()
+                if (key.trim() !== "" && target !== "")
+                    out.push({ key: key, target: target })
+            }
+        }
+        out.sort((a, b) => a.key.localeCompare(b.key, undefined, { sensitivity: "base" }))
+        return out
+    }
+
+    function addAlias(): void {
+        const key = aliasKeyInput.text.trim().toLowerCase()
+        const target = aliasTargetInput.text.trim()
+        if (key === "" || target === "")
+            return
+        const next = Object.assign({}, SettingsService.launcherAliases ?? ({}))
+        next[key] = target
+        SettingsService.set("launcherAliases", next)
+        aliasKeyInput.text = ""
+        aliasTargetInput.text = ""
+    }
+
+    function removeAlias(key: string): void {
+        const next = Object.assign({}, SettingsService.launcherAliases ?? ({}))
+        if (!Object.prototype.hasOwnProperty.call(next, key))
+            return
+        delete next[key]
+        SettingsService.set("launcherAliases", next)
+    }
+
     // Letters, digits and spaces start an application search, so none of them
     // can be a sigil, and neither can one another mode already uses.
     function accepts(mode: string, sigil: string): bool {
@@ -252,6 +286,184 @@ SettingsSection {
         }
     }
 
+    // ── APP ALIASES ─────────────────────────────────────────────────────────
+
+    SettingGroup {
+        visible: root.tab === "results"
+        title: Tr.t("App aliases")
+        note: Tr.t("Short keywords that jump straight to an app or command at the top of search.")
+        hint: Tr.t("Map a short alias like ff to a desktop id, app name (firefox), or shell command. Exact matches appear first, followed by prefix matches.")
+
+        SettingBlock {
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Rectangle {
+                    Layout.preferredWidth: 110
+                    Layout.preferredHeight: 30
+                    radius: Theme.radiusSmall
+                    color: Theme.island
+                    border.color: aliasKeyInput.activeFocus
+                        ? Theme.accent : Theme.borderIn(QsWindow.window)
+                    border.width: 1
+
+                    Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                    TextInput {
+                        id: aliasKeyInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 9
+                        anchors.rightMargin: 9
+                        verticalAlignment: TextInput.AlignVCenter
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.text
+                        selectByMouse: true
+                        selectionColor: Theme.accent
+                        selectedTextColor: Theme.accentText
+                        clip: true
+                        onAccepted: root.addAlias()
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: aliasKeyInput.text === ""
+                            text: Tr.t("ff")
+                            font: aliasKeyInput.font
+                            color: Theme.textMuted
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 30
+                    radius: Theme.radiusSmall
+                    color: Theme.island
+                    border.color: aliasTargetInput.activeFocus
+                        ? Theme.accent : Theme.borderIn(QsWindow.window)
+                    border.width: 1
+
+                    Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+                    TextInput {
+                        id: aliasTargetInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 9
+                        anchors.rightMargin: 9
+                        verticalAlignment: TextInput.AlignVCenter
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.text
+                        selectByMouse: true
+                        selectionColor: Theme.accent
+                        selectedTextColor: Theme.accentText
+                        clip: true
+                        onAccepted: root.addAlias()
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: aliasTargetInput.text === ""
+                            text: Tr.t("App name, desktop id, or command")
+                            font: aliasTargetInput.font
+                            color: Theme.textMuted
+                        }
+                    }
+                }
+
+                PillButton {
+                    text: Tr.t("Add")
+                    icon: "󰐕"
+                    active: true
+                    implicitHeight: 30
+                    enabled: aliasKeyInput.text.trim() !== ""
+                        && aliasTargetInput.text.trim() !== ""
+                    onClicked: root.addAlias()
+                }
+            }
+        }
+
+        SettingRow {
+            visible: root.aliasEntries.length === 0
+            label: Tr.t("No aliases yet")
+            reading: Tr.t("Add an alias above to pin quick shortcuts")
+        }
+
+        Repeater {
+            model: root.aliasEntries
+
+            SettingRow {
+                id: aliasRow
+
+                required property var modelData
+
+                label: aliasRow.modelData.key
+                reading: `→ ${aliasRow.modelData.target}`
+
+                PillButton {
+                    text: Tr.t("Remove")
+                    icon: "󰅖"
+                    implicitHeight: 26
+                    onClicked: root.removeAlias(aliasRow.modelData.key)
+                }
+            }
+        }
+    }
+
+    // ── CUSTOM PROVIDERS ────────────────────────────────────────────────────
+
+    SettingGroup {
+        visible: root.tab === "results"
+        title: Tr.t("Custom providers")
+        note: Tr.t("Add your own bookmarks, actions, or script items to launcher search.")
+        hint: Tr.t("Drop *.json files or executable *.sh/*.py scripts (supporting --list) into the providers folder, then press Reload.")
+
+        SettingRow {
+            label: Tr.t("Providers folder")
+            reading: LauncherService.providersDirectory || "~/.config/yedotfileos/providers"
+
+            RowLayout {
+                spacing: 8
+
+                PillButton {
+                    text: Tr.t("Create sample")
+                    icon: "󰃀"
+                    implicitHeight: 28
+                    onClicked: LauncherService.createSampleProvider()
+                }
+
+                PillButton {
+                    text: Tr.t("Reload")
+                    icon: "󰑐"
+                    implicitHeight: 28
+                    onClicked: LauncherService.refreshProviders()
+                }
+            }
+        }
+
+        SettingRow {
+            label: Tr.t("Loaded providers")
+            reading: Tr.t("%1 providers · %2 items")
+                .arg(LauncherService.providers.length)
+                .arg(LauncherService.providerItems.length)
+        }
+
+        Repeater {
+            model: LauncherService.providers
+
+            SettingRow {
+                id: providerRow
+
+                required property var modelData
+
+                label: String(providerRow.modelData.name || providerRow.modelData.id)
+                reading: Tr.t("%1 · %2 items")
+                    .arg(String(providerRow.modelData.kind || "json").toUpperCase())
+                    .arg(providerRow.modelData.count ?? 0)
+            }
+        }
+    }
+
     // ── SIGILS ──────────────────────────────────────────────────────────────
     //
     // Each sigil is edited in place, at the end of its mode's row.
@@ -378,6 +590,45 @@ SettingsSection {
             ToggleSwitch {
                 checked: SettingsService.clipboardWipeOnLock
                 onToggled: checked => SettingsService.set("clipboardWipeOnLock", checked)
+            }
+        }
+
+        SettingRow {
+            label: Tr.t("Stored entries")
+            reading: Tr.t("%1 stored · %2 pinned · Password managers auto-ignored")
+                .arg(ClipboardService.count)
+                .arg(ClipboardService.pinnedCount)
+
+            Rectangle {
+                implicitWidth: guardRow.implicitWidth + 14
+                implicitHeight: 24
+                radius: Theme.radiusPill
+                color: Qt.alpha(Theme.indicatorGood, 0.14)
+                border.color: Qt.alpha(Theme.indicatorGood, 0.4)
+                border.width: 1
+
+                Row {
+                    id: guardRow
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 6
+                        height: 6
+                        radius: 3
+                        color: Theme.indicatorGood
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Tr.t("Guard active")
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
+                        font.weight: Font.DemiBold
+                        color: Theme.indicatorGood
+                    }
+                }
             }
         }
     }

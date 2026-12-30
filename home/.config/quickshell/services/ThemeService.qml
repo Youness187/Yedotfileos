@@ -368,4 +368,229 @@ QtObject {
         const next = list[(idx + 1 + list.length) % list.length]
         root.applyDesignSystem(next.id, includeLayout)
     }
+
+    // ── THEME PACKS ─────────────────────────────────────────────────────────
+    //
+    // Portable JSON bundles capturing the active design system, palette,
+    // atmosphere, geometry, bar/dock layout and motion settings.
+
+    function packSlug(name: string): string {
+        const slug = String(name ?? "")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+        return slug !== "" ? slug.slice(0, 48) : "theme-pack"
+    }
+
+    function exportThemePack(name: string, author: string, description: string): var {
+        const label = String(name ?? "").trim() || Theme.activeName || "Custom theme pack"
+        return {
+            yedotfileosThemePack: 2,
+            id: root.packSlug(label),
+            name: label,
+            author: String(author ?? "").trim(),
+            description: String(description ?? "").trim(),
+            exportedAt: new Date().toISOString(),
+            designSystem: SettingsService.designSystem,
+            palette: root.activeId,
+            customAccent: SettingsService.customAccent,
+            shellMood: SettingsService.shellMood,
+            surfaceStyle: SettingsService.surfaceStyle,
+            uiBorderStyle: SettingsService.uiBorderStyle,
+            uiBorderWidth: SettingsService.uiBorderWidth,
+            uiRadius: SettingsService.uiRadius,
+            uiDensity: SettingsService.uiDensity,
+            glyphPack: SettingsService.glyphPack,
+            iconTheme: SettingsService.iconTheme,
+            barStyle: SettingsService.barStyle,
+            barHeight: SettingsService.barHeight,
+            barMargin: SettingsService.barMargin,
+            dockEnabled: SettingsService.dockEnabled,
+            dockEdge: SettingsService.dockEdge,
+            dockGround: SettingsService.dockGround,
+            motionScale: SettingsService.motionScale,
+            motionCurve: SettingsService.motionCurve,
+            animationPreset: SettingsService.animationPreset
+        }
+    }
+
+    function validateThemePack(doc: var): var {
+        if (!doc || typeof doc !== "object" || Array.isArray(doc))
+            return { ok: false, error: Tr.t("Theme pack must be a JSON object") }
+        if (doc.yedotfileosThemePack !== 2)
+            return { ok: false, error: Tr.t("Unsupported theme pack version (expected v2)") }
+
+        const name = typeof doc.name === "string" ? doc.name.trim() : ""
+        if (name === "" || name.length > 80)
+            return { ok: false, error: Tr.t("Theme pack requires a name (1–80 characters)") }
+
+        const designIds = SettingsService.designSystems.map(entry => entry.id)
+        if (typeof doc.designSystem !== "string" || designIds.indexOf(doc.designSystem) < 0)
+            return { ok: false, error: Tr.t("Invalid design system in theme pack") }
+
+        const palette = typeof doc.palette === "string" ? doc.palette.trim() : ""
+        if (palette !== "adaptive" && !Palettes.byId(palette))
+            return { ok: false, error: Tr.t("Unknown palette in theme pack") }
+
+        const moodIds = SettingsService.shellMoods.map(entry => entry.id)
+        if (typeof doc.shellMood !== "string" || moodIds.indexOf(doc.shellMood) < 0)
+            return { ok: false, error: Tr.t("Invalid shell mood in theme pack") }
+
+        const surfaceIds = ["classic", "glass", "liquid"]
+        if (typeof doc.surfaceStyle !== "string" || surfaceIds.indexOf(doc.surfaceStyle) < 0)
+            return { ok: false, error: Tr.t("Invalid surface style in theme pack") }
+
+        const borderIds = SettingsService.uiBorderStyles.map(entry => entry.id)
+        if (typeof doc.uiBorderStyle !== "string" || borderIds.indexOf(doc.uiBorderStyle) < 0)
+            return { ok: false, error: Tr.t("Invalid border style in theme pack") }
+
+        const radiusIds = SettingsService.uiRadii.map(entry => entry.id)
+        if (typeof doc.uiRadius !== "string" || radiusIds.indexOf(doc.uiRadius) < 0)
+            return { ok: false, error: Tr.t("Invalid UI radius in theme pack") }
+
+        const densityIds = SettingsService.uiDensities.map(entry => entry.id)
+        if (typeof doc.uiDensity !== "string" || densityIds.indexOf(doc.uiDensity) < 0)
+            return { ok: false, error: Tr.t("Invalid UI density in theme pack") }
+
+        const barIds = SettingsService.barStyles.map(entry => entry.id)
+        if (typeof doc.barStyle !== "string" || barIds.indexOf(doc.barStyle) < 0)
+            return { ok: false, error: Tr.t("Invalid bar style in theme pack") }
+
+        const dockEdges = ["bottom", "left", "right"]
+        if (typeof doc.dockEdge !== "string" || dockEdges.indexOf(doc.dockEdge) < 0)
+            return { ok: false, error: Tr.t("Invalid dock edge in theme pack") }
+
+        if (typeof doc.dockGround !== "string" || surfaceIds.indexOf(doc.dockGround) < 0)
+            return { ok: false, error: Tr.t("Invalid dock ground in theme pack") }
+
+        let customAccent = ""
+        if (doc.customAccent !== undefined && doc.customAccent !== null && doc.customAccent !== "") {
+            if (typeof doc.customAccent !== "string" || !/^#[0-9a-fA-F]{6}$/.test(doc.customAccent.trim()))
+                return { ok: false, error: Tr.t("Custom accent must be a #rrggbb hex colour") }
+            customAccent = doc.customAccent.trim().toLowerCase()
+        }
+
+        const glyphIds = SettingsService.glyphPacks.map(entry => entry.id)
+        const glyphPack = typeof doc.glyphPack === "string" && glyphIds.indexOf(doc.glyphPack) >= 0
+            ? doc.glyphPack : SettingsService.glyphPack
+
+        const curveIds = Theme.easingCurves.map(entry => entry.id)
+        const motionCurve = typeof doc.motionCurve === "string" && curveIds.indexOf(doc.motionCurve) >= 0
+            ? doc.motionCurve : "OutCubic"
+
+        const rawId = typeof doc.id === "string" ? doc.id.trim() : ""
+        const id = rawId !== "" && /^[a-z0-9][a-z0-9_-]{0,47}$/i.test(rawId)
+            ? rawId.toLowerCase() : root.packSlug(name)
+
+        const pack = {
+            yedotfileosThemePack: 2,
+            id: id,
+            name: name,
+            author: typeof doc.author === "string" ? doc.author.trim().slice(0, 80) : "",
+            description: typeof doc.description === "string" ? doc.description.trim().slice(0, 240) : "",
+            exportedAt: typeof doc.exportedAt === "string" ? doc.exportedAt.trim() : new Date().toISOString(),
+            designSystem: doc.designSystem,
+            palette: palette,
+            customAccent: customAccent,
+            shellMood: doc.shellMood,
+            surfaceStyle: doc.surfaceStyle,
+            uiBorderStyle: doc.uiBorderStyle,
+            uiBorderWidth: SettingsService.clampValue(
+                "uiBorderWidth",
+                typeof doc.uiBorderWidth === "number" && Number.isFinite(doc.uiBorderWidth)
+                    ? Math.round(doc.uiBorderWidth) : 1),
+            uiRadius: doc.uiRadius,
+            uiDensity: doc.uiDensity,
+            glyphPack: glyphPack,
+            iconTheme: typeof doc.iconTheme === "string" ? doc.iconTheme.trim() : "",
+            barStyle: doc.barStyle,
+            barHeight: SettingsService.clampValue(
+                "barHeight",
+                typeof doc.barHeight === "number" && Number.isFinite(doc.barHeight)
+                    ? Math.round(doc.barHeight) : 32),
+            barMargin: SettingsService.clampValue(
+                "barMargin",
+                typeof doc.barMargin === "number" && Number.isFinite(doc.barMargin)
+                    ? Math.round(doc.barMargin) : 16),
+            dockEnabled: typeof doc.dockEnabled === "boolean" ? doc.dockEnabled : true,
+            dockEdge: doc.dockEdge,
+            dockGround: doc.dockGround,
+            motionScale: SettingsService.clampValue(
+                "motionScale",
+                typeof doc.motionScale === "number" && Number.isFinite(doc.motionScale)
+                    ? Math.round(doc.motionScale) : 100),
+            motionCurve: motionCurve,
+            animationPreset: typeof doc.animationPreset === "string" && doc.animationPreset.trim() !== ""
+                ? doc.animationPreset.trim() : "macos"
+        }
+        return { ok: true, pack: pack }
+    }
+
+    function importThemePack(doc: var, applyNow = true): var {
+        const res = root.validateThemePack(doc)
+        if (!res.ok)
+            return res
+        const existing = Array.from(SettingsService.themePacks ?? [])
+        const next = []
+        let replaced = false
+        for (const item of existing) {
+            if (item && item.id === res.pack.id) {
+                next.push(res.pack)
+                replaced = true
+            } else {
+                next.push(item)
+            }
+        }
+        if (!replaced)
+            next.push(res.pack)
+        SettingsService.set("themePacks", next)
+        if (applyNow)
+            root.applyThemePack(res.pack.id)
+        else
+            OsdService.requested("󰏘", Tr.t("Imported theme pack: %1").arg(res.pack.name), -1)
+        return { ok: true, pack: res.pack }
+    }
+
+    function applyThemePack(id: string): bool {
+        const packs = Array.from(SettingsService.themePacks ?? [])
+        const pack = packs.find(item => item && item.id === id)
+        if (!pack) {
+            console.warn("Unknown theme pack:", id)
+            return false
+        }
+        SettingsService.set("designSystem", pack.designSystem)
+        SettingsService.set("shellMood", pack.shellMood)
+        SettingsService.set("surfaceStyle", pack.surfaceStyle)
+        SettingsService.set("uiBorderStyle", pack.uiBorderStyle)
+        SettingsService.set("uiBorderWidth", pack.uiBorderWidth ?? 1)
+        SettingsService.set("uiRadius", pack.uiRadius)
+        SettingsService.set("uiDensity", pack.uiDensity)
+        SettingsService.set("customAccent", pack.customAccent ?? "")
+        if (pack.glyphPack)
+            SettingsService.set("glyphPack", pack.glyphPack)
+        SettingsService.set("iconTheme", pack.iconTheme ?? "")
+        SettingsService.set("barStyle", pack.barStyle)
+        SettingsService.set("barHeight", pack.barHeight ?? 32)
+        SettingsService.set("barMargin", pack.barMargin ?? 16)
+        SettingsService.set("dockEnabled", pack.dockEnabled !== false)
+        SettingsService.set("dockEdge", pack.dockEdge)
+        SettingsService.set("dockGround", pack.dockGround)
+        SettingsService.set("motionScale", pack.motionScale ?? 100)
+        SettingsService.set("motionCurve", pack.motionCurve || "OutCubic")
+        if (pack.animationPreset)
+            SettingsService.set("animationPreset", pack.animationPreset)
+        root.setTheme(pack.palette)
+        OsdService.requested("󰏘", Tr.t("Theme pack: %1").arg(pack.name), -1)
+        return true
+    }
+
+    function removeThemePack(id: string): bool {
+        const packs = Array.from(SettingsService.themePacks ?? [])
+        const next = packs.filter(item => item && item.id !== id)
+        if (next.length === packs.length)
+            return false
+        SettingsService.set("themePacks", next)
+        return true
+    }
 }

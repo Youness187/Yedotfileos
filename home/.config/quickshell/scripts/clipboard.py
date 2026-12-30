@@ -48,9 +48,23 @@ PREVIEW = 240
 # Larger payloads are not kept.
 LIMIT = 16 * 1024 * 1024
 
-# The type password managers mark their offers with. wl-clipboard already
-# reports those as `sensitive`; the type is checked as well.
-SECRET = "x-kde-passwordManagerHint"
+# MIME type hints password managers mark their offers with. wl-clipboard
+# already reports `x-kde-passwordManagerHint` as `sensitive`; matching
+# lowercased hints catches other password managers as well.
+SECRET_HINTS = (
+    "x-kde-passwordmanagerhint",
+    "application/x-keepass",
+    "keepass",
+    "bitwarden",
+    "1password",
+    "passwordmanager",
+)
+
+
+def is_secret_offer(offered):
+    """Return True when any offered MIME type indicates a secret copy."""
+    lowered = [name.lower() for name in offered]
+    return any(hint in name for name in lowered for hint in SECRET_HINTS)
 
 SUFFIXES = {
     "image/png": ".png",
@@ -213,7 +227,7 @@ def store(keep, keep_images):
         return
 
     offered = types()
-    if any(SECRET in name for name in offered):
+    if is_secret_offer(offered):
         return
 
     body = sys.stdin.buffer.read()

@@ -196,7 +196,10 @@ QtObject {
         command: [root.script, "restore"]
         running: true
         onExited: exitCode => {
-            if (exitCode === 3 && restoreRetry.tries < 8) {
+            if (exitCode === 0) {
+                root.customDisplayApplied = ({})
+                root.displayReapplySoon.restart()
+            } else if (exitCode === 3 && restoreRetry.tries < 8) {
                 restoreRetry.tries += 1
                 restoreRetry.restart()
             }
@@ -309,5 +312,113 @@ QtObject {
         root.applyProcess.command = [root.script, "set-wallpaper", path,
                                      root.transitionType(SettingsService.wallpaperTransition)]
         root.applyProcess.running = true
+    }
+
+    // ── PER-DISPLAY WALLPAPERS ──────────────────────────────────────────────
+    //
+    // Outputs with a `wallpaper` override in `SettingsService.displayLayouts`
+    // are painted individually via `awww img -o <output> <path>`. Outputs with
+    // no override are left untouched so the global wallpaper keeps working.
+
+    property var displayQueue: []
+    property var customDisplayApplied: ({})
+
+    readonly property Process displayApplyProcess: Process {
+        property string targetOutput: ""
+        property string targetPath: ""
+
+        onExited: exitCode => {
+            if (exitCode !== 0) {
+                console.warn("Could not apply display wallpaper:",
+                             root.displayApplyProcess.targetOutput,
+                             root.displayApplyProcess.targetPath)
+            }
+            root.drainDisplayQueue()
+        }
+    }
+
+    readonly property Timer displayReapplySoon: Timer {
+        interval: 250
+        onTriggered: root.reapplyDisplayWallpapers()
+    }
+
+    readonly property Connections displayLayoutWatch: Connections {
+        target: SettingsService
+
+        function onDisplayLayoutsChanged(): void {
+            root.displayReapplySoon.restart()
+        }
+    }
+
+    readonly property Connections displayMonitorWatch: Connections {
+        target: MonitorService
+
+        function onMonitorsChanged(): void {
+            root.displayReapplySoon.restart()
+        }
+    }
+
+    function drainDisplayQueue(): void {
+        if (root.displayApplyProcess.running || root.displayQueue.length === 0)
+            return
+        const queue = root.displayQueue.slice()
+        const job = queue.shift()
+        root.displayQueue = queue
+        if (!job || !job.output || !job.path) {
+            root.drainDisplayQueue()
+            return
+        }
+        const transition = root.transitionType(SettingsService.wallpaperTransition)
+        root.displayApplyProcess.targetOutput = job.output
+        root.displayApplyProcess.targetPath = job.path
+        root.displayApplyProcess.command = [
+            "awww", "img",
+            "-o", job.output,
+            "--transition-type", transition,
+            "--transition-duration", "1",
+            job.path
+        ]
+        root.displayApplyProcess.running = true
+    }
+
+    function applyDisplayWallpaper(outputName: string, path: string): void {
+        if (!outputName || !path)
+            return
+        const queue = root.displayQueue.filter(entry => entry.output !== outputName)
+        queue.push({ output: outputName, path: path })
+        root.displayQueue = queue
+        root.drainDisplayQueue()
+    }
+
+    function reapplyDisplayWallpapers(): void {
+        const monitors = MonitorService.monitors ?? []
+        if (monitors.length === 0)
+            return
+        const layouts = SettingsService.displayLayouts ?? ({})
+        const nextApplied = Object.assign({}, root.customDisplayApplied)
+        let changed = false
+
+        for (const monitor of monitors) {
+            if (!monitor || !monitor.name || monitor.disabled)
+                continue
+            const entry = layouts[monitor.description]
+            const wanted = (entry && typeof entry.wallpaper === "string")
+                ? entry.wallpaper : ""
+            if (wanted !== "") {
+                if (nextApplied[monitor.name] !== wanted) {
+                    nextApplied[monitor.name] = wanted
+                    changed = true
+                    root.applyDisplayWallpaper(monitor.name, wanted)
+                }
+            } else if (nextApplied[monitor.name]) {
+                delete nextApplied[monitor.name]
+                changed = true
+                if (root.currentWallpaper !== "")
+                    root.applyDisplayWallpaper(monitor.name, root.currentWallpaper)
+            }
+        }
+
+        if (changed)
+            root.customDisplayApplied = nextApplied
     }
 }
