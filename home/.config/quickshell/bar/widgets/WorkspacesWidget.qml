@@ -34,6 +34,8 @@ Rectangle {
     // Inside the one capsule it drops its own capsule and padding.
     property bool chromeless: false
     property bool overWallpaper: false
+    property int capsuleHeight: Theme.capsuleHeight
+    property int capsuleRadius: SettingsService.barRadius
     readonly property color dim: root.overWallpaper ? Theme.barInkDim : Theme.indicatorDim
     // `SettingsService.workspaceStyle` unless a picker draws another; plain
     // numbers while Super is held, when `workspaceNumbersOnSuper` says so.
@@ -60,7 +62,7 @@ Rectangle {
     readonly property int slotSpacing: root.written ? 2 : 8
     // Around a number, inside its pill.
     readonly property int glyphPad: 6
-    readonly property int pillHeight: Math.min(20, Theme.capsuleHeight - 10)
+    readonly property int pillHeight: Math.min(20, root.capsuleHeight - 10)
     // The focused workspace's applications, one icon per class, after its
     // mark: inside the pill in the written styles, beside the shape in the
     // others (`workspaceApps`).
@@ -127,13 +129,15 @@ Rectangle {
         return root.preview ? n === 1 || n === 3 : HyprlandService.isOccupied(n)
     }
 
-    implicitHeight: Theme.capsuleHeight
+    implicitHeight: root.capsuleHeight
     // Each slot carries its own gap, so a collapsed one takes no space; the
     // spare gap is subtracted here.
     implicitWidth: layout.implicitWidth - root.slotSpacing
         + (root.chromeless ? 0 : (root.written ? 12 : 20))
-    radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusMedium
-        : (Theme.isMinimal ? Theme.radiusSmall : Theme.radiusPill)
+    radius: root.capsuleRadius >= 0
+        ? Math.min(height / 2, root.capsuleRadius)
+        : ((Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusMedium
+            : (Theme.isMinimal ? Theme.radiusSmall : Theme.radiusPill))
 
     color: root.chromeless ? "transparent" : Theme.islandGround
     border.color: Theme.islandRim
@@ -300,7 +304,7 @@ Rectangle {
                 readonly property real mark: slot.shape + slot.iconsWidth
 
                 Layout.preferredWidth: slot.shown ? slot.mark + root.slotSpacing : 0
-                Layout.preferredHeight: Theme.capsuleHeight
+                Layout.preferredHeight: root.capsuleHeight
                 Layout.alignment: Qt.AlignVCenter
                 // A collapsed slot is no width, but a bar, a ring or a number
                 // keeps its own and would draw over its neighbour.
@@ -395,7 +399,7 @@ Rectangle {
                     visible: root.written
                     anchors.centerIn: parent
                     width: Math.max(0, parent.width - root.slotSpacing)
-                    height: root.overWallpaper ? Theme.capsuleHeight - 8 : root.pillHeight
+                    height: root.overWallpaper ? root.capsuleHeight - 8 : root.pillHeight
                     radius: height / 2
                     color: root.overWallpaper ? Theme.surfaceHoverIn(QsWindow.window) : Theme.accentWash
                     border.color: root.overWallpaper ? Theme.specularLine : Qt.alpha(Theme.accent, 0.30)

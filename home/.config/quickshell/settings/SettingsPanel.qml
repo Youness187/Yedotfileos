@@ -94,11 +94,11 @@ Item {
                  { id: "layout", label: Tr.t("Layout") },
                  { id: "workspaces", label: Tr.t("Workspaces") }],
           tabKeywords: ({
-              style: "bar style grouped spread one capsule bezel frame rounded corners screen sides capsules wallpaper every screen monitors height margin scale ground glass classic liquid opacity background transparency accent border rim shadow autohide",
+              style: "bar style grouped spread one capsule bezel frame rounded corners corner radius screen sides capsules wallpaper every screen monitors height margin side margin scale ground glass classic liquid opacity background transparency accent border rim shadow autohide",
               layout: "layout left right split drag catalogue chip icon ring figure hover shape modules media battery timer volume brightness network wifi speed download upload traffic bluetooth weather stats cpu capture record screenshot buttons tray",
               workspaces: "workspaces strip dots bars rings numbers roman kanji greek apps icons shown available shared per screen"
           }),
-          keywords: "bar style grouped spread one capsule bezel frame rounded corners screen sides capsules wallpaper every screen monitors height margin scale ground glass classic liquid opacity background transparency accent border rim shadow layout left right split drag catalogue chip icon ring figure hover shape modules media battery timer volume brightness network wifi speed download upload traffic bluetooth weather stats cpu capture record screenshot buttons workspaces strip dots bars rings numbers roman kanji greek apps icons shown available shared per screen",
+          keywords: "bar style grouped spread one capsule bezel frame rounded corners corner radius screen sides capsules wallpaper every screen monitors height margin side margin scale ground glass classic liquid opacity background transparency accent border rim shadow layout left right split drag catalogue chip icon ring figure hover shape modules media battery timer volume brightness network wifi speed download upload traffic bluetooth weather stats cpu capture record screenshot buttons workspaces strip dots bars rings numbers roman kanji greek apps icons shown available shared per screen",
           page: barPage },
 
         { id: "island", category: "shell", icon: "󰌢", label: Tr.t("Island"),
@@ -106,10 +106,10 @@ Item {
           tabs: [{ id: "island", label: Tr.t("The island") },
                  { id: "notifications", label: Tr.t("Notifications") }],
           tabKeywords: ({
-              island: "island notch floating glance hover clock time date seconds format short us numeric iso beside running activities privacy microphone camera recording virtual machines workspace spectrum music",
+              island: "island notch floating position left center centre right width height resting expanded panel scale padding corner radius glance hover clock time date seconds format short us numeric iso beside running activities privacy microphone camera recording virtual machines workspace spectrum music",
               notifications: "notification notifications toast do not disturb silence timeout history clear osd state"
           }),
-          keywords: "island notch floating glance hover clock time date seconds format short us numeric iso beside running activities privacy microphone camera recording virtual machines workspace notification notifications toast do not disturb silence timeout history clear",
+          keywords: "island notch floating position left center centre right width height resting expanded panel scale padding corner radius glance hover clock time date seconds format short us numeric iso beside running activities privacy microphone camera recording virtual machines workspace notification notifications toast do not disturb silence timeout history clear",
           page: islandPage },
 
         { id: "dock", category: "shell", icon: "󱂩", label: Tr.t("Dock"),
@@ -121,7 +121,7 @@ Item {
         { id: "controls", category: "shell", icon: "󰕰", label: Tr.t("Control Centre"),
           blurb: Tr.t("What the island opens onto when you click it."),
           tabs: [],
-          keywords: "controls control centre center panel doors buttons row notes board tasks kanban stats blocks grid toggles tiles arrange edit tray wifi bluetooth airplane microphone focus music keep awake caffeine clock time",
+          keywords: "controls control centre center panel doors buttons row notes board tasks kanban stats blocks grid toggles tiles arrange edit tray wifi bluetooth airplane microphone focus music keep awake caffeine clock time scale width height spacing padding opacity corner radius surface",
           page: controlsPage },
 
         { id: "modules", category: "shell", icon: "󰆧", label: Tr.t("Modules"),
@@ -168,10 +168,10 @@ Item {
                  { id: "lid", label: Tr.t("The lid") }],
           tabKeywords: ({
               arrangement: "displays monitor arrangement position mirror extend primary layout",
-              screen: "resolution refresh rate scale rotate transform vrr brightness dim darker below backlight floor per display per monitor override bar dock wallpaper",
+              screen: "resolution refresh rate scale rotate transform vrr brightness dim darker below backlight floor per display per monitor override bar height margin side margin corner radius screen corner dock wallpaper",
               lid: "lid clamshell laptop close suspend power"
           }),
-          keywords: "displays monitor screen resolution refresh scale rotate transform vrr mirror extend primary lid clamshell laptop close brightness dim darker below backlight floor per display per monitor override bar dock wallpaper",
+          keywords: "displays monitor screen resolution refresh scale rotate transform vrr mirror extend primary lid clamshell laptop close brightness dim darker below backlight floor per display per monitor override bar height margin side margin corner radius screen corner dock wallpaper",
           page: monitorsPage },
 
         { id: "input", category: "apps", icon: "󰍽", label: Tr.t("Input"),
@@ -221,7 +221,7 @@ Item {
     readonly property var sectionResetKeys: ({
         bar: [
             "barStyle", "barSides", "barEverywhere", "barAutohide",
-            "barHeight", "barMargin", "barSideMargin", "barOpacity",
+            "barHeight", "barMargin", "barSideMargin", "barRadius", "barOpacity",
             "barAccentBorder", "barShadow", "screenCorners", "screenCornerRadius", "surfaceStyle",
             "barLeft", "barRight", "trayHidden",
             "chipShape", "chipFigure", "chipHover",
@@ -229,7 +229,9 @@ Item {
             "workspaceCount", "workspaceMax"
         ],
         island: [
-            "islandAttached", "islandSummary", "islandSpectrum",
+            "islandAttached", "islandPosition", "islandWidth", "islandHeight",
+            "islandPadding", "islandRadius", "islandPanelScale",
+            "islandPanelPadding", "islandPanelRadius", "islandSummary", "islandSpectrum",
             "islandActivities", "islandActivitiesSeen",
             "clockFormat", "clockShowsDate", "clockShowsSeconds",
             "clockDateFormat", "notificationTimeout", "notificationRules",
@@ -237,6 +239,8 @@ Item {
         ],
         controls: [
             "centreButtons", "centreTop", "centreColumns", "centreRows",
+            "centreCellWidth", "centreCellHeight", "centreSpacing",
+            "centrePadding", "centreOpacity", "centreRadius",
             "centreBlocks", "centreToggles", "volumeMax"
         ],
         launcher: [

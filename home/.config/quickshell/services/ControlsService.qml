@@ -553,16 +553,16 @@ Singleton {
 
     // The top row and the gap under it, when it has anything.
     readonly property int rowHeight: 28
-    readonly property int rowGap: 14
+    readonly property int rowGap: Math.max(8, Math.min(24, Theme.centreGutter + 2))
 
-    readonly property int panelWidth: root.boardWidth + 2 * Theme.panelPadding
-    readonly property int panelHeight: root.boardHeight + 2 * Theme.panelPadding
+    readonly property int panelWidth: root.boardWidth + 2 * Theme.centrePadding
+    readonly property int panelHeight: root.boardHeight + 2 * Theme.centrePadding
         + (root.topShown ? root.rowHeight + root.rowGap : 0)
 
     // The panel at its largest, rows and top row: the fixed height of the
     // cards beside it while it is arranged.
     readonly property int tallestPanel: Theme.centreRows * Theme.centreCellHeight
-        + (Theme.centreRows - 1) * Theme.centreGutter + 2 * Theme.panelPadding
+        + (Theme.centreRows - 1) * Theme.centreGutter + 2 * Theme.centrePadding
         + root.rowHeight + root.rowGap
 
     function offsetX(col: int): real {

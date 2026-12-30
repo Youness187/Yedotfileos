@@ -114,7 +114,7 @@ Rectangle {
 
                     width: root.cellWidth
                     height: root.cellHeight
-                    radius: root.cellGap
+                    radius: Math.min(6, Math.max(2, root.cellGap))
                     color: !cell.lit ? Theme.islandSurfaceHover
                         : cell.previewing ? Qt.alpha(Theme.accent, 0.55) : Theme.accent
                     // While a new size is shown, the one in use keeps an outline.

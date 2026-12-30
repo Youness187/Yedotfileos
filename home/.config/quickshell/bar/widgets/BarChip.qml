@@ -30,6 +30,7 @@ Item {
     property string moduleId: ""
 
     property bool alone: false
+    property int capsuleHeight: Theme.capsuleHeight
 
     // The piece's own look, "" for the bar's (`SettingsService.barItems`).
     property string ownShape: ""
@@ -91,8 +92,8 @@ Item {
     // Hidden when the machine lacks the module, or when it is set to show only
     // while running and is not; the Row closes up.
     visible: ModuleService.shows(root.moduleId, root.ownWhen)
-    implicitWidth: root.button ? Theme.capsuleHeight : face.implicitWidth
-    implicitHeight: Theme.capsuleHeight
+    implicitWidth: root.button ? root.capsuleHeight : face.implicitWidth
+    implicitHeight: root.capsuleHeight
     width: root.implicitWidth
     height: root.implicitHeight
 
@@ -107,7 +108,7 @@ Item {
 
         anchors.centerIn: parent
         width: parent.width - (root.alone ? 2 : 3)
-        height: root.alone ? parent.height - 2 : Theme.capsuleHeight - 7
+        height: root.alone ? parent.height - 2 : root.capsuleHeight - 7
         radius: height / 2
         color: root.urgent
             ? Qt.alpha(Theme.indicatorBad, mouse.containsMouse || root.open ? 0.24 : 0.14)
@@ -143,7 +144,7 @@ Item {
         visible: root.button
         text: root.door ? root.door.glyph : ""
         font.family: Theme.fontMono
-        font.pixelSize: Math.round(Theme.capsuleHeight * 0.44 * Theme.iconScale)
+        font.pixelSize: Math.round(root.capsuleHeight * 0.44 * Theme.iconScale)
         color: root.open ? Theme.accentHover : (mouse.containsMouse ? Theme.accent : Theme.text)
 
         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
@@ -157,6 +158,7 @@ Item {
         device: root.device
         shape: ModuleService.shapeOf(root.moduleId, root.ownShape)
         alone: root.alone
+        capsuleHeight: root.capsuleHeight
         reveal: root.reveal
     }
 

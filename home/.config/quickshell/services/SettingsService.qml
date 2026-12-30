@@ -35,7 +35,16 @@ Singleton {
     readonly property alias barOpacity: config.barOpacity
     readonly property alias barAccentBorder: config.barAccentBorder
     readonly property alias islandAttached: config.islandAttached
+    readonly property alias islandPosition: config.islandPosition
+    readonly property alias islandWidth: config.islandWidth
+    readonly property alias islandHeight: config.islandHeight
+    readonly property alias islandPadding: config.islandPadding
+    readonly property alias islandRadius: config.islandRadius
+    readonly property alias islandPanelScale: config.islandPanelScale
+    readonly property alias islandPanelPadding: config.islandPanelPadding
+    readonly property alias islandPanelRadius: config.islandPanelRadius
     readonly property alias barSideMargin: config.barSideMargin
+    readonly property alias barRadius: config.barRadius
     readonly property alias barStyle: config.barStyle
     readonly property alias barEverywhere: config.barEverywhere
     readonly property alias barHidden: config.barHidden
@@ -58,6 +67,12 @@ Singleton {
     readonly property alias centreBlocks: config.centreBlocks
     readonly property alias centreColumns: config.centreColumns
     readonly property alias centreRows: config.centreRows
+    readonly property alias centreCellWidth: config.centreCellWidth
+    readonly property alias centreCellHeight: config.centreCellHeight
+    readonly property alias centreSpacing: config.centreSpacing
+    readonly property alias centrePadding: config.centrePadding
+    readonly property alias centreOpacity: config.centreOpacity
+    readonly property alias centreRadius: config.centreRadius
     readonly property alias centreToggles: config.centreToggles
     readonly property alias dockEnabled: config.dockEnabled
     readonly property alias dockPinned: config.dockPinned
@@ -652,6 +667,20 @@ Singleton {
         barHeight: [24, 48],
         barMargin: [0, 36],
         barSideMargin: [0, 48],
+        barRadius: [-1, 24],
+        islandWidth: [0, 360],
+        islandHeight: [0, 56],
+        islandPadding: [0, 32],
+        islandRadius: [-1, 28],
+        islandPanelScale: [85, 125],
+        islandPanelPadding: [0, 36],
+        islandPanelRadius: [-1, 36],
+        centreCellWidth: [100, 180],
+        centreCellHeight: [48, 88],
+        centreSpacing: [4, 24],
+        centrePadding: [0, 36],
+        centreOpacity: [0, 100],
+        centreRadius: [-1, 36],
         screenCornerRadius: [0, 48],
         dockIconSize: [28, 64],
         dockMargin: [0, 36],
@@ -865,6 +894,8 @@ Singleton {
             if (clamped !== config[key])
                 config[key] = clamped
         }
+        if (["left", "center", "right"].indexOf(config.islandPosition) < 0)
+            config.islandPosition = "center"
         if (config.updateChannel !== "stable" && config.updateChannel !== "main")
             config.updateChannel = "main"
         if (config.schemaVersion < 2)
@@ -959,7 +990,22 @@ Singleton {
         // A notch flush with the top edge instead of a floating capsule.
         property bool islandAttached: false
 
+        // Screen alignment for the island: "left", "center" or "right".
+        property string islandPosition: "center"
+        // Resting island sizing and corner radius; 0 / -1 follow auto or bar defaults.
+        property int islandWidth: 0
+        property int islandHeight: 0
+        property int islandPadding: 0
+        property int islandRadius: -1
+        // Expanded island panel scale (%), outer padding (0 = density default)
+        // and corner radius (-1 = design system default).
+        property int islandPanelScale: 100
+        property int islandPanelPadding: 0
+        property int islandPanelRadius: -1
+
         property int barSideMargin: 18
+        // -1 follows the active design system; 0..24 sets bar capsule corner radius in px.
+        property int barRadius: -1
 
         // A bar on every screen, or only on the one being worked on. The
         // surface is on every screen either way: this is whether it paints.
@@ -1205,6 +1251,16 @@ Singleton {
         // fills.
         property int centreColumns: 0
         property int centreRows: 0
+
+        // Independent control centre cell dimensions, spacing, padding
+        // (0 = Theme.panelPadding), opacity (0 = barOpacity) and corner radius
+        // (-1 = islandPanelRadius / Theme.radiusLarge).
+        property int centreCellWidth: 140
+        property int centreCellHeight: 64
+        property int centreSpacing: 12
+        property int centrePadding: 0
+        property int centreOpacity: 0
+        property int centreRadius: -1
 
         // The blocks on the control centre's grid, one row each:
         //

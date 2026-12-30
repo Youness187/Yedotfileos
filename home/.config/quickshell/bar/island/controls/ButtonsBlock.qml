@@ -35,7 +35,7 @@ Item {
         ? SessionService.actions
         : ControlsService.doorsOf(root.blockKey)
 
-    readonly property int button: Theme.centreButton
+    readonly property int button: Math.min(Theme.centreButton, Math.max(28, root.height - 6))
     readonly property int gap: Theme.centreButtonGap
     readonly property int across: Math.max(1, Math.floor((root.width + root.gap) / (root.button + root.gap)))
     readonly property int down: Math.max(1, Math.floor((root.height + root.gap) / (root.button + root.gap)))

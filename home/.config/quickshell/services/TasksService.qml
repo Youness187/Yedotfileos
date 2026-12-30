@@ -423,8 +423,8 @@ Singleton {
     // ── PANEL ───────────────────────────────────────────────────────────────
     //
     // Declared so the lanes lay out at the island's final size.
-    readonly property int panelWidth: 760
-    readonly property int panelHeight: 520
+    readonly property int panelWidth: Math.round(760 * Theme.islandPanelScale)
+    readonly property int panelHeight: Math.round(520 * Theme.islandPanelScale)
 
     property string opened: ""
 

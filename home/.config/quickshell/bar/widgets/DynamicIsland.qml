@@ -34,6 +34,21 @@ Rectangle {
     // live one opens anything, and `IslandState` is where that is enforced.
     property bool active: true
 
+    // Per-bar metrics passed from `Bar.qml`, with global defaults for standalone use.
+    property int barHeight: Theme.capsuleHeight
+    property int barTopMargin: Theme.barTopMargin
+    property int barRadius: SettingsService.barRadius
+    property bool notched: SettingsService.notched
+
+    readonly property int restHeight: SettingsService.islandHeight > 0
+        ? Math.max(24, Math.min(56, SettingsService.islandHeight)) : root.barHeight
+    readonly property bool isControls: islandState.openPanel === "controls"
+    readonly property color expandedGround: root.isControls ? Theme.centreGround : Theme.islandGround
+    readonly property real pScale: Theme.islandPanelScale
+
+    function scaledW(w: int): int { return Math.round(w * root.pScale) }
+    function scaledH(h: int): int { return Math.round(h * root.pScale) }
+
     // While a note is open the island is the note: paper to the edge, with no
     // rim or padding.
     readonly property bool paper: islandState.openPanel === "notes" && NotesService.opened !== ""
@@ -41,7 +56,10 @@ Rectangle {
     readonly property color paperColor: NotesService.paperOf(root.paperNote ? root.paperNote.tint : "yellow")
     // A module detail brings its own margins.
     readonly property int panelPad: root.paper
-        ? 0 : (islandState.openPanel === "module" ? Theme.cardInset : Theme.panelPadding)
+        ? 0
+        : (islandState.openPanel === "module"
+            ? Theme.cardInset
+            : (root.isControls ? Theme.centrePadding : Theme.panelPadding))
 
     // For the bar: attached, the notch fillets have to light with the island.
     readonly property bool hovered: hover.hovered
@@ -55,11 +73,13 @@ Rectangle {
     // Solid, a floating island at rest is a shade off the black; on glass it
     // is the capsules' ground, since a lighter veil reads as another material.
     readonly property color surfaceColor: {
+        if (islandState.expanded && !root.paper)
+            return root.expandedGround
         if (!Theme.solid)
             return root.lit ? Theme.islandGroundLit : Theme.islandGround
         if (root.lit)
             return Theme.islandSurfaceHover
-        return SettingsService.notched ? Theme.islandGround : Qt.alpha(Theme.islandSurface, Theme.barOpacityFraction)
+        return root.notched ? Theme.islandGround : Qt.alpha(Theme.islandSurface, Theme.barOpacityFraction)
     }
 
     // ── HOSTED ──────────────────────────────────────────────────────────────
@@ -97,38 +117,38 @@ Rectangle {
         controls:   { width: ControlsService.panelWidth, height: ControlsService.panelHeight },
         appearance: root.appearanceSize,
         palette:    root.appearanceSize,
-        stats:      { width: 940,  height: 614 },
+        stats:      { width: root.scaledW(940),  height: root.scaledH(614) },
         // Depends on the results when `launcherFits` is on.
         launcher:   { width: LauncherService.panelWidth,
                       height: LauncherService.panelHeight },
-        wifi:       { width: 420,  height: 500 + root.connectivityTabsHeight },
+        wifi:       { width: root.scaledW(420),  height: root.scaledH(500) + root.connectivityTabsHeight },
         // The control centre's volume, opened out.
-        sound:      { width: AudioService.panelWidth,
+        sound:      { width: root.scaledW(AudioService.panelWidth),
                       height: AudioService.panelHeight + root.connectivityTabsHeight },
-        microphone: { width: AudioService.panelWidth, height: AudioService.microphoneHeight },
-        nightlight: { width: SunsetService.panelWidth, height: SunsetService.panelHeight },
-        power:      { width: SystemService.panelWidth, height: SystemService.panelHeight },
-        record:     { width: RecorderService.panelWidth, height: RecorderService.panelHeight },
-        brightness: { width: BrightnessService.panelWidth, height: BrightnessService.panelHeight },
-        bluetooth:  { width: 420,  height: 500 + root.connectivityTabsHeight },
-        session:    { width: 740,  height: 228 },
+        microphone: { width: root.scaledW(AudioService.panelWidth), height: AudioService.microphoneHeight },
+        nightlight: { width: root.scaledW(SunsetService.panelWidth), height: SunsetService.panelHeight },
+        power:      { width: root.scaledW(SystemService.panelWidth), height: SystemService.panelHeight },
+        record:     { width: root.scaledW(RecorderService.panelWidth), height: RecorderService.panelHeight },
+        brightness: { width: root.scaledW(BrightnessService.panelWidth), height: BrightnessService.panelHeight },
+        bluetooth:  { width: root.scaledW(420),  height: root.scaledH(500) + root.connectivityTabsHeight },
+        session:    { width: root.scaledW(740),  height: 228 },
         // A program asking for root (`PolkitService`).
-        auth:       { width: 460,  height: 236 },
-        machines:   { width: 860,  height: 580 },
+        auth:       { width: root.scaledW(460),  height: 236 },
+        machines:   { width: root.scaledW(860),  height: root.scaledH(580) },
         // A row per server, from two to six before it scrolls.
-        servers:    { width: ServersService.panelWidth, height: ServersService.panelHeight },
-        screentime: { width: 940,  height: 614 },
-        player:     { width: 980,  height: 330 },
+        servers:    { width: root.scaledW(ServersService.panelWidth), height: ServersService.panelHeight },
+        screentime: { width: root.scaledW(940),  height: root.scaledH(614) },
+        player:     { width: root.scaledW(980),  height: root.scaledH(330) },
         // Declared by their services, which the panels read back for layout.
         notes:      { width: NotesService.panelWidth, height: NotesService.panelHeight },
         board:      { width: TasksService.panelWidth, height: TasksService.panelHeight },
         // The key sheet's columns come from the compositor's bind list.
         keys:       { width: ShortcutService.sheetWidth, height: ShortcutService.sheetHeight },
-        packages:   { width: PackagesService.panelWidth, height: PackagesService.panelHeight },
+        packages:   { width: root.scaledW(PackagesService.panelWidth), height: root.scaledH(PackagesService.panelHeight) },
         module:     root.moduleSize,
         // A tray item's menu, a row per entry.
-        tray:       { width: TrayService.menuWidth, height: TrayService.menuHeight },
-        overview:   { width: 1560, height: 72 + root.overviewRows * HyprlandService.overviewRowHeight
+        tray:       { width: root.scaledW(TrayService.menuWidth), height: TrayService.menuHeight },
+        overview:   { width: root.scaledW(1560), height: 72 + root.overviewRows * HyprlandService.overviewRowHeight
                                       + root.overviewPadHeight }
     })
 
@@ -138,7 +158,7 @@ Rectangle {
 
     // One panel under two names (its two strips), so switching between them
     // slides instead of rebuilding. Fits five strip tiles and the large one.
-    readonly property var appearanceSize: ({ width: 940, height: 196 })
+    readonly property var appearanceSize: ({ width: root.scaledW(940), height: 196 })
 
     // A module's detail, sized from the catalogue.
     readonly property var moduleSize: ModuleService.openSize(ModuleService.openId)
@@ -153,16 +173,16 @@ Rectangle {
 
     // One entry per layer: the capsule's size and the padding inside it.
     readonly property var layerSizes: ({
-        modules:      { width: ModuleService.restWidth, height: Theme.capsuleHeight, padding: 0 },
-        summary:      { width: ModuleService.summaryWidth,
+        modules:      { width: ModuleService.restWidth, height: root.restHeight, padding: 0 },
+        summary:      { width: Math.min(ModuleService.summaryWidth, root.roomForPanel),
                         height: ModuleService.summaryHeight,
                         padding: 0 },
-        osd:          { width: 260, height: Theme.capsuleHeight, padding: 10 },
+        osd:          { width: 260, height: root.restHeight, padding: 10 },
         // Taller when the notification brings buttons.
         notification: { width: NotificationService.toastWidth,
                         height: NotificationService.toastHeight,
                         padding: NotificationService.toastPadding },
-        panel:        { width: root.panelWidth, height: root.panelHeight, padding: Theme.panelPadding }
+        panel:        { width: root.panelWidth, height: root.panelHeight, padding: root.panelPad }
     })
 
     readonly property var size: root.layerSizes[islandState.layer] ?? root.layerSizes.modules
@@ -173,7 +193,7 @@ Rectangle {
 
     // Attached, only the shape reaches up to the screen edge; the contents keep
     // their padding, so nothing already drawn moves.
-    readonly property int notchPad: SettingsService.notched ? Theme.barTopMargin : 0
+    readonly property int notchPad: root.notched ? root.barTopMargin : 0
 
     readonly property var layerComponents: ({
         modules: restLayer,
@@ -236,7 +256,7 @@ Rectangle {
     GlassSheen {
         shape: root
         visible: Theme.glass && !root.paper && !root.hosted
-        edges: !SettingsService.notched
+        edges: !root.notched
     }
 
     // Subtle 2-stop vertical spatial gradient sheen inside the island body.
@@ -245,8 +265,8 @@ Rectangle {
         anchors.margins: root.border.width
         visible: !root.paper && !root.inBand && Theme.useSpecularChrome
         radius: Math.max(0, root.radius - root.border.width)
-        topLeftRadius: SettingsService.notched ? 0 : Math.max(0, root.topLeftRadius - root.border.width)
-        topRightRadius: SettingsService.notched ? 0 : Math.max(0, root.topRightRadius - root.border.width)
+        topLeftRadius: root.notched ? 0 : Math.max(0, root.topLeftRadius - root.border.width)
+        topRightRadius: root.notched ? 0 : Math.max(0, root.topRightRadius - root.border.width)
         opacity: islandState.expanded ? 0.78 : 1.0
 
         gradient: Gradient {
@@ -262,10 +282,10 @@ Rectangle {
         anchors.topMargin: root.border.width
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: SettingsService.notched ? 0 : Math.max(10, Math.min(root.radius, 24))
-        anchors.rightMargin: SettingsService.notched ? 0 : Math.max(10, Math.min(root.radius, 24))
+        anchors.leftMargin: root.notched ? 0 : Math.max(10, Math.min(root.radius, 24))
+        anchors.rightMargin: root.notched ? 0 : Math.max(10, Math.min(root.radius, 24))
         height: 1
-        visible: !root.paper && !root.inBand && !SettingsService.notched && Theme.useSpecularChrome
+        visible: !root.paper && !root.inBand && !root.notched && Theme.useSpecularChrome
 
         gradient: Gradient {
             orientation: Gradient.Horizontal
@@ -395,10 +415,21 @@ Rectangle {
     // True once the morph has reached its target size.
     readonly property bool settled: root.width === root.size.width
         && root.height === root.size.height + root.notchPad
+    readonly property int restCornerRadius: SettingsService.islandRadius >= 0
+        ? Math.min(root.height / 2, SettingsService.islandRadius)
+        : (root.barRadius >= 0
+            ? Math.min(root.height / 2, root.barRadius)
+            : Math.min(root.height / 2, Theme.radiusLarge + 4))
+    readonly property int panelCornerRadius: root.isControls && SettingsService.centreRadius >= 0
+        ? SettingsService.centreRadius
+        : (SettingsService.islandPanelRadius >= 0
+            ? SettingsService.islandPanelRadius
+            : Theme.radiusLarge)
+
     // A pill at capsule height, a rounded card once a module makes it taller.
     radius: islandState.expanded && islandState.openPanel !== "module"
-        ? Theme.radiusLarge
-        : Math.min(root.height / 2, Theme.radiusLarge + 4)
+        ? root.panelCornerRadius
+        : root.restCornerRadius
 
     // In one capsule the band behind is the ground and covers the island
     // whole; a see-through island painted over it would double the glass.
@@ -407,7 +438,7 @@ Rectangle {
             return root.paperColor
         if (root.hosted && !Theme.solid)
             return "transparent"
-        return islandState.expanded ? Theme.islandGround : root.surfaceColor
+        return islandState.expanded ? root.expandedGround : root.surfaceColor
     }
     border.color: Theme.islandRim
 
@@ -416,13 +447,13 @@ Rectangle {
     // edge. `Bar.qml` draws the outline over both. Attached, `Bar.qml` draws
     // it too, down the fillets and open along the screen edge.
     readonly property bool inBand: root.hosted
-    border.width: root.paper || root.inBand || SettingsService.notched ? 0 : 1
+    border.width: root.paper || root.inBand || root.notched ? 0 : 1
     clip: true
 
     // Attached, the upper corners go square: the curve is added outside the
     // island by NotchFillet, flaring away from it rather than cutting into it.
-    topLeftRadius: SettingsService.notched ? 0 : root.radius
-    topRightRadius: SettingsService.notched ? 0 : root.radius
+    topLeftRadius: root.notched ? 0 : root.radius
+    topRightRadius: root.notched ? 0 : root.radius
 
     Behavior on topLeftRadius {
         enabled: root.animated

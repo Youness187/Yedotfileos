@@ -90,6 +90,25 @@ SettingsSection {
             }
 
             SettingRow {
+                label: Tr.t("Screen position")
+                reading: SettingsService.islandPosition === "left"
+                    ? Tr.t("Pinned to the left edge")
+                    : (SettingsService.islandPosition === "right"
+                        ? Tr.t("Pinned to the right edge")
+                        : Tr.t("Centred along the top edge"))
+
+                SegmentedControl {
+                    options: [
+                        { id: "left", label: Tr.t("Left") },
+                        { id: "center", label: Tr.t("Centre") },
+                        { id: "right", label: Tr.t("Right") }
+                    ]
+                    current: SettingsService.islandPosition
+                    onSelected: id => SettingsService.set("islandPosition", id)
+                }
+            }
+
+            SettingRow {
                 label: Tr.t("A glance on hover")
                 reading: SettingsService.islandSummary
                     ? Tr.t("Resting the pointer on the island opens it")
@@ -108,6 +127,177 @@ SettingsSection {
                 ToggleSwitch {
                     checked: SettingsService.islandSpectrum
                     onToggled: checked => SettingsService.set("islandSpectrum", checked)
+                }
+            }
+        }
+
+        // ── RESTING SIZE ────────────────────────────────────────────────────
+
+        SettingGroup {
+            title: Tr.t("Resting size")
+            note: Tr.t("Independent width, height, padding and corner radius for the island at rest.")
+            hint: Tr.t("Width acts as a minimum when live activities are shown beside the clock. Height and corner radius can differ from the rest of the bar.")
+
+            SettingSlider {
+                label: Tr.t("Resting width")
+                value: SettingsService.islandWidth > 0
+                    ? SettingsService.islandWidth : ModuleService.naturalRestWidth
+                from: 100
+                to: 360
+                stepSize: 10
+                unit: " px"
+                reading: SettingsService.islandWidth > 0
+                    ? `${SettingsService.islandWidth} px`
+                    : Tr.t("Auto · %1 px").arg(ModuleService.restWidth)
+                onMoved: value => SettingsService.set("islandWidth", Math.round(value / 10) * 10)
+            }
+
+            SettingRow {
+                visible: SettingsService.islandWidth > 0
+                label: Tr.t("Automatic resting width")
+                reading: Tr.t("Fit the clock and running activities")
+
+                PillButton {
+                    text: Tr.t("Auto")
+                    implicitHeight: 28
+                    onClicked: SettingsService.set("islandWidth", 0)
+                }
+            }
+
+            SettingSlider {
+                label: Tr.t("Resting height")
+                value: SettingsService.islandHeight > 0
+                    ? SettingsService.islandHeight : SettingsService.barHeight
+                from: 24
+                to: 56
+                stepSize: 2
+                unit: " px"
+                reading: SettingsService.islandHeight > 0
+                    ? `${SettingsService.islandHeight} px`
+                    : Tr.t("Bar · %1 px").arg(SettingsService.barHeight)
+                onMoved: value => SettingsService.set("islandHeight", Math.round(value / 2) * 2)
+            }
+
+            SettingRow {
+                visible: SettingsService.islandHeight > 0
+                label: Tr.t("Follow bar height")
+                reading: Tr.t("Match the active bar height")
+
+                PillButton {
+                    text: Tr.t("Follow bar")
+                    implicitHeight: 28
+                    onClicked: SettingsService.set("islandHeight", 0)
+                }
+            }
+
+            SettingSlider {
+                label: Tr.t("Inner padding")
+                value: SettingsService.islandPadding
+                from: 0
+                to: 32
+                stepSize: 2
+                unit: " px"
+                reading: SettingsService.islandPadding > 0
+                    ? `${SettingsService.islandPadding} px`
+                    : Tr.t("Default")
+                onMoved: value => SettingsService.set("islandPadding", Math.round(value / 2) * 2)
+            }
+
+            SettingSlider {
+                label: Tr.t("Resting corner radius")
+                value: SettingsService.islandRadius >= 0
+                    ? SettingsService.islandRadius
+                    : (SettingsService.barRadius >= 0
+                        ? SettingsService.barRadius : Theme.radiusLarge + 4)
+                from: 0
+                to: 28
+                stepSize: 2
+                unit: " px"
+                reading: SettingsService.islandRadius >= 0
+                    ? `${SettingsService.islandRadius} px`
+                    : Tr.t("Follow bar")
+                onMoved: value => SettingsService.set("islandRadius", Math.round(value / 2) * 2)
+            }
+
+            SettingRow {
+                visible: SettingsService.islandRadius >= 0
+                label: Tr.t("Follow bar corner radius")
+                reading: Tr.t("Match the bar's capsule radius")
+
+                PillButton {
+                    text: Tr.t("Follow bar")
+                    implicitHeight: 28
+                    onClicked: SettingsService.set("islandRadius", -1)
+                }
+            }
+        }
+
+        // ── EXPANDED PANELS ─────────────────────────────────────────────────
+
+        SettingGroup {
+            title: Tr.t("Expanded panels")
+            note: Tr.t("Sizing, padding and corners for open island panels and the hover glance.")
+            hint: Tr.t("The control centre keeps its own dedicated scale, padding, opacity and corner controls under Control Centre → Scale & surface.")
+
+            SettingSlider {
+                label: Tr.t("Panel scale")
+                value: SettingsService.islandPanelScale
+                from: 85
+                to: 125
+                stepSize: 5
+                unit: "%"
+                onMoved: value => SettingsService.set("islandPanelScale", Math.round(value / 5) * 5)
+            }
+
+            SettingSlider {
+                label: Tr.t("Panel padding")
+                value: SettingsService.islandPanelPadding > 0
+                    ? SettingsService.islandPanelPadding : Theme.panelPadding
+                from: 8
+                to: 36
+                stepSize: 2
+                unit: " px"
+                reading: SettingsService.islandPanelPadding > 0
+                    ? `${SettingsService.islandPanelPadding} px`
+                    : Tr.t("Auto · %1 px").arg(Theme.panelPadding)
+                onMoved: value => SettingsService.set("islandPanelPadding", Math.round(value / 2) * 2)
+            }
+
+            SettingRow {
+                visible: SettingsService.islandPanelPadding > 0
+                label: Tr.t("Automatic panel padding")
+                reading: Tr.t("Follow the active UI density")
+
+                PillButton {
+                    text: Tr.t("Auto")
+                    implicitHeight: 28
+                    onClicked: SettingsService.set("islandPanelPadding", 0)
+                }
+            }
+
+            SettingSlider {
+                label: Tr.t("Panel corner radius")
+                value: SettingsService.islandPanelRadius >= 0
+                    ? SettingsService.islandPanelRadius : Theme.radiusLarge
+                from: 0
+                to: 36
+                stepSize: 2
+                unit: " px"
+                reading: SettingsService.islandPanelRadius >= 0
+                    ? `${SettingsService.islandPanelRadius} px`
+                    : Tr.t("Theme · %1 px").arg(Theme.radiusLarge)
+                onMoved: value => SettingsService.set("islandPanelRadius", Math.round(value / 2) * 2)
+            }
+
+            SettingRow {
+                visible: SettingsService.islandPanelRadius >= 0
+                label: Tr.t("Follow theme corner radius")
+                reading: Tr.t("Match the active design system")
+
+                PillButton {
+                    text: Tr.t("Follow theme")
+                    implicitHeight: 28
+                    onClicked: SettingsService.set("islandPanelRadius", -1)
                 }
             }
         }

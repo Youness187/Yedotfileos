@@ -28,7 +28,7 @@ Item {
 
     // Crisp 1px top specular highlight centered over the readout lane.
     Rectangle {
-        y: (parent.height - Theme.capsuleHeight) / 2 + 1
+        y: 1
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: 14

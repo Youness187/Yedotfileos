@@ -45,7 +45,7 @@ Item {
 
         Item {
             implicitWidth: row.implicitWidth
-            implicitHeight: Theme.capsuleHeight
+            implicitHeight: root.height > 0 ? root.height : Theme.capsuleHeight
 
             Row {
                 id: row
@@ -67,7 +67,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: SettingsService.clockShowsDate
                     implicitWidth: dateText.implicitWidth + 12
-                    implicitHeight: Math.min(20, Theme.capsuleHeight - 10)
+                    implicitHeight: Math.min(20, Math.max(16, (root.height > 0 ? root.height : Theme.capsuleHeight) - 10))
                     radius: height / 2
                     color: Theme.accentWash
                     border.color: Theme.lively ? Qt.alpha(Theme.accent, 0.24) : "transparent"

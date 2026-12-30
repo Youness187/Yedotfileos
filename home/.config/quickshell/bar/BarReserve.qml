@@ -27,10 +27,18 @@ PanelWindow {
         right: true
     }
 
+    readonly property string screenName: root.screen?.name ?? ""
+    readonly property bool hiddenHere: MonitorService.barHiddenForScreen(root.screenName)
+    readonly property int barHeightHere: MonitorService.barHeightForScreen(root.screenName)
+    readonly property int barMarginHere: MonitorService.barMarginForScreen(root.screenName)
+    readonly property int islandHeightHere: SettingsService.islandHeight > 0
+        ? SettingsService.islandHeight : root.barHeightHere
+
     implicitHeight: 1
     color: "transparent"
     // Nothing in zen, so the windows take the band.
-    exclusiveZone: SettingsService.barHidden ? 0 : Theme.barReserve
+    exclusiveZone: root.hiddenHere
+        ? 0 : root.barMarginHere + Math.max(root.barHeightHere, root.islandHeightHere)
 
     // Under everything, and deaf.
     WlrLayershell.layer: WlrLayer.Background

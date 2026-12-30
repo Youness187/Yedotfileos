@@ -28,6 +28,7 @@ Item {
     property string moduleId: ""
     property string shape: ModuleService.shapeOf(root.moduleId)
     property real reveal: 1
+    property int capsuleHeight: Theme.capsuleHeight
 
     // A connected device (`{ name, glyph, level, charging }`, `DeviceService`)
     // when the module is "devices": its battery is the ring, its name and
@@ -45,20 +46,20 @@ Item {
         ? `${root.device.name} ${Math.round(root.device.level * 100)}%`
         : ModuleService.valueOf(root.moduleId)
     readonly property bool figured: root.value !== ""
-    readonly property int size: Math.round(Theme.capsuleHeight * 0.44)
+    readonly property int size: Math.round(root.capsuleHeight * 0.44)
     readonly property int pad: root.alone ? 11 : 8
     readonly property int spacing: 5
     readonly property int limit: ModuleService.figureLimit(root.moduleId)
     readonly property color tint: root.device && root.device.level < 0.2
         ? Theme.indicatorBad : ModuleService.tintOf(root.moduleId)
 
-    readonly property real markWidth: root.ring ? Theme.capsuleHeight : glyph.width
+    readonly property real markWidth: root.ring ? root.capsuleHeight : glyph.width
     readonly property real figureRoom: root.figured ? root.spacing + figure.width : 0
 
     // Equal spacing either side of the figure: from the ring's drawn edge (0.85
     // of its box, hence `inset`) to the figure, and from the figure to the
     // chip's end.
-    readonly property real inset: Theme.capsuleHeight * 0.075
+    readonly property real inset: root.capsuleHeight * 0.075
     readonly property int gap: root.alone ? 9 : 7
 
     // A ring starts flush with the capsule edge; a symbol gets padding on both
@@ -67,7 +68,7 @@ Item {
         ? root.markWidth
             + (root.figured ? figure.width + 2 * root.gap - root.inset : 0) * root.reveal
         : root.pad + root.markWidth + root.figureRoom * root.reveal + root.pad
-    implicitHeight: Theme.capsuleHeight
+    implicitHeight: root.capsuleHeight
 
     // ── MARK ────────────────────────────────────────────────────────────────
 
@@ -103,8 +104,8 @@ Item {
         id: gauge
 
         visible: root.ring
-        width: Theme.capsuleHeight
-        height: Theme.capsuleHeight
+        width: root.capsuleHeight
+        height: root.capsuleHeight
         anchors.verticalCenter: parent.verticalCenter
         scale: root.alone ? 1 - 0.15 * (root.figured ? root.reveal : 0) : 0.85
 
@@ -114,6 +115,7 @@ Item {
             sourceComponent: Module {
                 moduleId: root.moduleId
                 compact: true
+                capsuleHeight: root.capsuleHeight
             }
         }
 
@@ -132,7 +134,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.device ? root.device.glyph : ""
                 font.family: Theme.fontMono
-                font.pixelSize: Math.round(Theme.capsuleHeight * 0.38)
+                font.pixelSize: Math.round(root.capsuleHeight * 0.38)
                 color: Theme.indicator
             }
         }

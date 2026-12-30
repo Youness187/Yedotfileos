@@ -45,6 +45,9 @@ Rectangle {
     readonly property bool win11: Theme.isWindows11
     readonly property bool mac: Theme.isMacOS
     readonly property bool solidFillActive: (root.m3 || root.win11) && root.active
+    readonly property int tileMargin: Math.max(6, Math.min(Math.max(10, Theme.padMedium - 1),
+        Math.floor((root.height - 28) / 2)))
+    readonly property int badgeSize: Math.max(26, Math.min(36, Math.floor(root.height - 2 * root.tileMargin)))
 
     radius: root.m3
         ? (root.active ? Math.min(root.height / 2, Theme.radiusPill) : Theme.tileInactiveRadius)
@@ -141,12 +144,12 @@ Rectangle {
     RowLayout {
         z: 1
         anchors.fill: parent
-        anchors.margins: Math.max(10, Theme.padMedium - 1)
-        spacing: 11
+        anchors.margins: root.tileMargin
+        spacing: root.tileMargin < 10 ? 8 : 11
 
         Item {
-            Layout.preferredWidth: 36
-            Layout.preferredHeight: 36
+            Layout.preferredWidth: root.badgeSize
+            Layout.preferredHeight: root.badgeSize
             Layout.alignment: Qt.AlignVCenter
 
             // Soft accent halo behind the active badge (Spatial / Aurora).
@@ -196,7 +199,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: root.icon
                     font.family: Theme.fontMono
-                    font.pixelSize: Math.round(16 * Theme.iconScale)
+                    font.pixelSize: Math.round(root.badgeSize * 0.44 * Theme.iconScale)
                     color: root.solidFillActive ? Theme.accentText
                         : (root.active ? Theme.accentText : (root.hovered ? Theme.text : Theme.textMuted))
 

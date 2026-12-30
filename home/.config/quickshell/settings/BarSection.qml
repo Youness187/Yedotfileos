@@ -150,7 +150,7 @@ SettingsSection {
         SettingGroup {
             title: Tr.t("Scale")
             note: Tr.t("The bar itself is the preview: it repaints over this window as the sliders move.")
-            hint: Tr.t("Everything on the bar scales with its height. The top margin is the gap to the screen edge (the island ignores it in notch mode), and the side margin is the inset from the left and right edges.")
+            hint: Tr.t("Everything on the bar scales with its height. The top margin is the gap to the screen edge (the island ignores it in notch mode), and the side margin is the inset from the left and right edges. Override height, margins and corner radii per monitor in Displays → The screen.")
 
             SettingSlider {
                 label: Tr.t("Bar height")
@@ -165,7 +165,7 @@ SettingsSection {
                 label: Tr.t("Top margin")
                 value: SettingsService.barMargin
                 from: 0
-                to: 32
+                to: 36
                 unit: " px"
                 onMoved: value => SettingsService.set("barMargin", Math.round(value))
             }
@@ -177,6 +177,33 @@ SettingsSection {
                 to: 48
                 unit: " px"
                 onMoved: value => SettingsService.set("barSideMargin", Math.round(value))
+            }
+
+            SettingSlider {
+                label: Tr.t("Capsule corner radius")
+                value: SettingsService.barRadius >= 0
+                    ? SettingsService.barRadius
+                    : Math.round(SettingsService.barHeight / 2)
+                from: 0
+                to: 24
+                stepSize: 2
+                unit: " px"
+                reading: SettingsService.barRadius >= 0
+                    ? `${SettingsService.barRadius} px`
+                    : Tr.t("Theme")
+                onMoved: value => SettingsService.set("barRadius", Math.round(value / 2) * 2)
+            }
+
+            SettingRow {
+                visible: SettingsService.barRadius >= 0
+                label: Tr.t("Follow design system radius")
+                reading: Tr.t("Match the active design system's capsule shape")
+
+                PillButton {
+                    text: Tr.t("Follow theme")
+                    implicitHeight: 28
+                    onClicked: SettingsService.set("barRadius", -1)
+                }
             }
         }
 

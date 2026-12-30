@@ -25,6 +25,7 @@ Item {
     id: root
 
     property bool compact: false
+    property int capsuleHeight: Theme.capsuleHeight
 
     implicitWidth: holder.implicitWidth
     implicitHeight: holder.implicitHeight
@@ -61,15 +62,15 @@ Item {
         Item {
             id: chipRoot
 
-            readonly property real artSize: Math.round(Theme.capsuleHeight * 0.62)
+            readonly property real artSize: Math.round(root.capsuleHeight * 0.62)
 
             Item {
                 id: mark
 
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: Theme.capsuleHeight
-                height: Theme.capsuleHeight
+                width: root.capsuleHeight
+                height: root.capsuleHeight
 
                 RingIndicator {
                     anchors.fill: parent

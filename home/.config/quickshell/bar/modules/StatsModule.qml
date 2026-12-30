@@ -21,6 +21,7 @@ Item {
     id: root
 
     property bool compact: false
+    property int capsuleHeight: Theme.capsuleHeight
 
     implicitWidth: holder.implicitWidth
     implicitHeight: holder.implicitHeight
@@ -48,8 +49,8 @@ Item {
 
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: Theme.capsuleHeight
-                height: Theme.capsuleHeight
+                width: root.capsuleHeight
+                height: root.capsuleHeight
 
                 RingIndicator {
                     anchors.fill: parent
@@ -66,7 +67,7 @@ Item {
                         anchors.centerIn: parent
                         text: "󰻠"
                         font.family: Theme.fontMono
-                        font.pixelSize: Math.round(Theme.capsuleHeight * 0.38)
+                        font.pixelSize: Math.round(root.capsuleHeight * 0.38)
                         color: Theme.indicator
                     }
                 }

@@ -31,6 +31,7 @@ EditTray {
     // `tall` high. It is neither moved nor resized: only the desktop's is.
     property real homeTop: 0
     property real homeLeft: -1
+    property real homeCenter: -1
     property real room: 0
     property real tall: 0
 
@@ -66,7 +67,11 @@ EditTray {
         ? Math.max(1, Math.floor((root.room - 2 * root.pad + root.street) / root.strideX)) : 6
     startRows: 5
     factor: 0.9
-    homeX: root.beside ? root.homeLeft : (root.width - root.card.width) / 2
+    homeX: root.beside ? root.homeLeft
+        : (root.homeCenter >= 0
+            ? Math.max(Theme.desktopGutter, Math.min(root.width - root.card.width - Theme.desktopGutter,
+                root.homeCenter - root.card.width / 2))
+            : (root.width - root.card.width) / 2)
     homeY: root.homeTop
     fixed: true
     fixedHeight: root.beside ? root.tall : 0

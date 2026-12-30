@@ -80,6 +80,14 @@ QtObject {
 
     readonly property real barOpacityFraction: SettingsService.gameMode
         ? 1.0 : Math.max(0.35, Math.min(1.0, (SettingsService.barOpacity || 100) / 100))
+    readonly property real centreOpacityFraction: SettingsService.gameMode
+        ? 1.0
+        : (SettingsService.centreOpacity > 0
+            ? Math.max(0.35, Math.min(1.0, SettingsService.centreOpacity / 100))
+            : root.barOpacityFraction)
+    readonly property color centreGround: root.groundAt(root.surfaceStyle, root.centreOpacityFraction)
+    readonly property real islandPanelScale:
+        Math.max(0.85, Math.min(1.25, (SettingsService.islandPanelScale || 100) / 100))
     // Always opaque for cutout masks (`Bar.qml`, `SettingsWindow.qml`).
     readonly property color island: root.isOled ? "#000000"
         : (root.isT3Code ? (root.lightPalette ? "#fafafa" : "#09090b")
@@ -557,16 +565,24 @@ QtObject {
     readonly property int centreRows: 8
     readonly property int centreButton: 42
     readonly property int centreButtonGap: 8
-    readonly property int centreCellWidth: 140
-    readonly property int centreCellHeight: 64
-    readonly property int centreGutter: 12
+    readonly property int centreCellWidth:
+        Math.max(100, Math.min(180, SettingsService.centreCellWidth || 140))
+    readonly property int centreCellHeight:
+        Math.max(48, Math.min(88, SettingsService.centreCellHeight || 64))
+    readonly property int centreGutter:
+        Math.max(4, Math.min(24, SettingsService.centreSpacing || 12))
     readonly property int centreStrideX: root.centreCellWidth + root.centreGutter
     readonly property int centreStrideY: root.centreCellHeight + root.centreGutter
 
     // The pager strip (dots and chevrons) along the bottom of a paged block.
     readonly property int centrePagerLane: 18
 
-    readonly property int panelPadding: Math.max(16, Math.min(24, Math.round(20 * root.density)))
+    readonly property int panelPadding: SettingsService.islandPanelPadding > 0
+        ? Math.max(8, Math.min(36, SettingsService.islandPanelPadding))
+        : Math.max(16, Math.min(24, Math.round(20 * root.density)))
+    readonly property int centrePadding: SettingsService.centrePadding > 0
+        ? Math.max(8, Math.min(36, SettingsService.centrePadding))
+        : root.panelPadding
 
     // A page the control centre opens into (sound): its heading, a
     // section's title, a row (a level or a choice), the gap between rows and

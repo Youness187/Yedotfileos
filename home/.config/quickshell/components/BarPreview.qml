@@ -24,10 +24,14 @@ Item {
 
     // One of `SettingsService.barStyles`.
     property string barStyle: "grouped"
+    property string islandPosition: SettingsService.islandPosition
 
     readonly property bool bezel: root.barStyle === "bezel"
-    readonly property bool grouped: root.barStyle !== "spread" && root.barStyle !== "island" && !root.bezel
+    readonly property bool spread: root.barStyle === "spread"
+    readonly property bool grouped: !root.spread && root.barStyle !== "island" && !root.bezel
     readonly property bool unified: root.barStyle === "island"
+    readonly property bool leftPos: root.islandPosition === "left"
+    readonly property bool rightPos: root.islandPosition === "right"
 
     implicitWidth: 108
     implicitHeight: 62
@@ -52,11 +56,16 @@ Item {
 
         readonly property int islandWidth: 22
         readonly property int gap: 3
+        readonly property int islandX: root.leftPos ? 6
+            : (root.rightPos ? screen.width - 6 - screen.islandWidth
+                : (screen.width - screen.islandWidth) / 2)
 
-        // Single-capsule style, island in the middle.
+        // Single-capsule style, island positioned inside.
         Rectangle {
             visible: root.unified
-            anchors.horizontalCenter: parent.horizontalCenter
+            x: root.leftPos ? 6
+                : (root.rightPos ? screen.width - 6 - width
+                    : (screen.width - width) / 2)
             y: root.attached ? 0 : screen.inset
             width: 66
             height: screen.band + (root.attached ? screen.inset : 0)
@@ -96,12 +105,15 @@ Item {
         }
 
         // The two sides: against the island when grouped, at the edges when
-        // spread.
+        // spread, shifting clear when the island sits left or right.
         Rectangle {
             visible: !root.unified && !root.bezel
-            x: root.grouped
-                ? (screen.width - screen.islandWidth) / 2 - screen.gap - width
-                : 6
+            x: root.leftPos ? screen.islandX + screen.islandWidth + screen.gap
+                : (root.rightPos
+                    ? (root.spread ? 6 : screen.islandX - screen.gap - 18 - screen.gap - width)
+                    : (root.grouped
+                        ? (screen.width - screen.islandWidth) / 2 - screen.gap - width
+                        : 6))
             y: screen.inset
             width: 12
             height: screen.band
@@ -111,9 +123,13 @@ Item {
 
         Rectangle {
             visible: !root.unified && !root.bezel
-            x: root.grouped
-                ? (screen.width + screen.islandWidth) / 2 + screen.gap
-                : screen.width - 6 - width
+            x: root.leftPos
+                ? (root.spread ? screen.width - 6 - width
+                    : screen.islandX + screen.islandWidth + screen.gap + 12 + screen.gap)
+                : (root.rightPos ? screen.islandX - screen.gap - width
+                    : (root.grouped
+                        ? (screen.width + screen.islandWidth) / 2 + screen.gap
+                        : screen.width - 6 - width))
             y: screen.inset
             width: 18
             height: screen.band
@@ -125,7 +141,7 @@ Item {
         Rectangle {
             readonly property bool cut: root.attached || root.bezel
 
-            anchors.horizontalCenter: parent.horizontalCenter
+            x: screen.islandX
             y: cut ? 0 : screen.inset
             width: screen.islandWidth
             height: screen.band + (cut ? screen.inset : 0)
