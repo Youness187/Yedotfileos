@@ -86,6 +86,8 @@ Singleton {
         .sort()
         .join(" · ")
 
+    onProfileChanged: root.lastAppliedSignature = ""
+
     readonly property var store: SettingsService.displays
 
     readonly property var arrangement: (root.store ?? ({}))[root.profile] ?? null
@@ -156,6 +158,8 @@ Singleton {
         } else {
             rule.mirror = "none"
         }
+        if (found && found.vrrCapable === false)
+            delete rule.vrr
         return rule
     }
 
@@ -192,6 +196,7 @@ Singleton {
 
     // Also reloads the config: Hyprland keeps whatever was last pushed.
     function forget(): void {
+        root.lastAppliedSignature = ""
         const kept = Object.assign({}, root.store ?? ({}))
         delete kept[root.profile]
         SettingsService.set("displays", kept)
@@ -208,7 +213,10 @@ Singleton {
 
     // Coalesces canvas drags and the settings file loading (one change per
     // key).
-    onStoreChanged: root.pushSoon.restart()
+    onStoreChanged: {
+        root.lastAppliedSignature = ""
+        root.pushSoon.restart()
+    }
 
     readonly property Timer pushSoon: Timer {
         interval: 120
@@ -233,22 +241,41 @@ Singleton {
             || (rule.scale !== undefined && Number(rule.scale) !== Number(found.scale))
             || (rule.transform !== undefined && Number(rule.transform) !== Number(found.transform))
             || (rule.mirror !== undefined && rule.mirror !== found.mirror)
-            || (rule.vrr !== undefined && Number(rule.vrr) !== Number(found.vrr))
+            || (rule.vrr !== undefined && found.vrrCapable !== false && Number(rule.vrr) !== Number(found.vrr))
     }
+
+    // Prevents repeat re-apply loops when Hyprland clamps or ignores a rule
+    // (for example, an unsupported VRR or refresh mode).
+    property string lastAppliedSignature: ""
+    property bool pendingTopologyChange: false
 
     function applyProfile(): void {
         if (!root.loaded || root.settling.running)
             return
         const screens = root.arrangement?.monitors ?? ({})
         const rules = []
+        let topologyChanged = false
         for (const description in screens) {
+            const found = root.monitorFor(description)
             const rule = root.effectiveRule(description)
-            if (!rule || !root.differs(description, rule))
+            if (!found || !rule || !root.differs(description, rule))
                 continue
+            if ((rule.disabled !== undefined && rule.disabled !== found.disabled)
+                    || (rule.mirror !== undefined && rule.mirror !== found.mirror))
+                topologyChanged = true
             rules.push(Object.assign({}, rule, { output: `desc:${description}` }))
         }
-        if (rules.length === 0)
+        if (rules.length === 0) {
+            root.lastAppliedSignature = ""
             return
+        }
+        const signature = `${root.profile}\n${JSON.stringify(rules)}`
+        if (signature === root.lastAppliedSignature) {
+            console.warn("Monitor rule did not stick; skipping repeat apply")
+            return
+        }
+        root.lastAppliedSignature = signature
+        root.pendingTopologyChange = topologyChanged
         root.settling.restart()
         root.applier.command = [root.script, "apply", JSON.stringify(rules)]
         root.applier.running = true
@@ -277,6 +304,7 @@ Singleton {
             scale: 1
         }))
         console.warn("No screen is lit — putting them all back on.")
+        root.pendingTopologyChange = true
         root.settling.restart()
         root.applier.command = [root.script, "apply", JSON.stringify(rules)]
         root.applier.running = true
@@ -415,7 +443,9 @@ Singleton {
         interval: 600
         onTriggered: {
             root.disturbed = true
-            root.screensChanged = true
+            if (root.pendingTopologyChange)
+                root.screensChanged = true
+            root.pendingTopologyChange = false
             root.load()
         }
     }
@@ -433,10 +463,12 @@ Singleton {
             case "monitoraddedv2":
             case "monitorremoved":
             case "monitorremovedv2":
+                root.lastAppliedSignature = ""
                 root.screensChanged = true
                 root.hotplug.restart()
                 break
             case "configreloaded":
+                root.lastAppliedSignature = ""
                 root.hotplug.restart()
                 break
             }

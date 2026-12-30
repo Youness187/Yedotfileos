@@ -304,11 +304,13 @@ SettingsSection {
 
             SettingRow {
                 label: Tr.t("Variable refresh")
-                locked: root.currentOff
-                reason: Tr.t("The screen is off")
+                locked: root.currentOff || root.current?.vrrCapable === false
+                reason: root.currentOff
+                    ? Tr.t("The screen is off")
+                    : Tr.t("This display does not support VRR")
 
                 ToggleSwitch {
-                    checked: (root.current?.vrr ?? 0) !== 0
+                    checked: root.current?.vrrCapable !== false && (root.current?.vrr ?? 0) !== 0
                     onToggled: checked => root.change({ vrr: checked ? 1 : 0 })
                 }
             }

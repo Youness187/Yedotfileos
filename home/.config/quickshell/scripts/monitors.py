@@ -173,6 +173,8 @@ def described(monitor, names):
     width = monitor.get("width") or 0
     height = monitor.get("height") or 0
     refresh = monitor.get("refreshRate") or 0.0
+    hw = monitor.get("hardwareDetails")
+    hw = hw if isinstance(hw, dict) else {}
     return {
         "name": monitor.get("name") or "",
         "description": monitor.get("description") or "",
@@ -194,6 +196,7 @@ def described(monitor, names):
         "scale": round(monitor.get("scale") or 1, 3),
         "transform": monitor.get("transform") or 0,
         "vrr": 1 if monitor.get("vrr") else 0,
+        "vrrCapable": bool(hw.get("vrrCapable", True)),
         # hyprctl reports the mirrored monitor's id, but a rule names it; the
         # id is resolved to a name so the two compare equal.
         "mirror": names.get(str(monitor.get("mirrorOf")), "none"),
