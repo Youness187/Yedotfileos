@@ -30,10 +30,13 @@ Singleton {
         configPath: "~/.config/xdg-desktop-portal/hyprland-portals.conf"
     })
     property var diagnostics: ({})
+    property var verification: null
+    property bool verifying: false
     property bool loading: false
     property bool busy: false
     property string lastError: ""
     property string lastSuccess: ""
+    property bool _verifyHandled: false
 
     function parseJson(text: string): var {
         if (!text || text.trim() === "")
@@ -80,6 +83,16 @@ Singleton {
         if (!roleId)
             return
         Quickshell.execDetached(["python3", root.script, "launch", roleId])
+    }
+
+    function verify(): void {
+        if (root.verifyProcess.running)
+            return
+        root.verifying = true
+        root.lastError = ""
+        root._verifyHandled = false
+        root.verifyProcess.command = ["python3", root.script, "verify"]
+        root.verifyProcess.running = true
     }
 
     Component.onCompleted: root.refresh()
@@ -132,6 +145,44 @@ Singleton {
                     root.lastError = parsed.error || "Could not update default app"
                     OsdService.requested("󰀦", root.lastError, -1)
                 }
+            }
+        }
+    }
+
+    readonly property Process verifyProcess: Process {
+        stdout: StdioCollector {
+            id: verifyStdout
+            onStreamFinished: {
+                root._verifyHandled = true
+                const parsed = root.parseJson(verifyStdout.text)
+                if (!parsed || parsed.ok !== true || !Array.isArray(parsed.checks)) {
+                    root.lastError = "Default verification returned invalid output"
+                    OsdService.requested("󰀦", root.lastError, -1)
+                    return
+                }
+                root.verification = parsed
+                root.lastError = ""
+                const failed = parsed.checks.filter(check => !check.ok).length
+                if (parsed.allPassed === true || failed === 0)
+                    OsdService.requested("󰄬", "All default checks passed", -1)
+                else
+                    OsdService.requested("󰀦",
+                        `${failed} default check(s) need attention`, -1)
+            }
+        }
+        stderr: StdioCollector {
+            id: verifyStderr
+        }
+        onExited: exitCode => {
+            root.verifying = false
+            if (exitCode !== 0 && root.lastError === "") {
+                const detail = verifyStderr.text.trim()
+                root.lastError = detail !== ""
+                    ? detail : `Default verification failed (exit ${exitCode})`
+                OsdService.requested("󰀦", root.lastError, -1)
+            } else if (!root._verifyHandled && root.lastError === "") {
+                root.lastError = "Default verification finished without output"
+                OsdService.requested("󰀦", root.lastError, -1)
             }
         }
     }

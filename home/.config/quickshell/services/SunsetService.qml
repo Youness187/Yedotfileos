@@ -186,8 +186,10 @@ Singleton {
     }
 
     function toggle(): void {
-        if (!root.available)
+        if (!root.available) {
+            OsdService.requested("󰀦", Tr.t("Night light needs hyprsunset"), -1)
             return
+        }
         SettingsService.set("nightLight", !SettingsService.nightLight)
     }
 }

@@ -57,6 +57,9 @@ Singleton {
                 if (root.disturbed) {
                     root.disturbed = false
                     root.rescue()
+                } else if (!root.workspaces.running) {
+                    root.lastLitCount = root.monitors.filter(monitor => !monitor.disabled).length
+                    root.lastMirroring = root.mirroring
                 }
             }
         }
@@ -345,6 +348,10 @@ Singleton {
             return
         const screensChanged = root.screensChanged
         root.screensChanged = false
+        const lostOutput = root.lastLitCount > 0 && lit.length < root.lastLitCount
+        const brokeMirror = root.lastMirroring && !root.mirroring
+        root.lastLitCount = lit.length
+        root.lastMirroring = root.mirroring
 
         // Back to the primary, where the bar and the widgets are.
         const home = root.effectivePrimaryName !== ""
@@ -375,7 +382,8 @@ Singleton {
             // After a reload alone only the stranded are brought forward: any
             // other screen stays on the workspace it is on, even an empty one.
             const wanted = monitor.name === home && stranded.length > 0
-                ? stranded[0] : (screensChanged ? carrying[0] : undefined)
+                ? stranded[0]
+                : (screensChanged && (lostOutput || brokeMirror) ? carrying[0] : undefined)
             // Two calls: `focus` with both a monitor and a workspace reports
             // ok but ignores the workspace. `focus({ workspace })` acts on the
             // focused monitor, so focus that first.
@@ -400,6 +408,9 @@ Singleton {
     // is an empty workspace on a lit screen a result of the change, rather than
     // one the person is on.
     property bool screensChanged: false
+
+    property int lastLitCount: 0
+    property bool lastMirroring: false
 
     function rescue(): void {
         root.workspaces.running = true

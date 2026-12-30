@@ -887,10 +887,7 @@ QtObject {
             // Recorded here, not in `launchDesktop`, so dock launches do not
             // count towards the ranking.
             root.record(entry.id)
-            if (SettingsService.launcherFeedback)
-                OsdService.requested(IconService.glyph("mode.apps", "󰀻"),
-                    Tr.t("Starting %1…").arg(entry.name), -1)
-            root.launchDesktop(entry.id)
+            root.launchDesktop(entry.id, true)
         }
         else if (entry.kind === "action") {
             const tile = ControlsService.tileOf(entry.id)
@@ -916,10 +913,11 @@ QtObject {
                 OsdService.requested("󰀦", Tr.t("Cannot open file: missing path"), -1)
                 return
             }
-            if (SettingsService.launcherFeedback)
-                OsdService.requested(IconService.glyph("mode.files", "󰈞"),
-                    Tr.t("Opening %1…").arg(entry.name || entry.path), -1)
-            Quickshell.execDetached(["xdg-open", entry.path])
+            root._fileQueue.push({
+                path: String(entry.path),
+                name: String(entry.name || entry.path)
+            })
+            root._drainFileQueue()
         }
         else if (entry.kind === "pass")
             PassService.copyPassword(entry.passName ?? entry.id)
@@ -928,17 +926,23 @@ QtObject {
         else if (entry.kind === "session")
             SessionService.run(entry.id)
         else if (entry.kind === "command") {
-            if (!entry.argv || entry.argv.length === 0) {
+            const argv = entry.argv ? Array.from(entry.argv) : []
+            if (argv.length === 0 || String(argv[0] ?? "").trim() === "") {
                 OsdService.requested("󰀦", Tr.t("Cannot run command: missing arguments"), -1)
                 return
             }
-            if (SettingsService.launcherFeedback) {
-                const label = entry.name
-                    ? `${entry.name}…`
-                    : Tr.t("Running %1…").arg(entry.argv[0])
-                OsdService.requested(entry.icon || "󰆍", label, -1)
+            if ((entry.id === "run" || entry.id === "terminal")
+                    && String(argv[argv.length - 1] ?? "").trim() === "") {
+                OsdService.requested("󰀦", Tr.t("Cannot run command: empty command"), -1)
+                return
             }
-            Quickshell.execDetached(entry.argv)
+            root._commandQueue.push({
+                argv: argv,
+                bin: String(argv[0]),
+                name: String(entry.name || argv[0]),
+                icon: String(entry.icon || "󰆍")
+            })
+            root._drainCommandQueue()
         }
         // `panel`, `mode`, `pass-create`, and `pass-info` are handled by the
         // launcher panel.
@@ -948,24 +952,251 @@ QtObject {
         Quickshell.execDetached(["wl-copy", "--", text])
     }
 
-    function launchDesktop(desktopId: string): void {
+    // Parses the leading executable token from a desktop entry's Exec= string,
+    // skipping leading `env`, env flags, `KEY=VAL` assignments, and `--`.
+    function execBinary(rawExec: string): string {
+        const src = String(rawExec ?? "").trim()
+        if (src === "")
+            return ""
+        const tokens = []
+        let current = ""
+        let quote = ""
+        let escaped = false
+        for (let i = 0; i < src.length; i++) {
+            const ch = src[i]
+            if (escaped) {
+                current += ch
+                escaped = false
+            } else if (ch === "\\" && quote !== "'") {
+                escaped = true
+            } else if (quote !== "") {
+                if (ch === quote)
+                    quote = ""
+                else
+                    current += ch
+            } else if (ch === "'" || ch === "\"") {
+                quote = ch
+            } else if (/\s/.test(ch)) {
+                if (current !== "") {
+                    tokens.push(current)
+                    current = ""
+                }
+            } else {
+                current += ch
+            }
+        }
+        if (current !== "")
+            tokens.push(current)
+
+        let i = 0
+        if (tokens.length > 0 && (tokens[0] === "env" || tokens[0] === "/usr/bin/env")) {
+            i = 1
+            while (i < tokens.length) {
+                const tok = tokens[i]
+                if (tok === "--") {
+                    i++
+                    break
+                }
+                if (tok === "-u" || tok === "-C") {
+                    i += 2
+                    continue
+                }
+                if (tok.startsWith("-") || /^[A-Za-z_][A-Za-z0-9_]*=/.test(tok)) {
+                    i++
+                    continue
+                }
+                break
+            }
+        }
+        return i < tokens.length ? tokens[i] : ""
+    }
+
+    property var _fileQueue: []
+    property var _activeFile: null
+
+    function _drainFileQueue(): void {
+        if (root.fileCheck.running || root._activeFile !== null || root._fileQueue.length === 0)
+            return
+        const job = root._fileQueue.shift()
+        root._activeFile = job
+        root.fileCheck.command = [
+            "sh", "-c",
+            'if [ ! -e "$1" ]; then echo missing; '
+            + 'elif ! command -v xdg-open >/dev/null 2>&1; then echo no-xdg-open; '
+            + 'else echo ok; fi',
+            "sh", job.path
+        ]
+        root.fileCheck.running = true
+    }
+
+    readonly property Process fileCheck: Process {
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const job = root._activeFile
+                root._activeFile = null
+                if (!job)
+                    return
+                const status = text.trim()
+                if (status === "no-xdg-open") {
+                    OsdService.requested("󰀦",
+                        Tr.t("Cannot open file: xdg-open not installed"), -1)
+                } else if (status !== "ok") {
+                    OsdService.requested("󰀦",
+                        Tr.t("File not found: %1").arg(job.name), -1)
+                } else {
+                    if (SettingsService.launcherFeedback)
+                        OsdService.requested(IconService.glyph("mode.files", "󰈞"),
+                            Tr.t("Opening %1…").arg(job.name), -1)
+                    Quickshell.execDetached(["xdg-open", job.path])
+                }
+                Qt.callLater(root._drainFileQueue)
+            }
+        }
+        onExited: {
+            if (root._activeFile === null)
+                Qt.callLater(root._drainFileQueue)
+        }
+    }
+
+    property var _commandQueue: []
+    property var _activeCommand: null
+
+    function _drainCommandQueue(): void {
+        if (root.commandCheck.running || root._activeCommand !== null
+                || root._commandQueue.length === 0)
+            return
+        const job = root._commandQueue.shift()
+        root._activeCommand = job
+        root.commandCheck.command = [
+            "sh", "-c",
+            'if [ -x "$1" ] || command -v "$1" >/dev/null 2>&1; then echo ok; '
+            + 'else echo missing; fi',
+            "sh", job.bin
+        ]
+        root.commandCheck.running = true
+    }
+
+    readonly property Process commandCheck: Process {
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const job = root._activeCommand
+                root._activeCommand = null
+                if (!job)
+                    return
+                if (text.trim() !== "ok") {
+                    OsdService.requested("󰀦",
+                        Tr.t("Cannot run command: %1 not found").arg(job.bin), -1)
+                } else {
+                    if (SettingsService.launcherFeedback)
+                        OsdService.requested(job.icon, `${job.name}…`, -1)
+                    Quickshell.execDetached(job.argv)
+                }
+                Qt.callLater(root._drainCommandQueue)
+            }
+        }
+        onExited: {
+            if (root._activeCommand === null)
+                Qt.callLater(root._drainCommandQueue)
+        }
+    }
+
+    property var _desktopQueue: []
+    property var _activeDesktop: null
+
+    function _drainDesktopQueue(): void {
+        if (root.desktopCheck.running || root._activeDesktop !== null
+                || root._desktopQueue.length === 0)
+            return
+        const job = root._desktopQueue.shift()
+        root._activeDesktop = job
+        root.desktopCheck.command = [
+            "sh", "-c",
+            'bin="$1"\n'
+            + 'term="$2"\n'
+            + 'case "$bin" in\n'
+            + '  "~/"*) bin="$HOME/${bin#??}" ;;\n'
+            + 'esac\n'
+            + 'if [ "$term" = "1" ]; then\n'
+            + '  if ! command -v kitty >/dev/null 2>&1; then\n'
+            + '    echo no-kitty\n'
+            + '  elif [ -n "$bin" ] && [ ! -x "$bin" ] && ! command -v "$bin" >/dev/null 2>&1; then\n'
+            + '    echo missing\n'
+            + '  else\n'
+            + '    echo terminal\n'
+            + '  fi\n'
+            + 'elif command -v gtk-launch >/dev/null 2>&1; then\n'
+            + '  echo gtk-launch\n'
+            + 'elif [ -n "$bin" ] && { [ -x "$bin" ] || command -v "$bin" >/dev/null 2>&1; }; then\n'
+            + '  echo exec\n'
+            + 'else\n'
+            + '  echo missing\n'
+            + 'fi',
+            "sh", job.bin, job.terminal ? "1" : "0"
+        ]
+        root.desktopCheck.running = true
+    }
+
+    readonly property Process desktopCheck: Process {
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const job = root._activeDesktop
+                root._activeDesktop = null
+                if (!job)
+                    return
+                const status = text.trim()
+                if (status === "no-kitty") {
+                    OsdService.requested("󰀦",
+                        Tr.t("Could not start %1: kitty not installed").arg(job.label), -1)
+                } else if (status === "terminal") {
+                    if (job.feedback && SettingsService.launcherFeedback)
+                        OsdService.requested(IconService.glyph("mode.apps", "󰀻"),
+                            Tr.t("Starting %1…").arg(job.label), -1)
+                    Quickshell.execDetached(["kitty", "sh", "-c", job.exec])
+                } else if (status === "gtk-launch") {
+                    if (job.feedback && SettingsService.launcherFeedback)
+                        OsdService.requested(IconService.glyph("mode.apps", "󰀻"),
+                            Tr.t("Starting %1…").arg(job.label), -1)
+                    if (job.exec !== "")
+                        Quickshell.execDetached([
+                            "sh", "-c",
+                            'gtk-launch "$1" >/dev/null 2>&1 || exec sh -c "$2"',
+                            "sh", job.desktopId, job.exec
+                        ])
+                    else
+                        Quickshell.execDetached(["gtk-launch", job.desktopId])
+                } else if (status === "exec") {
+                    if (job.feedback && SettingsService.launcherFeedback)
+                        OsdService.requested(IconService.glyph("mode.apps", "󰀻"),
+                            Tr.t("Starting %1…").arg(job.label), -1)
+                    Quickshell.execDetached(["sh", "-c", job.exec])
+                } else {
+                    OsdService.requested("󰀦",
+                        Tr.t("Could not start %1: executable not found").arg(job.label), -1)
+                }
+                Qt.callLater(root._drainDesktopQueue)
+            }
+        }
+        onExited: {
+            if (root._activeDesktop === null)
+                Qt.callLater(root._drainDesktopQueue)
+        }
+    }
+
+    function launchDesktop(desktopId: string, feedback = false): void {
         if (!desktopId) {
             OsdService.requested("󰀦", Tr.t("Cannot launch: missing desktop id"), -1)
             return
         }
         const entry = root.applications.find(app => app.id === desktopId)
-        if (entry && entry.terminal && entry.exec) {
-            Quickshell.execDetached(["kitty", "sh", "-c", entry.exec])
-            return
-        }
-        if (entry && entry.exec) {
-            Quickshell.execDetached([
-                "sh", "-c",
-                'gtk-launch "$1" >/dev/null 2>&1 || exec sh -c "$2"',
-                "sh", desktopId, entry.exec
-            ])
-            return
-        }
-        Quickshell.execDetached(["gtk-launch", desktopId])
+        const execStr = entry && entry.exec ? String(entry.exec) : ""
+        root._desktopQueue.push({
+            desktopId: desktopId,
+            label: entry && entry.name ? String(entry.name) : desktopId,
+            exec: execStr,
+            bin: root.execBinary(execStr),
+            terminal: Boolean(entry && entry.terminal && execStr !== ""),
+            feedback: feedback
+        })
+        root._drainDesktopQueue()
     }
 }

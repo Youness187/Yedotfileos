@@ -22,6 +22,7 @@ Rectangle {
     property string icon: ""
     property string label: ""
     property string detail: ""
+    property string unavailableReason: ""
     property bool active: false
     property bool available: true
 
@@ -234,7 +235,9 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
-                text: root.detail
+                text: root.available
+                    ? root.detail
+                    : (root.unavailableReason !== "" ? root.unavailableReason : root.detail)
                 elide: Text.ElideRight
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeLabel
@@ -253,9 +256,8 @@ Rectangle {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        enabled: root.available
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.labelOpens ? root.expanded() : root.toggled()
+        onClicked: (root.labelOpens && root.available) ? root.expanded() : root.toggled()
     }
 
     // Declared with z: 2 so it sits cleanly above the row's layout.

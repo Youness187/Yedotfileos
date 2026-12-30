@@ -55,8 +55,10 @@ Singleton {
 
     // Calling it again while the lens is up cancels the pick.
     function pick(after: int): void {
-        if (!root.available)
+        if (!root.available) {
+            OsdService.requested("󰀦", Tr.t("Colour picker needs hyprpicker"), -1)
             return
+        }
         if (root.picking) {
             root.stop()
             return
