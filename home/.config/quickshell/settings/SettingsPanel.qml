@@ -222,7 +222,7 @@ Item {
         bar: [
             "barStyle", "barSides", "barEverywhere", "barAutohide",
             "barHeight", "barMargin", "barSideMargin", "barOpacity",
-            "barAccentBorder", "barShadow", "screenCorners", "surfaceStyle",
+            "barAccentBorder", "barShadow", "screenCorners", "screenCornerRadius", "surfaceStyle",
             "barLeft", "barRight", "trayHidden",
             "chipShape", "chipFigure", "chipHover",
             "workspaceStyle", "workspaceApps", "workspaceNumbersOnSuper",

@@ -64,12 +64,43 @@ SettingsSection {
             SettingRow {
                 label: Tr.t("Rounded corners")
                 reading: SettingsService.screenCorners
-                    ? Tr.t("Every screen's corners curve like the windows")
+                    ? (SettingsService.screenCornerRadius > 0
+                        ? Tr.t("%1 px on every screen").arg(SettingsService.screenCornerRadius)
+                        : Tr.t("Every screen's corners curve like the windows"))
                     : Tr.t("Square, as the panel is")
 
                 ToggleSwitch {
                     checked: SettingsService.screenCorners
                     onToggled: checked => SettingsService.set("screenCorners", checked)
+                }
+            }
+
+            SettingSlider {
+                visible: SettingsService.screenCorners
+                label: Tr.t("Corner radius")
+                reading: SettingsService.screenCornerRadius > 0
+                    ? `${SettingsService.screenCornerRadius} px`
+                    : Tr.t("Follow design system")
+                value: SettingsService.screenCornerRadius || Theme.screenRadius
+                from: 4
+                to: 48
+                stepSize: 2
+                unit: " px"
+                onMoved: value => SettingsService.set(
+                    "screenCornerRadius", Math.round(value / 2) * 2)
+            }
+
+            SettingRow {
+                visible: SettingsService.screenCorners
+                label: Tr.t("Use design system radius")
+                reading: SettingsService.screenCornerRadius === 0
+                    ? Tr.t("Following the active design system")
+                    : Tr.t("Using a custom radius")
+
+                ToggleSwitch {
+                    checked: SettingsService.screenCornerRadius === 0
+                    onToggled: checked => SettingsService.set(
+                        "screenCornerRadius", checked ? 0 : Theme.screenRadius)
                 }
             }
 

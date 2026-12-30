@@ -673,7 +673,8 @@ QtObject {
             : (root.isMacOS ? 20 : (root.isWindows11 ? 8 : (root.isMinimal ? 6 : 22))))))
         * root.radiusFactor))
     // The screen's own corners, when they are rounded: the same curve.
-    readonly property int screenRadius: root.desktopRadius
+    readonly property int screenRadius: SettingsService.screenCornerRadius > 0
+        ? SettingsService.screenCornerRadius : root.desktopRadius
 
     readonly property int radiusSmall: Math.max(2, Math.round(
         (root.isMaterial3 ? 12 : (root.isOled ? 6 : (root.isT3Code ? 6

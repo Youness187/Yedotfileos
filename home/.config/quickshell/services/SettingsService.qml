@@ -41,6 +41,7 @@ Singleton {
     readonly property alias barHidden: config.barHidden
     readonly property alias barAutohide: config.barAutohide
     readonly property alias screenCorners: config.screenCorners
+    readonly property alias screenCornerRadius: config.screenCornerRadius
     readonly property alias gameMode: config.gameMode
     readonly property alias barLeft: config.barLeft
     readonly property alias barRight: config.barRight
@@ -651,6 +652,7 @@ Singleton {
         barHeight: [24, 48],
         barMargin: [0, 36],
         barSideMargin: [0, 48],
+        screenCornerRadius: [0, 48],
         dockIconSize: [28, 64],
         dockMargin: [0, 36],
         dockMagnifyScale: [100, 220],
@@ -972,6 +974,8 @@ Singleton {
 
         // Every screen's four corners rounded off in black.
         property bool screenCorners: false
+        // Zero follows the active theme; otherwise this is the corner radius in px.
+        property int screenCornerRadius: 0
 
         // Game mode: no animations, blur, shadow or glass on the compositor,
         // over whatever the rest of the settings say.
