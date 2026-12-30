@@ -353,7 +353,6 @@ QtObject {
                 SettingsService.set("dockOpacity", 100)
                 SettingsService.set("barShadow", false)
                 SettingsService.set("dockShadow", false)
-                SettingsService.set("widgetShadow", false)
             }
         }
         root.setTheme(entry.palette)

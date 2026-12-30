@@ -28,7 +28,7 @@ Item {
 
     readonly property bool stackedClock: SettingsService.lockClock !== "inline"
     readonly property string wallpaperSource: WallpaperService.currentWallpaper !== ""
-        ? DesktopService.urlOf(WallpaperService.currentWallpaper) : ""
+        ? "file://" + WallpaperService.currentWallpaper.split("/").map(encodeURIComponent).join("/") : ""
     readonly property bool blurred: SettingsService.lockBlur > 0
         && wallpaperImage.status === Image.Ready
 

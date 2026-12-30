@@ -52,10 +52,6 @@ Singleton {
     readonly property alias chipShape: config.chipShape
     readonly property alias chipFigure: config.chipFigure
     readonly property alias chipHover: config.chipHover
-    readonly property alias desktopWidgets: config.desktopWidgets
-    readonly property alias desktopTheme: config.desktopTheme
-    readonly property alias desktopOpacity: config.desktopOpacity
-    readonly property alias desktopHidden: config.desktopHidden
     readonly property alias centreButtons: config.centreButtons
     readonly property alias centreTop: config.centreTop
     readonly property alias centreBlocks: config.centreBlocks
@@ -118,8 +114,6 @@ Singleton {
     readonly property alias captureShape: config.captureShape
     readonly property alias captureKind: config.captureKind
     readonly property alias notesHandwriting: config.notesHandwriting
-    readonly property alias deckOnEmpty: config.deckOnEmpty
-    readonly property alias spectrumOnEmpty: config.spectrumOnEmpty
     readonly property alias workspaceCount: config.workspaceCount
     readonly property alias workspaceMax: config.workspaceMax
     readonly property alias workspaceMode: config.workspaceMode
@@ -133,10 +127,8 @@ Singleton {
     readonly property alias windowShadow: config.windowShadow
     readonly property alias barShadow: config.barShadow
     readonly property alias dockShadow: config.dockShadow
-    readonly property alias widgetShadow: config.widgetShadow
     readonly property alias windowGlass: config.windowGlass
     readonly property alias surfaceStyle: config.surfaceStyle
-    readonly property alias desktopGround: config.desktopGround
     readonly property alias barSides: config.barSides
     readonly property alias wallpaperTransition: config.wallpaperTransition
     readonly property alias greeting: config.greeting
@@ -670,7 +662,7 @@ Singleton {
         "emojiTone",
         "doNotDisturb", "dndOnFullscreen", "dndOnScreenShare",
         "nightLight", "nightTemperature", "nightLightSchedule", "nightLightStart", "nightLightEnd",
-        "barHidden", "desktopHidden",
+        "barHidden",
         "gameMode", "powerTileProfile", "brightnessBelowFloor", "themeTargets", "calendarLinks",
         "wallpaperFavourites", "wallpaperRotateMinutes", "wallpaperRotateFavourites",
         "recorderAudio", "recorderAudioMode", "captureShape", "captureKind",
@@ -853,12 +845,11 @@ Singleton {
             root.welcomeActivities()
             // A ground named "frosted" is read as glass, and an empty one,
             // which followed the bar's, takes the bar's.
-            for (const key of ["surfaceStyle", "desktopGround", "dockGround"])
+            for (const key of ["surfaceStyle", "dockGround"])
                 if (config[key] === "frosted")
                     config[key] = "glass"
-            for (const key of ["desktopGround", "dockGround"])
-                if (config[key] === "")
-                    config[key] = config.surfaceStyle
+            if (config.dockGround === "")
+                config.dockGround = config.surfaceStyle
             // The dock shared the bar's shadow before it had its own.
             if (!/"dockShadow"/.test(file.text()))
                 config.dockShadow = config.barShadow
@@ -939,12 +930,11 @@ Singleton {
         // over whatever the rest of the settings say.
         property bool gameMode: false
 
-        // Four shadows, one per layer: Hyprland's under the windows, the
-        // shell's under the bar, the dock and the desk's widgets.
+        // Three shadows, one per layer: Hyprland's under the windows, and the
+        // shell's under the bar and the dock.
         property bool windowShadow: false
         property bool barShadow: false
         property bool dockShadow: false
-        property bool widgetShadow: false
 
         // hyprglass. Dimmed in the settings when the plugin is not built;
         // `CompositorService` pushes it at login and after every reload.
@@ -954,9 +944,6 @@ Singleton {
         // "glass", the terminal's ground over the compositor's blur, or
         // "liquid", a clear frost over it (`Theme.islandGround`).
         property string surfaceStyle: "classic"
-
-        // The desktop widgets' ground, as above.
-        property string desktopGround: "classic"
 
         // The bar's sides: "capsule", each group in a capsule, or "bare",
         // the icons on the wallpaper. The one-capsule style has its band.
@@ -1072,12 +1059,6 @@ Singleton {
         // Note bodies in the handwriting font instead of the UI font.
         property bool notesHandwriting: true
 
-        // Show edge note decks only on empty workspaces.
-        property bool deckOnEmpty: false
-
-        // Show the spectrum only on empty workspaces.
-        property bool spectrumOnEmpty: false
-
         // Dots always shown, and the total number of workspaces. Workspaces
         // past `workspaceCount` still show while occupied.
         property int workspaceCount: 5
@@ -1157,47 +1138,6 @@ Singleton {
         // Launcher sigil overrides, keyed by mode id; absent means the
         // default in `launcherPrefixDefaults`.
         property var launcherPrefixes: ({})
-
-        // ── DESKTOP ─────────────────────────────────────────────────────
-        //
-        // Desktop widgets in placement order; a module may appear more than
-        // once:
-        //
-        //   key      this widget — "clock-1"; a row without one is keyed
-        //            by its module on the way in
-        //   id       the module, the same id the catalogue uses
-        //   screen   the monitor's description; absent means the main screen
-        //   col, row the square its top left corner is on
-        //   family   "2x2", "4x2", "4x4" or "8x2" — which face it wears
-        //   theme    "modern", "analogue" or "sticker"; absent means the
-        //            desktop's
-        //   style    how its capsule is drawn; absent means the desktop's
-        //   opacity  how solid it is; absent means the desktop's
-        //   note     for a notes widget, which note; absent means the
-        //            front of the deck
-        //
-        // Or a deck of notes on a screen edge:
-        //
-        //   key      "notes-2"
-        //   id       "notes"
-        //   screen   as above
-        //   edge     "left", "right" or "bottom"
-        //   notes    the note keys on it, in order along the edge
-        //   along    where on the edge, 0 to 1 from its first corner
-        //   takesNew true on the one deck new notes land on
-        property var desktopWidgets: []
-
-        // The theme for widgets without their own, from
-        // `DesktopService.themes`. Colours always come from the palette, and
-        // the capsule's ground is the island's (`surfaceStyle`).
-        property string desktopTheme: "modern"
-
-        // Capsule opacity in percent; below 100 the desktop layer's blur
-        // rule (`windowrules.lua`) shows through. Widgets may override it.
-        property int desktopOpacity: 100
-
-        // Every widget off the picture for a while; arranging shows them.
-        property bool desktopHidden: false
 
         // ── CONTROL CENTRE ──────────────────────────────────────────────
         //

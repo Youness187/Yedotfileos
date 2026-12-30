@@ -36,8 +36,7 @@ Singleton {
     //   height   lives only on the desktop, on the grid or along an edge, nor
     //            for the lyrics, whose detail is the player's
     //
-    // The chip look is global (`SettingsService.chipShape`, `chipFigure`);
-    // desktop faces are listed per theme in `DesktopService.faces`.
+    // The chip look is global (`SettingsService.chipShape`, `chipFigure`).
     readonly property var catalogue: [
         { id: "media",         name: "Media",         bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(1, Theme.cardRowGap + 34) },
         { id: "timer",         name: "Timer",         bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(2, 0) },
@@ -389,11 +388,9 @@ Singleton {
     // strip of chips under it for whatever else is running. With nothing
     // running the weather is the face, and without it the time alone.
     //
-    // The weather only where it is already being asked for, on the bar or
-    // on the desktop: touching the service builds it, and building it makes
-    // a network request.
-    readonly property bool summaryWeather: (SettingsService.onBar("weather")
-            || DesktopService.placed("weather"))
+    // The weather only where it is already being asked for, on the bar:
+    // touching the service builds it, and building it makes a network request.
+    readonly property bool summaryWeather: SettingsService.onBar("weather")
         && WeatherService.available
 
     // The widths fit a 24-hour time; a longer format (seconds, AM/PM) widens

@@ -470,14 +470,6 @@ Scope {
         }
     }
 
-    IpcHandler {
-        target: "widgets"
-
-        function toggle(): void {
-            SettingsService.set("desktopHidden", !SettingsService.desktopHidden)
-        }
-    }
-
     // ── SOUND AND LIGHT ─────────────────────────────────────────────────────
 
     IpcHandler {

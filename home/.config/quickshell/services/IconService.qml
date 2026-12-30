@@ -64,7 +64,7 @@ Singleton {
             "session.reboot": "󰜉", "session.shutdown": "󰐥",
 
             "nav.home": "󰋜", "nav.bar": "󰧨", "nav.island": "󰌢", "nav.controls": "󰕰",
-            "nav.launcher": "󰍉", "nav.dock": "󱂩", "nav.widgets": "󰕮",
+            "nav.launcher": "󰍉", "nav.dock": "󱂩",
             "nav.modules": "󰆧", "nav.appearance": "󰏘", "nav.icons": "󰀻", "nav.defaults": "󰣆",
             "nav.windows": "󰖯", "nav.scratchpads": "󰖲", "nav.monitors": "󰍹",
             "nav.input": "󰍽", "nav.keys": "󰌌", "nav.session": "󰌾",
@@ -91,7 +91,7 @@ Singleton {
             "session.reboot": "󰑐", "session.shutdown": "󰐦",
 
             "nav.home": "󰋜", "nav.bar": "󰧪", "nav.island": "󰌢", "nav.controls": "󰨚",
-            "nav.launcher": "󰍉", "nav.dock": "󰘔", "nav.widgets": "󰕰",
+            "nav.launcher": "󰍉", "nav.dock": "󰘔",
             "nav.modules": "󰆦", "nav.appearance": "󰉼", "nav.icons": "󰀻", "nav.defaults": "󰣆",
             "nav.windows": "󰖲", "nav.scratchpads": "󰕮", "nav.monitors": "󰍺",
             "nav.input": "󰍾", "nav.keys": "󰌓", "nav.session": "󰍁",
@@ -118,7 +118,7 @@ Singleton {
             "session.reboot": "↻", "session.shutdown": "⏻",
 
             "nav.home": "⌂", "nav.bar": "▬", "nav.island": "▭", "nav.controls": "⊞",
-            "nav.launcher": "⌕", "nav.dock": "▁", "nav.widgets": "▦",
+            "nav.launcher": "⌕", "nav.dock": "▁",
             "nav.modules": "⬡", "nav.appearance": "◐", "nav.icons": "◈", "nav.defaults": "◰",
             "nav.windows": "◰", "nav.scratchpads": "◫", "nav.monitors": "▭",
             "nav.input": "◇", "nav.keys": "⌨", "nav.session": "⬣",
@@ -145,7 +145,7 @@ Singleton {
             "session.reboot": "󰜉", "session.shutdown": "󰐥",
 
             "nav.home": "󰋜", "nav.bar": "󰧨", "nav.island": "󰌢", "nav.controls": "󰕰",
-            "nav.launcher": "󰣆", "nav.dock": "󱂩", "nav.widgets": "󰕮",
+            "nav.launcher": "󰣆", "nav.dock": "󱂩",
             "nav.modules": "󰆧", "nav.appearance": "󰸉", "nav.icons": "󰣆", "nav.defaults": "󰣆",
             "nav.windows": "󰖯", "nav.scratchpads": "󰖲", "nav.monitors": "󰍹",
             "nav.input": "󰍽", "nav.keys": "󰌌", "nav.session": "󰌾",
@@ -172,7 +172,7 @@ Singleton {
             "session.reboot": "", "session.shutdown": "󰐦",
 
             "nav.home": "", "nav.bar": "", "nav.island": "", "nav.controls": "",
-            "nav.launcher": "", "nav.dock": "", "nav.widgets": "",
+            "nav.launcher": "", "nav.dock": "",
             "nav.modules": "", "nav.appearance": "", "nav.icons": "", "nav.defaults": "",
             "nav.windows": "", "nav.scratchpads": "", "nav.monitors": "",
             "nav.input": "󰍾", "nav.keys": "", "nav.session": "",
@@ -220,7 +220,6 @@ Singleton {
         { group: "Settings",       id: "nav.bar",           label: "Bar",           fallback: "󰧨" },
         { group: "Settings",       id: "nav.island",        label: "Island",        fallback: "󰌢" },
         { group: "Settings",       id: "nav.dock",          label: "Dock",          fallback: "󱂩" },
-        { group: "Settings",       id: "nav.widgets",       label: "Desktop",       fallback: "󰕮" },
         { group: "Settings",       id: "nav.icons",         label: "Icons",         fallback: "󰀻" },
         { group: "Settings",       id: "nav.windows",       label: "Windows",       fallback: "󰖯" },
         { group: "Settings",       id: "nav.monitors",      label: "Displays",      fallback: "󰍹" },

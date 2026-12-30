@@ -21,7 +21,6 @@ import Quickshell.Io
 
 import "./bar"
 import "./capture"
-import "./desktop"
 import "./dock"
 import "./lock"
 import "./osk"
@@ -183,18 +182,6 @@ ShellRoot {
         }
     }
 
-    // Widgets under the windows, on every screen: a row carries the screen it
-    // is on, and every board has a grid of its own.
-    Variants {
-        model: Quickshell.screens
-
-        Desktop {
-            required property var modelData
-
-            screen: modelData
-        }
-    }
-
     // A dock on every screen, each drawn or not by `dockEverywhere` and
     // which screen is live.
     Variants {
@@ -223,18 +210,6 @@ ShellRoot {
         }
     }
 
-    // Notes docked on the screen edges, on every screen, for the desktop's
-    // reason. A deck is a row like a widget and carries its screen too.
-    Variants {
-        model: Quickshell.screens
-
-        Deck {
-            required property var modelData
-
-            screen: modelData
-        }
-    }
-
     Osk {}
 
     LockScreen {}
@@ -259,15 +234,6 @@ ShellRoot {
         target: root.island
 
         function onSettingsRequested(): void {
-            settingsWindow.open()
-        }
-    }
-
-    Connections {
-        target: DesktopService
-
-        function onSettingsRequested(): void {
-            root.island?.close()
             settingsWindow.open()
         }
     }
@@ -544,20 +510,6 @@ ShellRoot {
         name: "osk"
         description: "Show or hide the on-screen keyboard"
         onPressed: OskService.toggle()
-    }
-
-    GlobalShortcut {
-        name: "widgets"
-        description: "Hide or show the desktop widgets"
-        onPressed: SettingsService.set("desktopHidden", !SettingsService.desktopHidden)
-    }
-
-    // Unbound until a key is set in Settings › Keys: each opens what was
-    // otherwise only reached with the pointer.
-    GlobalShortcut {
-        name: "widgetsEdit"
-        description: "Arrange the desktop widgets"
-        onPressed: DesktopService.edit(!DesktopService.editing)
     }
 
     GlobalShortcut {

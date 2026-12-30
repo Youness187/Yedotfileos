@@ -226,14 +226,7 @@ QtObject {
     readonly property int tileActiveRadius: root.isMaterial3 ? root.radiusPill : root.radiusMedium
     readonly property int tileInactiveRadius: root.isMaterial3 ? 20 : root.radiusMedium
 
-    // The desk's widgets have a ground of their own
-    // (`SettingsService.desktopGround`; empty, from an old file, follows).
-    readonly property string deskStyle: SettingsService.gameMode ? "classic"
-        : SettingsService.desktopGround || root.surfaceStyle
-    readonly property bool deskSolid: !root.seeThrough(root.deskStyle)
-    readonly property bool deskGlass: root.seeThrough(root.deskStyle)
-
-    // The dock's, the same way (`SettingsService.dockGround`).
+    // The dock has a ground of its own (`SettingsService.dockGround`).
     readonly property string dockStyle: SettingsService.gameMode ? "classic"
         : SettingsService.dockGround || root.surfaceStyle
     readonly property bool dockGlass: root.seeThrough(root.dockStyle)
@@ -368,7 +361,7 @@ QtObject {
     // liquid: over a pale wallpaper that glass measures mid grey, where the
     // palette's own grey is under 2:1.
     readonly property color textMuted: root.litOf(root.surfaceStyle)
-            || root.litOf(root.dockStyle) || root.litOf(root.deskStyle)
+            || root.litOf(root.dockStyle)
         ? Qt.tint(root.paletteMuted, Qt.alpha(root.text, root.mutedLift))
         : root.paletteMuted
     readonly property real mutedLift: 0.45
@@ -473,10 +466,8 @@ QtObject {
     //
     // Widgets span whole cells. The gutter matches Hyprland's `gaps_out`.
     // A square is at least `desktopCell` and grows up to `desktopCellLargest`
-    // so the board's margin is the same on all four sides
-    // (`DesktopService.gridFor`). At the least, a 4 × 2 widget is 398 × 190,
-    // which fits a two-row module card with one gutter around it; a larger
-    // detail needs a larger cell.
+    // so the board's margin is the same on all four sides. At the least, a
+    // 4 × 2 block is 398 × 190.
     readonly property int desktopCell: 86
     readonly property int desktopCellLargest: 108
     readonly property int desktopGutter: 18
@@ -743,7 +734,6 @@ QtObject {
     // with the compositor's; the settings come back when it is off.
     readonly property bool barShadowShown: SettingsService.barShadow && !SettingsService.gameMode
     readonly property bool dockShadowShown: SettingsService.dockShadow && !SettingsService.gameMode
-    readonly property bool widgetShadowShown: SettingsService.widgetShadow && !SettingsService.gameMode
 
     readonly property var easingCurves: [
         { id: "OutCubic", label: "Smooth",  type: Easing.OutCubic },

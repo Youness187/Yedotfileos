@@ -1,7 +1,7 @@
 # Yedotfileos
 
 **A Hyprland shell whose colours come from your wallpaper.**
-One black island that changes shape, a desk of widgets under the windows,
+One black island that changes shape, a clean bar and dock,
 and every program around it repainted by whatever wallpaper is up.
 
 [The island](#the-island) ·
@@ -54,26 +54,21 @@ a cable switches the bar icon and label to `Wired`, and the network panel lists
 connected/plugged-in Ethernet interfaces with click-to-connect/disconnect.
 
 **On more than one screen, every screen gets the whole bar**, and the island is
-live on the one you are typing on. Each screen keeps widgets and notes of its
-own and the dock is on all of them, a workspace number brings that workspace to
-the screen you are on, and the brightness keys dim that screen — an external
-monitor over DDC/CI.
+live on the one you are typing on. The dock is on all of them, a workspace
+number brings that workspace to the screen you are on, and the brightness keys
+dim that screen — an external monitor over DDC/CI.
 
 ## The desktop
 
 **The palette comes out of the wallpaper.** Pick a wallpaper and its colours
-reach everything at once: the island and the widgets, the terminal, neovim,
+reach everything at once: the island and the dock, the terminal, neovim,
 the GTK and Qt windows, and Nautilus down to its folders.
 Eleven wallpapers come with it, and a video can be the wallpaper too.
 
-**Any module can live on the wallpaper**, on a grid, in four shapes, drawn in
-one of three themes: *Modern*, *Analogue* or *Sticker*. Right-click the
-wallpaper to arrange it.
-
 ## Liquid glass
 
-**Every layer picks its material**: the island and the bar, the dock, the
-widgets and the terminal, each classic, glass or liquid. The windows can bend
+**Every layer picks its material**: the island and the bar, the dock,
+and the terminal, each classic, glass or liquid. The windows can bend
 the wallpaper at their edges too.
 
 ## Everything else, in the island

@@ -20,66 +20,6 @@
     "chipShape": "icon",
     "chipFigure": "off",
     "clockShowsDate": true,
-    "desktopTheme": "analogue",
-    "desktopOpacity": 60,
-    "desktopWidgets": [
-      {
-        "id": "clock",
-        "family": "4x4",
-        "col": 0,
-        "row": 0,
-        "key": "clock-0-0"
-      },
-      {
-        "id": "weather",
-        "family": "4x2",
-        "col": 0,
-        "row": 4,
-        "key": "weather-0-4"
-      },
-      {
-        "id": "calendar",
-        "family": "2x2",
-        "col": 0,
-        "row": 6,
-        "key": "calendar-0-6"
-      },
-      {
-        "id": "battery",
-        "family": "2x2",
-        "col": 2,
-        "row": 6,
-        "key": "battery-2-6"
-      },
-      {
-        "id": "volume",
-        "family": "2x2",
-        "col": 15,
-        "row": 0,
-        "key": "volume-15-0"
-      },
-      {
-        "id": "brightness",
-        "family": "2x2",
-        "col": 15,
-        "row": 2,
-        "key": "brightness-15-2"
-      },
-      {
-        "id": "timer",
-        "family": "2x2",
-        "col": 15,
-        "row": 4,
-        "key": "timer-15-4"
-      },
-      {
-        "id": "media",
-        "family": "2x2",
-        "col": 15,
-        "row": 6,
-        "key": "media-15-6"
-      }
-    ],
     "dockEdge": "bottom",
     "dockAutohide": true,
     "dockPinned": [
@@ -169,7 +109,6 @@
       "Shell · Show every key": "SUPER + H",
       "Shell · Open the cheatsheet in a window": "SUPER + SHIFT + H",
       "Shell · Hide or show the bar": "SUPER + CTRL + B",
-      "Shell · Hide or show the desktop widgets": "SUPER + CTRL + W",
       "Shell · Turn game mode on or off": "SUPER + SHIFT + G",
       "Shell · Open the packages": "SUPER + I",
       "Shell · Open the virtual machines": "SUPER + SHIFT + M",
@@ -186,7 +125,6 @@
       "Shell · Capture the whole screen": "",
       "Shell · Capture a region and annotate it": "",
       "Shell · Read a region as text": "",
-      "Shell · Arrange the desktop widgets": "",
       "Shell · Open the media panel": "",
       "Shell · Open Wi-Fi, Bluetooth and Sound": "",
       "Shell · Dismiss the notification": ""

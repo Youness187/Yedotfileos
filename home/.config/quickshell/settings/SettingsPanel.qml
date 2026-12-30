@@ -122,14 +122,8 @@ Item {
           keywords: "controls control centre center panel doors buttons row notes board tasks kanban stats blocks grid toggles tiles arrange edit tray wifi bluetooth airplane microphone focus music keep awake caffeine clock time",
           page: controlsPage },
 
-        { id: "widgets", category: "shell", icon: "󰕮", label: Tr.t("Desktop"),
-          blurb: Tr.t("What sits on the wallpaper, under the windows."),
-          tabs: [],
-          keywords: "widgets desktop wallpaper widget place drag size shape arrange edit tray face theme analogue modern sticker ground glass classic liquid background opacity shadow edges deck notes spectrum empty workspace",
-          page: widgetsPage },
-
         { id: "modules", category: "shell", icon: "󰆧", label: Tr.t("Modules"),
-          blurb: Tr.t("What the modules know, on the bar, the desktop and the panels."),
+          blurb: Tr.t("What the modules know, on the bar and in the panels."),
           tabs: [],
           keywords: "modules weather location place city lyrics lrclib music media card cover shape round circle captures screenshots recordings photos file names suffix calendar events google outlook icloud ics ical link agenda khal notes note handwriting",
           page: modulesPage },
@@ -194,10 +188,10 @@ Item {
           tabs: [{ id: "shell", label: Tr.t("The shell's own") },
                  { id: "compositor", label: Tr.t("The compositor's") }],
           tabKeywords: ({
-              shell: "keys shortcut shortcuts binding hotkey super rebind zen hide widgets launcher game mode",
+              shell: "keys shortcut shortcuts binding hotkey super rebind zen launcher game mode",
               compositor: "compositor hyprland window workspace media volume brightness screenshot keybinds"
           }),
-          keywords: "keys shortcut shortcuts binding hotkey super rebind zen hide widgets game mode",
+          keywords: "keys shortcut shortcuts binding hotkey super rebind zen game mode",
           page: keysPage },
 
         { id: "session", category: "system", icon: "󰌾", label: Tr.t("Session"),
@@ -255,10 +249,6 @@ Item {
             "dockMagnify", "dockMagnifyScale", "dockMargin", "dockOpacity",
             "dockGround", "dockShadow", "dockRunning", "dockEverywhere",
             "dockAutohide", "dockAutohideWindows", "dockLauncher", "dockPinned"
-        ],
-        widgets: [
-            "desktopTheme", "desktopGround", "desktopOpacity", "widgetShadow",
-            "deckOnEmpty", "spectrumOnEmpty", "desktopWidgets"
         ],
         modules: [
             "weatherUnits", "lyrics", "mediaCover",
@@ -339,7 +329,6 @@ Item {
         "bar/workspaces": "shell/bar/#size-and-workspaces",
         "island": "shell/island/#settings",
         "island/notifications": "shell/island/#notifications",
-        "widgets": "shell/desktop/#arranging",
         "modules": "shell/desktop/",
         "controls": "shell/control-centre/#arranging",
         "dock": "shell/dock/#settings",
@@ -1232,9 +1221,6 @@ Item {
         onPanelRequested: name => root.panelRequested(name) } }
     Component { id: barPage;        BarSection {} }
     Component { id: islandPage;     IslandSection {} }
-    // Widgets are arranged on the desktop itself, behind this window.
-    Component { id: widgetsPage;    WidgetsSection {
-        onArranging: root.closed() } }
     Component { id: modulesPage;    ModulesSection {} }
     // Open the control centre before closing, while this panel still exists
     // to emit the request.

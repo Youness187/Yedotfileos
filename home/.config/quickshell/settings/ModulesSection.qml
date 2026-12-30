@@ -14,10 +14,9 @@ import Quickshell
 import "../theme"
 import "../services"
 import "../components"
-import "../desktop"
 
-// The modules' own settings: read by a chip on the bar, a widget on the
-// desktop and a panel alike, so they belong to none of those pages.
+// The modules' own settings: read by a chip on the bar and a panel alike, so
+// they belong to neither of those pages.
 SettingsSection {
     id: root
 
@@ -137,7 +136,7 @@ SettingsSection {
     SettingGroup {
         title: Tr.t("Lyrics")
         note: Tr.t("The words of whatever is playing, wherever they are shown.")
-        hint: Tr.t("Looked up on lrclib.net by title and artist, which needs no account. They show in the island's glance and its media card, in the desktop's lyrics widget and on the lock screen when it is set to show them.")
+        hint: Tr.t("Looked up on lrclib.net by title and artist, which needs no account. They show in the island's glance and its media card, and on the lock screen when it is set to show them.")
 
         SettingRow {
             label: Tr.t("Look them up")
@@ -194,7 +193,7 @@ SettingsSection {
 
     SettingGroup {
         title: Tr.t("Notes")
-        note: Tr.t("A note on the wallpaper is written the same way as one in the panel.")
+        note: Tr.t("How note bodies are written in the notes panel.")
 
         SettingRow {
             label: Tr.t("Handwriting")
