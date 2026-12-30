@@ -45,7 +45,7 @@ The original header comments in many files still point at `github.com/andreumass
 ### Scope and changes
 
 - **Kept the shell focused:** removed the upstream games, pets, camera, desktop-widget, and edge-note-deck features, along with duplicate or unused controls.
-- **Expanded the visual system:** seven design systems, shell moods, icon packs, curated palettes, theme packs, and a live component gallery.
+- **Expanded the visual system:** four design systems (Spatial, Material 3 Expressive, T3 Code, and OLED Minimal), shell moods, icon packs, curated palettes, theme packs, and a live component gallery.
 - **Improved daily workflows:** per-display layouts, default-app management, wired networking, launcher providers, clipboard and notification controls, and a themed lock screen.
 - **Raised the recovery bar:** dependency health checks, redacted diagnostics, backups, rollback, setup recovery, and CI checks for scripts and QML structure.
 
@@ -399,7 +399,7 @@ Built on [Quickshell](https://quickshell.org) and [Hyprland](https://hypr.land).
 
 Six of the original palettes are other people's work, carried as they are: [Catppuccin](https://catppuccin.com) Mocha and Latte, [Tokyo Night](https://github.com/folke/tokyonight.nvim), [Gruvbox](https://github.com/morhetz/gruvbox), [Nord](https://www.nordtheme.com) and [Rosé Pine](https://rosepinetheme.com).
 
-The fork's Material 3 Expressive, macOS Sequoia, Windows 11 Fluent, T3 Code and True OLED theme systems are inspired by those platforms and tools; their icons use Codicon and Material Design outline glyphs already present in the bundled Nerd Font. The T3 Code icon pack mirrors the thin-stroke visual style of [T3 Code](https://github.com/pingdotgg/t3code).
+Material 3 Expressive, T3 Code, and OLED Minimal take cues from their namesakes; Spatial is Yedotfileos' own layered visual direction. The icon packs use Codicon and Material Design outline glyphs already present in the bundled Nerd Font. The T3 Code icon pack mirrors the thin-stroke visual style of [T3 Code](https://github.com/pingdotgg/t3code).
 
 ## License
 

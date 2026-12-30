@@ -45,7 +45,7 @@ Rectangle {
         : (Theme.isMaterial3 ? Theme.m3SurfaceContainerHigh
             : (Theme.isT3Code ? Theme.islandSurface : Theme.surfaceHoverIn(QsWindow.window)))
     border.color: Theme.isMaterial3 ? Theme.m3OutlineVariant
-        : (Theme.isOled ? "#222228" : Theme.borderIn(QsWindow.window))
+        : (Theme.isOled ? Theme.islandBorder : Theme.borderIn(QsWindow.window))
     border.width: Theme.borderWidth
 
     RowLayout {

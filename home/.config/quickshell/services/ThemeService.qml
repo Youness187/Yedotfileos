@@ -161,6 +161,15 @@ QtObject {
         }
     }
 
+    readonly property Connections designSystemWatcher: Connections {
+        target: SettingsService
+        function onDesignSystemChanged(): void {
+            // Re-apply the active palette when switching systems so systems
+            // with enforced contrast (OLED Minimal) stay safe on imports too.
+            root.setTheme(root.activeId, false)
+        }
+    }
+
     // ── GREETING ────────────────────────────────────────────────────────────
     //
     // Which scene `fa` shows. The palette push redraws all of them
@@ -313,10 +322,19 @@ QtObject {
     }
 
     function designSystemOf(id: string): var {
-        return SettingsService.designSystems.find(entry => entry.id === id) ?? null
+        const canonical = SettingsService.canonicalDesignSystem(id)
+        return SettingsService.designSystems.find(entry => entry.id === canonical) ?? null
     }
 
     function applyDesignSystem(systemId: string, includeLayout = true): bool {
+        const rawId = String(systemId ?? "").trim().toLowerCase()
+        const knownId = SettingsService.designSystems.some(entry => entry.id === rawId)
+            || Object.prototype.hasOwnProperty.call(
+                SettingsService.legacyDesignSystemAliases, rawId)
+        if (!knownId) {
+            console.warn("Unknown design system:", systemId)
+            return false
+        }
         const entry = root.designSystemOf(systemId)
         if (!entry) {
             console.warn("Unknown design system:", systemId)
@@ -426,8 +444,13 @@ QtObject {
             return { ok: false, error: Tr.t("Theme pack requires a name (1–80 characters)") }
 
         const designIds = SettingsService.designSystems.map(entry => entry.id)
-        if (typeof doc.designSystem !== "string" || designIds.indexOf(doc.designSystem) < 0)
+        const rawDesignSystem = typeof doc.designSystem === "string"
+            ? doc.designSystem.trim().toLowerCase() : ""
+        const legacyDesignSystem = Object.prototype.hasOwnProperty.call(
+            SettingsService.legacyDesignSystemAliases, rawDesignSystem)
+        if (designIds.indexOf(rawDesignSystem) < 0 && !legacyDesignSystem)
             return { ok: false, error: Tr.t("Invalid design system in theme pack") }
+        const designSystem = SettingsService.canonicalDesignSystem(rawDesignSystem)
 
         const palette = typeof doc.palette === "string" ? doc.palette.trim() : ""
         if (palette !== "adaptive" && !Palettes.byId(palette))
@@ -490,7 +513,7 @@ QtObject {
             author: typeof doc.author === "string" ? doc.author.trim().slice(0, 80) : "",
             description: typeof doc.description === "string" ? doc.description.trim().slice(0, 240) : "",
             exportedAt: typeof doc.exportedAt === "string" ? doc.exportedAt.trim() : new Date().toISOString(),
-            designSystem: doc.designSystem,
+            designSystem: designSystem,
             palette: palette,
             customAccent: customAccent,
             shellMood: doc.shellMood,
@@ -559,7 +582,8 @@ QtObject {
             console.warn("Unknown theme pack:", id)
             return false
         }
-        SettingsService.set("designSystem", pack.designSystem)
+        SettingsService.set(
+            "designSystem", SettingsService.canonicalDesignSystem(pack.designSystem))
         SettingsService.set("shellMood", pack.shellMood)
         SettingsService.set("surfaceStyle", pack.surfaceStyle)
         SettingsService.set("uiBorderStyle", pack.uiBorderStyle)

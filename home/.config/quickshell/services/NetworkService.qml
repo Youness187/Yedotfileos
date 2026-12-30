@@ -81,11 +81,16 @@ Singleton {
     }
 
     readonly property string icon: {
-        if (root.wiredConnected)
-            return "󰈁"
-        if (!root.radioOn)
-            return "󰤮"
-        return root.wifiConnected ? "󰤨" : "󰤯"
+        const slot = root.wiredConnected ? "mod.network.wired"
+            : (!root.radioOn ? "mod.network.off"
+                : (root.wifiConnected ? "mod.network.wifi" : "mod.network.searching"))
+        const fallback = root.wiredConnected ? "󰌗"
+            : (!root.radioOn ? "󰤮" : (root.wifiConnected ? "󰤨" : "󰤯"))
+        // A generic Network override still applies to every link state; with
+        // no override, the selected glyph pack supplies the state-specific icon.
+        if (IconService.hasCustomGlyph("mod.network"))
+            return IconService.glyph("mod.network", fallback)
+        return IconService.glyph(slot, fallback)
     }
 
     property bool radioOn: false

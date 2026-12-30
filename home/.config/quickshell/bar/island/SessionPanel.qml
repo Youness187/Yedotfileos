@@ -148,7 +148,7 @@ FocusScope {
 
                 implicitWidth: gameRow.implicitWidth + 20
                 implicitHeight: 28
-                radius: Theme.isWindows11 ? Theme.radiusSmall : Theme.radiusPill
+                radius: Theme.isT3Code ? Theme.radiusSmall : Theme.radiusPill
                 color: gamePill.active
                     ? Theme.accentWashStrong
                     : (gameMouse.containsMouse

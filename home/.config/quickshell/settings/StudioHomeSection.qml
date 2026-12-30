@@ -665,7 +665,7 @@ SettingsSection {
 
     SettingGroup {
         title: Tr.t("Theme systems")
-        note: Tr.t("Complete OS design languages — Material 3 Expressive, T3 Code, True OLED, macOS Sequoia, Windows 11 Fluent, Spatial OS and Minimal Mono.")
+        note: Tr.t("Four complete design systems: Spatial, Material 3 Expressive, T3 Code and OLED Minimal.")
 
         SettingRow {
             label: Tr.t("Include bar & dock layout")
@@ -709,9 +709,7 @@ SettingsSection {
                         readonly property color sysText: systemCard.palColors?.text ?? Theme.text
                         readonly property int sysRadius: systemCard.modelData.id === "material3" ? 16
                             : (systemCard.modelData.id === "t3code" ? 6
-                                : (systemCard.modelData.id === "oled" ? 10
-                                    : (systemCard.modelData.id === "windows11" ? 5
-                                        : (systemCard.modelData.id === "minimal" ? 3 : 10))))
+                                : (systemCard.modelData.id === "oled" ? 5 : 10))
 
                         width: systemFlow.tileWidth
                         implicitHeight: systemCol.implicitHeight + 22
@@ -753,7 +751,7 @@ SettingsSection {
                                 Layout.preferredHeight: 82
                                 radius: systemCard.sysRadius
                                 color: systemCard.modelData.id === "oled" ? "#000000" : systemCard.sysBg
-                                border.color: systemCard.modelData.id === "oled" ? "#26262e"
+                                border.color: systemCard.modelData.id === "oled" ? "#5a5a64"
                                     : (systemCard.modelData.id === "t3code" ? "#27272a"
                                         : Qt.alpha(systemCard.sysAccent, systemCard.featured ? 0.55 : 0.25))
                                 border.width: 1
@@ -816,8 +814,7 @@ SettingsSection {
                                             width: parent.height - 4
                                             height: width
                                             radius: width / 2
-                                            color: systemCard.modelData.id === "macos"
-                                                ? "#ffffff" : (systemCard.palColors?.accentText ?? Theme.accentText)
+                                            color: systemCard.palColors?.accentText ?? Theme.accentText
                                         }
                                     }
 
@@ -850,8 +847,7 @@ SettingsSection {
                                             width: systemCard.modelData.id === "material3" ? 3 : 9
                                             height: systemCard.modelData.id === "material3" ? 13 : 9
                                             radius: systemCard.modelData.id === "material3" ? 1.5 : 4.5
-                                            color: systemCard.modelData.id === "macos"
-                                                ? "#ffffff" : systemCard.sysAccent
+                                            color: systemCard.sysAccent
                                         }
                                     }
                                 }
@@ -860,11 +856,11 @@ SettingsSection {
                                 Rectangle {
                                     anchors.bottom: parent.bottom
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    anchors.bottomMargin: systemCard.modelData.id === "windows11" ? 3 : 6
+                                    anchors.bottomMargin: systemCard.modelData.id === "t3code" ? 3 : 6
                                     visible: systemCard.modelData.dockEnabled
-                                    width: systemCard.modelData.id === "windows11" ? 74 : 58
+                                    width: systemCard.modelData.id === "t3code" ? 74 : 58
                                     height: 11
-                                    radius: systemCard.modelData.id === "windows11" ? 3 : 5.5
+                                    radius: systemCard.modelData.id === "t3code" ? 3 : 5.5
                                     color: systemCard.sysSurface
                                     border.color: Qt.alpha(systemCard.sysText, 0.14)
                                     border.width: 1
@@ -880,7 +876,7 @@ SettingsSection {
                                                 required property string modelData
                                                 width: 6
                                                 height: 6
-                                                radius: systemCard.modelData.id === "windows11" ? 1.5 : 3
+                                                radius: systemCard.modelData.id === "t3code" ? 1.5 : 3
                                                 color: modelData
                                             }
                                         }

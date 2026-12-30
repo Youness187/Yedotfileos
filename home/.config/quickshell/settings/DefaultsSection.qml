@@ -529,7 +529,7 @@ SettingsSection {
                     radius: Theme.isT3Code ? 6 : Theme.radiusSmall
                     color: Theme.isOled ? "#000000"
                         : (Theme.isMaterial3 ? Theme.m3SecondaryContainer : Theme.island)
-                    border.color: Theme.isOled ? "#26262e" : Theme.borderIn(QsWindow.window)
+                    border.color: Theme.isOled ? Theme.islandBorder : Theme.borderIn(QsWindow.window)
                     border.width: Theme.isMaterial3 ? 0 : 1
 
                     Image {
@@ -615,7 +615,7 @@ SettingsSection {
                 radius: Theme.radiusMedium
                 color: Theme.isOled ? "#000000"
                     : (Theme.isMaterial3 ? Theme.m3SurfaceContainerHigh : Theme.island)
-                border.color: Theme.isOled ? "#26262e" : Theme.borderIn(QsWindow.window)
+                border.color: Theme.isOled ? Theme.islandBorder : Theme.borderIn(QsWindow.window)
                 border.width: 1
 
                 ColumnLayout {

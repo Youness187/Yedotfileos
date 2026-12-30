@@ -36,6 +36,7 @@ xdg-user-dirs                # the folders a capture lands in
 xdg-utils                    # xdg-open, which yazi hands the rest to
 qt6ct                        # the platform theme env.lua names
 papirus-icon-theme           # what the yedotfileos icon theme inherits
+adwaita-icon-theme           # a clean GNOME application icon set
 breeze-icons                 # the weather in full colour, when chosen
 inter-font                   # the shell's type, and the greeter's
 ttf-jetbrains-mono-nerd      # the terminal's type, and every glyph on the bar

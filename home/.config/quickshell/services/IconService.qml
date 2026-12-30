@@ -48,7 +48,9 @@ Singleton {
             "mode.pass": "󰌋", "mode.files": "󰈞", "mode.windows": "󰖯",
             "mode.timer": "󰔟", "mode.emoji": "󰇲", "mode.desk": "󰍜",
 
-            "mod.network": "󰖩", "mod.bluetooth": "󰂯", "mod.volume": "󰕾",
+            "mod.network": "󰖩", "mod.network.wired": "󰌗",
+            "mod.network.wifi": "󰤨", "mod.network.off": "󰤮",
+            "mod.network.searching": "󰤯", "mod.bluetooth": "󰂯", "mod.volume": "󰕾",
             "mod.brightness": "󰃠", "mod.battery": "󰁹", "mod.notifications": "󰂚",
             "mod.media": "󰎇", "mod.timer": "󰔛", "mod.weather": "󰖐",
             "mod.stats": "󰍛", "mod.calendar": "󰃭", "mod.keyboard": "󰌌",
@@ -75,7 +77,9 @@ Singleton {
             "mode.pass": "󰷖", "mode.files": "󰉋", "mode.windows": "󰖲",
             "mode.timer": "󰥔", "mode.emoji": "󰞅", "mode.desk": "󰅢",
 
-            "mod.network": "󰤨", "mod.bluetooth": "󰂰", "mod.volume": "󰖀",
+            "mod.network": "󰤨", "mod.network.wired": "󰌘",
+            "mod.network.wifi": "󰤨", "mod.network.off": "󰤮",
+            "mod.network.searching": "󰤯", "mod.bluetooth": "󰂰", "mod.volume": "󰖀",
             "mod.brightness": "󰃟", "mod.battery": "󰂂", "mod.notifications": "󰂜",
             "mod.media": "󰝚", "mod.timer": "󰥔", "mod.weather": "󰖙",
             "mod.stats": "󰄨", "mod.calendar": "󰸗", "mod.keyboard": "󰌓",
@@ -102,7 +106,9 @@ Singleton {
             "mode.pass": "◆", "mode.files": "◫", "mode.windows": "◰",
             "mode.timer": "◷", "mode.emoji": "◉", "mode.desk": "≡",
 
-            "mod.network": "◎", "mod.bluetooth": "◈", "mod.volume": "◗",
+            "mod.network": "◎", "mod.network.wired": "⌁",
+            "mod.network.wifi": "◉", "mod.network.off": "○",
+            "mod.network.searching": "◌", "mod.bluetooth": "◈", "mod.volume": "◗",
             "mod.brightness": "◉", "mod.battery": "▮", "mod.notifications": "△",
             "mod.media": "▶", "mod.timer": "◷", "mod.weather": "◌",
             "mod.stats": "▦", "mod.calendar": "⊞", "mod.keyboard": "⌨",
@@ -129,7 +135,9 @@ Singleton {
             "mode.pass": "󰌆", "mode.files": "󰝰", "mode.windows": "󰖯",
             "mode.timer": "󱎫", "mode.emoji": "󰱨", "mode.desk": "󰍜",
 
-            "mod.network": "󰤥", "mod.bluetooth": "󰂯", "mod.volume": "󰕾",
+            "mod.network": "󰤥", "mod.network.wired": "󰌘",
+            "mod.network.wifi": "󰤨", "mod.network.off": "󰤮",
+            "mod.network.searching": "󰤯", "mod.bluetooth": "󰂯", "mod.volume": "󰕾",
             "mod.brightness": "󰃞", "mod.battery": "󰁹", "mod.notifications": "󰂚",
             "mod.media": "󰋋", "mod.timer": "󱎫", "mod.weather": "󰖐",
             "mod.stats": "󰘚", "mod.calendar": "󰃭", "mod.keyboard": "󰌌",
@@ -156,7 +164,9 @@ Singleton {
             "mode.pass": "", "mode.files": "", "mode.windows": "",
             "mode.timer": "", "mode.emoji": "", "mode.desk": "",
 
-            "mod.network": "", "mod.bluetooth": "󰂰", "mod.volume": "",
+            "mod.network": "", "mod.network.wired": "⇄",
+            "mod.network.wifi": "", "mod.network.off": "󰤮",
+            "mod.network.searching": "󰤯", "mod.bluetooth": "󰂰", "mod.volume": "",
             "mod.brightness": "󰃟", "mod.battery": "󰂂", "mod.notifications": "",
             "mod.media": "", "mod.timer": "", "mod.weather": "",
             "mod.stats": "", "mod.calendar": "", "mod.keyboard": "󰌓",
@@ -192,6 +202,7 @@ Singleton {
         { group: "Launcher",       id: "mode.desk",       label: "Desk",          fallback: "󰍜" },
 
         { group: "Bar & Controls", id: "mod.network",       label: "Network",       fallback: "󰖩" },
+        { group: "Bar & Controls", id: "mod.network.wired", label: "Wired network", fallback: "󰌗" },
         { group: "Bar & Controls", id: "mod.bluetooth",     label: "Bluetooth",     fallback: "󰂯" },
         { group: "Bar & Controls", id: "mod.volume",        label: "Volume",        fallback: "󰕾" },
         { group: "Bar & Controls", id: "mod.brightness",    label: "Brightness",    fallback: "󰃠" },
@@ -231,7 +242,7 @@ Singleton {
         "󰀻", "󰣆", "󰘔", "󰕰", "󰕮", "󰨚", "󰍉", "󰍜",
         "󰃬", "󰪚", "󰆦", "󰅍", "󰆒", "󰌋", "󰌆", "󰷖",
         "󰈞", "󰉋", "󰝰", "󰖯", "󰖲", "󰔟", "󰔛", "󰥔",
-        "󱎫", "󰇲", "󰞅", "󰱨", "󰖩", "󰤨", "󰤥", "󰂯",
+        "󱎫", "󰇲", "󰞅", "󰱨", "󰖩", "󰤨", "󰤥", "󰌗", "󰌘", "󰌙", "󰂯",
         "󰂰", "󰕾", "󰖀", "󰃠", "󰃟", "󰃞", "󰁹", "󰂂",
         "󰂚", "󰂜", "󰎇", "󰝚", "󰋋", "󰖐", "󰖙", "󰍛",
         "󰄨", "󰘚", "󰃭", "󰸗", "󰌌", "󰌓", "󰓅", "󰒓",
@@ -249,7 +260,7 @@ Singleton {
         const pack = root.packMaps[packId] ?? root.packMaps.nerd
         return [
             pack["mode.apps"],
-            pack["mod.network"],
+            pack["mod.network.wired"] ?? pack["mod.network"],
             pack["mod.volume"],
             pack["door.settings"],
             pack["session.shutdown"]

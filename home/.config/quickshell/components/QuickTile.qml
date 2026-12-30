@@ -42,9 +42,8 @@ Rectangle {
     readonly property bool m3: Theme.isMaterial3
     readonly property bool t3: Theme.isT3Code
     readonly property bool oled: Theme.isOled
-    readonly property bool win11: Theme.isWindows11
-    readonly property bool mac: Theme.isMacOS
-    readonly property bool solidFillActive: (root.m3 || root.win11) && root.active
+    readonly property bool mac: Theme.isSpatial
+    readonly property bool solidFillActive: root.m3 && root.active
     readonly property int tileMargin: Math.max(6, Math.min(Math.max(10, Theme.padMedium - 1),
         Math.floor((root.height - 28) / 2)))
     readonly property int badgeSize: Math.max(26, Math.min(36, Math.floor(root.height - 2 * root.tileMargin)))
@@ -53,14 +52,14 @@ Rectangle {
         ? (root.active ? Math.min(root.height / 2, Theme.radiusPill) : Theme.tileInactiveRadius)
         : (root.mac ? 16 : Theme.radiusMedium)
     opacity: root.available ? 1 : 0.45
-    scale: !root.available || root.win11 || root.t3 || root.oled ? 1.0
+    scale: !root.available || root.t3 || root.oled ? 1.0
         : (root.pressed ? 0.97 : (root.hovered ? 1.015 : 1.0))
 
     color: {
         if (root.solidFillActive)
             return root.hovered ? Theme.accentHover : Theme.accent
         if (root.oled)
-            return root.active ? Qt.alpha(Theme.accent, 0.08) : "#000000"
+            return root.active ? Qt.alpha(Theme.accent, 0.16) : "#000000"
         if (root.t3)
             return root.active ? Theme.accentWash
                 : (root.hovered ? Theme.islandSurfaceHover : Theme.islandSurface)
@@ -72,7 +71,7 @@ Rectangle {
         if (root.solidFillActive)
             return Theme.accent
         if (root.oled)
-            return root.active ? Theme.accent : (root.hovered ? "#3a3a44" : "#222228")
+            return root.active ? Theme.accent : Theme.islandBorder
         if (root.t3)
             return root.active ? Theme.accent : Theme.islandBorder
         if (root.m3)
@@ -96,7 +95,7 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         anchors.margins: root.border.width
-        visible: Theme.useSpecularChrome && !root.win11
+        visible: Theme.useSpecularChrome && !root.t3
         radius: Math.max(0, root.radius - root.border.width)
 
         gradient: Gradient {
@@ -124,7 +123,7 @@ Rectangle {
         anchors.leftMargin: Math.max(8, Math.min(root.radius, 16))
         anchors.rightMargin: Math.max(8, Math.min(root.radius, 16))
         height: 1
-        visible: Theme.useSpecularChrome && !root.win11
+        visible: Theme.useSpecularChrome && !root.t3
 
         gradient: Gradient {
             orientation: Gradient.Horizontal
@@ -180,7 +179,7 @@ Rectangle {
                 Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                 Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
-                gradient: (Theme.useSpecularChrome && !root.win11)
+                gradient: (Theme.useSpecularChrome && !root.t3)
                     ? (root.active ? activeBadgeGradient : inactiveBadgeGradient) : null
 
                 Gradient {

@@ -26,8 +26,8 @@ QtObject {
 
     // ── ISLAND ──────────────────────────────────────────────────────────────
 
-    // Pure black in every palette: the island is the shell's identity, not a
-    // themed surface. What changes is how much of it there is
+    // OLED Minimal keeps the island pure black in every palette. Its identity
+    // comes from how much of it there is
     // (`SettingsService.surfaceStyle`): solid, or glass — the terminal's own
     // ground, the accent scaled towards black at kitty's opacity, over the
     // compositor's blur, with a lit edge — or liquid, a clear pane of light
@@ -40,12 +40,7 @@ QtObject {
     readonly property bool isMaterial3: root.designSystem === "material3"
     readonly property bool isT3Code: root.designSystem === "t3code"
     readonly property bool isOled: root.designSystem === "oled"
-    readonly property bool isMacOS: root.designSystem === "macos"
-    readonly property bool isWindows11: root.designSystem === "windows11"
-    readonly property bool isMinimal: root.designSystem === "minimal"
-    readonly property bool isSpatial:
-        !root.isMaterial3 && !root.isT3Code && !root.isOled
-        && !root.isMacOS && !root.isWindows11 && !root.isMinimal
+    readonly property bool isSpatial: root.designSystem === "spatial"
     readonly property bool lightPalette:
         (0.2126 * root.background.r + 0.7152 * root.background.g + 0.0722 * root.background.b) > 0.55
     readonly property string shellMood: SettingsService.gameMode ? "obsidian" : (SettingsService.shellMood || "spatial")
@@ -93,13 +88,10 @@ QtObject {
         : (root.isT3Code ? (root.lightPalette ? "#fafafa" : "#09090b")
             : (root.isMaterial3 ? root.m3SurfaceContainerLowest
                 : (root.lightPalette ? root.background
-                    : (root.isWindows11 ? Qt.tint("#1c1c1c", Qt.alpha(root.accent, 0.03))
-                        : (root.isMacOS ? "#1a1a1d"
-                            : (root.isMinimal ? "#090a0d"
-                                : (root.shellMood === "aurora"
-                                    ? Qt.tint("#0a0d16", Qt.alpha(root.accent, 0.09))
-                                    : (root.shellMood === "frosted" ? "#0e1118"
-                                        : (root.shellMood === "obsidian" ? "#050507" : "#0b0d13")))))))))
+                    : (root.shellMood === "aurora"
+                        ? Qt.tint("#0a0d16", Qt.alpha(root.accent, 0.09))
+                        : (root.shellMood === "frosted" ? "#0e1118"
+                            : (root.shellMood === "obsidian" ? "#050507" : "#0b0d13"))))))
     readonly property color islandGround: root.groundAt(root.surfaceStyle, root.barOpacityFraction)
 
     // The terminal's ground: `TERMINAL_TINT` and kitty's `background_opacity`.
@@ -135,7 +127,8 @@ QtObject {
     // Liquid's own rim is only a trace: its light is `litRim`, drawn by the
     // sheen from one side.
     function rimOf(style: string): color {
-        return style === "liquid" ? Qt.rgba(1, 1, 1, 0.08)
+        return root.isOled && style === "classic" ? "#5a5a64"
+            : style === "liquid" ? Qt.rgba(1, 1, 1, 0.08)
             : style === "glass" ? Qt.rgba(1, 1, 1, 0.20) : "#262626"
     }
     // ── DENSITY, BORDERS & ICONS ────────────────────────────────────────────
@@ -159,49 +152,38 @@ QtObject {
         : (root.isT3Code ? (root.lightPalette ? "#ffffff" : "#111114")
             : (root.isMaterial3 ? root.m3SurfaceContainer
                 : (root.lightPalette ? root.surface
-                    : (root.isWindows11 ? "#272729"
-                        : (root.isMacOS ? "#242428"
-                            : (root.isMinimal ? "#111318"
-                                : (root.shellMood === "aurora"
-                                    ? Qt.tint("#131826", Qt.alpha(root.accent, 0.07))
-                                    : (root.shellMood === "frosted" ? "#181d29"
-                                        : (root.shellMood === "obsidian" ? "#111115" : "#131620")))))))))
-    readonly property color islandSurfaceHover: root.isOled ? "#0d0d11"
+                    : (root.shellMood === "aurora"
+                        ? Qt.tint("#131826", Qt.alpha(root.accent, 0.07))
+                        : (root.shellMood === "frosted" ? "#181d29"
+                            : (root.shellMood === "obsidian" ? "#111115" : "#131620"))))))
+    readonly property color islandSurfaceHover: root.isOled ? "#17171b"
         : (root.isT3Code ? (root.lightPalette ? "#f4f4f5" : "#1c1c21")
             : (root.isMaterial3 ? root.m3SurfaceContainerHigh
                 : (root.lightPalette ? root.surfaceHover
-                    : (root.isWindows11 ? "#323235"
-                        : (root.isMacOS ? "#303036"
-                            : (root.isMinimal ? "#1a1d25"
-                                : (root.shellMood === "aurora"
-                                    ? Qt.tint("#1c2438", Qt.alpha(root.accent, 0.10))
-                                    : (root.shellMood === "frosted" ? "#222938"
-                                        : (root.shellMood === "obsidian" ? "#1c1c23" : "#1d2232")))))))))
-    readonly property color islandBorder: root.borderStyle === "accent"
-        ? Qt.alpha(root.accent, root.isOled ? 0.72 : 0.55)
-        : (root.isOled ? "#222228"
-            : (root.isT3Code ? (root.lightPalette ? "#e4e4e7" : "#27272a")
-                : (root.isMaterial3 ? root.m3OutlineVariant
-                    : (root.lightPalette ? Qt.alpha(root.textMuted, 0.24)
-                        : (root.isWindows11 ? "#3a3a3e"
-                            : (root.isMacOS ? Qt.rgba(1, 1, 1, 0.14)
-                                : (root.borderStyle === "luminous" ? Qt.rgba(1, 1, 1, 0.24)
-                                    : (root.shellMood === "aurora" ? Qt.tint("#2f374c", Qt.alpha(root.accent, 0.18))
-                                        : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.16)
-                                            : (root.shellMood === "obsidian" ? "#23242b" : "#2c3242"))))))))))
+                    : (root.shellMood === "aurora"
+                        ? Qt.tint("#1c2438", Qt.alpha(root.accent, 0.10))
+                        : (root.shellMood === "frosted" ? "#222938"
+                            : (root.shellMood === "obsidian" ? "#1c1c23" : "#1d2232"))))))
+    readonly property color islandBorder: root.isOled ? "#5a5a64"
+        : root.borderStyle === "accent"
+            ? Qt.alpha(root.accent, 0.55)
+        : (root.isT3Code ? (root.lightPalette ? "#e4e4e7" : "#27272a")
+            : (root.isMaterial3 ? root.m3OutlineVariant
+                : (root.lightPalette ? Qt.alpha(root.textMuted, 0.24)
+                    : (root.borderStyle === "luminous" ? Qt.rgba(1, 1, 1, 0.24)
+                        : (root.shellMood === "aurora" ? Qt.tint("#2f374c", Qt.alpha(root.accent, 0.18))
+                            : (root.shellMood === "frosted" ? Qt.rgba(1, 1, 1, 0.16)
+                                : (root.shellMood === "obsidian" ? "#23242b" : "#2c3242")))))))
 
     // Spatial elevation, gradient washes, specular highlights and glow tokens.
-    readonly property color surfaceElevated: root.isOled ? "#0a0a0e"
+    readonly property color surfaceElevated: root.isOled ? "#101013"
         : (root.isT3Code ? (root.lightPalette ? "#ffffff" : "#18181b")
             : (root.isMaterial3 ? root.m3SurfaceContainerHighest
                 : (root.lightPalette ? root.surfaceHover
-                    : (root.isWindows11 ? "#38383c"
-                        : (root.isMacOS ? "#36363d"
-                            : (root.isMinimal ? "#181b22"
-                                : (root.shellMood === "aurora"
-                                    ? Qt.tint("#1b2234", Qt.alpha(root.accent, 0.10))
-                                    : (root.shellMood === "frosted" ? "#202636"
-                                        : (root.shellMood === "obsidian" ? "#17171d" : "#191e2c")))))))))
+                    : (root.shellMood === "aurora"
+                        ? Qt.tint("#1b2234", Qt.alpha(root.accent, 0.10))
+                        : (root.shellMood === "frosted" ? "#202636"
+                            : (root.shellMood === "obsidian" ? "#17171d" : "#191e2c"))))))
     readonly property color surfaceGradientTop: root.lightPalette ? Qt.rgba(1, 1, 1, 0.62)
         : (root.shellMood === "aurora"
             ? Qt.tint(Qt.rgba(1, 1, 1, 0.075), Qt.alpha(root.accent, 0.12))
@@ -246,31 +228,13 @@ QtObject {
             accentBorderAlpha: 0.55
         },
         oled: {
-            radiusSmall: 8, radiusMedium: 12, radiusLarge: 18, radiusPill: 999,
-            tileInactiveRadius: 12, solidFillActive: false,
+            radiusSmall: 4, radiusMedium: 6, radiusLarge: 10, radiusPill: 999,
+            tileInactiveRadius: 6, solidFillActive: false,
             useSpecularChrome: false, useAmbientGlow: false,
-            barCorner: 999, dockCorner: 18,
+            barCorner: 6, dockCorner: 8,
             surfaceBase: "#000000", surfaceRaised: "#000000",
-            surfaceHover: "#0d0d11", surfaceBorder: "#222228",
+            surfaceHover: "#17171b", surfaceBorder: "#5a5a64",
             accentBorderAlpha: 0.72
-        },
-        macos: {
-            radiusSmall: 8, radiusMedium: 14, radiusLarge: 20, radiusPill: 999,
-            tileInactiveRadius: 16, solidFillActive: false,
-            useSpecularChrome: true, useAmbientGlow: false,
-            barCorner: 0, dockCorner: 20,
-            surfaceBase: "#1a1a1d", surfaceRaised: "#242428",
-            surfaceHover: "#303036", surfaceBorder: "#3a3a40",
-            accentBorderAlpha: 0.55
-        },
-        windows11: {
-            radiusSmall: 4, radiusMedium: 8, radiusLarge: 12, radiusPill: 999,
-            tileInactiveRadius: 8, solidFillActive: true,
-            useSpecularChrome: true, useAmbientGlow: false,
-            barCorner: 0, dockCorner: 8,
-            surfaceBase: "#1c1c1c", surfaceRaised: "#272729",
-            surfaceHover: "#323235", surfaceBorder: "#3a3a3e",
-            accentBorderAlpha: 0.55
         },
         spatial: {
             radiusSmall: 8, radiusMedium: 14, radiusLarge: 22, radiusPill: 999,
@@ -280,15 +244,6 @@ QtObject {
             surfaceBase: "#0b0d13", surfaceRaised: "#131620",
             surfaceHover: "#1d2232", surfaceBorder: "#2c3242",
             accentBorderAlpha: 0.55
-        },
-        minimal: {
-            radiusSmall: 4, radiusMedium: 6, radiusLarge: 10, radiusPill: 999,
-            tileInactiveRadius: 6, solidFillActive: false,
-            useSpecularChrome: false, useAmbientGlow: false,
-            barCorner: 6, dockCorner: 8,
-            surfaceBase: "#090a0d", surfaceRaised: "#111318",
-            surfaceHover: "#1a1d25", surfaceBorder: "#242833",
-            accentBorderAlpha: 0.50
         }
     })
     readonly property var activeTokens:
@@ -304,8 +259,7 @@ QtObject {
         root.token("useSpecularChrome", true) && root.lively
     readonly property bool useAmbientGlow:
         (root.token("useAmbientGlow", false) || (root.shellMood === "aurora" && root.isSpatial))
-        && !root.isMaterial3 && !root.isWindows11 && !root.isMinimal
-        && !root.isT3Code && !root.isOled && root.lively
+        && root.isSpatial && root.lively
     readonly property int tileActiveRadius: root.isMaterial3 ? root.radiusPill : root.radiusMedium
     readonly property int tileInactiveRadius: root.token("tileInactiveRadius", root.radiusMedium)
 
@@ -336,6 +290,8 @@ QtObject {
     }
 
     function veilLineOf(style: string): color {
+        if (root.isOled)
+            return "#5a5a64"
         if (root.borderStyle === "accent")
             return Qt.alpha(root.accent, style === "classic" ? 0.48 : 0.52)
         if (root.borderStyle === "luminous")
@@ -368,6 +324,8 @@ QtObject {
     // The outline of the island, the capsules and the desk's widgets: the
     // hairline on solid, a line of light on glass, or the accent/luminous rim.
     readonly property color islandRim: {
+        if (root.isOled)
+            return "#5a5a64"
         if ((SettingsService.barAccentBorder || root.borderStyle === "accent")
                 && !SettingsService.gameMode)
             return Qt.alpha(root.accent, 0.58)
@@ -657,9 +615,7 @@ QtObject {
     readonly property int dockMenuPadding: 6
 
     readonly property int dockRadius: root.isMaterial3 ? 28
-        : (root.isOled ? 16
-            : (root.isT3Code ? 12
-                : (root.isWindows11 ? 8 : (root.isMinimal ? 4 : root.desktopRadius))))
+        : (root.isOled ? 8 : (root.isT3Code ? 12 : root.desktopRadius))
 
     // Hover scale when the dock does not magnify. Small enough that the
     // neighbours never move.
@@ -685,24 +641,20 @@ QtObject {
         : (SettingsService.uiRadius === "soft" ? 1.2 : 1.0)
     // Matches Hyprland's `rounding`: widgets sit among windows.
     readonly property int desktopRadius: Math.max(4, Math.round(
-        (root.isMaterial3 ? 28 : (root.isOled ? 14 : (root.isT3Code ? 10
-            : (root.isMacOS ? 20 : (root.isWindows11 ? 8 : (root.isMinimal ? 6 : 22))))))
+        (root.isMaterial3 ? 28 : (root.isOled ? 8 : (root.isT3Code ? 10 : 22)))
         * root.radiusFactor))
     // The screen's own corners, when they are rounded: the same curve.
     readonly property int screenRadius: SettingsService.screenCornerRadius > 0
         ? SettingsService.screenCornerRadius : root.desktopRadius
 
     readonly property int radiusSmall: Math.max(2, Math.round(
-        (root.isMaterial3 ? 12 : (root.isOled ? 6 : (root.isT3Code ? 6
-            : (root.isMacOS ? 7 : (root.isWindows11 ? 4 : (root.isMinimal ? 2 : 8))))))
+        (root.isMaterial3 ? 12 : (root.isOled ? 4 : (root.isT3Code ? 6 : 8)))
         * root.radiusFactor))
     readonly property int radiusMedium: Math.max(3, Math.round(
-        (root.isMaterial3 ? 20 : (root.isOled ? 10 : (root.isT3Code ? 8
-            : (root.isMacOS ? 12 : (root.isWindows11 ? 6 : (root.isMinimal ? 4 : 12))))))
+        (root.isMaterial3 ? 20 : (root.isOled ? 6 : (root.isT3Code ? 8 : 12)))
         * root.radiusFactor))
     readonly property int radiusLarge: Math.max(4, Math.round(
-        (root.isMaterial3 ? 28 : (root.isOled ? 14 : (root.isT3Code ? 10
-            : (root.isMacOS ? 18 : (root.isWindows11 ? 8 : (root.isMinimal ? 6 : 18))))))
+        (root.isMaterial3 ? 28 : (root.isOled ? 10 : (root.isT3Code ? 10 : 18)))
         * root.radiusFactor))
     readonly property int radiusPill: 999
 
@@ -902,6 +854,12 @@ QtObject {
         return { accent: clean, accentHover: hover, accentText: text }
     }
 
+    function relativeLuminance(value: color): real {
+        const linear = channel => channel <= 0.04045
+            ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4)
+        return 0.2126 * linear(value.r) + 0.7152 * linear(value.g) + 0.0722 * linear(value.b)
+    }
+
     function syncAccent(): void {
         const custom = root.accentHexFor(SettingsService.customAccent)
         if (custom) {
@@ -912,6 +870,15 @@ QtObject {
             root.accent = root.paletteAccent
             root.accentHover = root.paletteAccentHover
             root.accentText = root.paletteAccentText
+        }
+        // Keep OLED accents visible on black, and use black foreground text
+        // on every resulting accent for at least 4.5:1 contrast.
+        if (root.isOled) {
+            if (root.relativeLuminance(root.accent) < 0.175) {
+                root.accent = "#38bdf8"
+                root.accentHover = "#7dd3fc"
+            }
+            root.accentText = "#000000"
         }
     }
 
@@ -943,6 +910,17 @@ QtObject {
                 root.paletteAccentText = colors[token]
             else
                 root[token] = colors[token]
+        }
+        // OLED Minimal owns a true-black canvas. Keep its foreground and
+        // separator contrast safe even when the user picks a light or
+        // wallpaper-derived palette.
+        if (root.isOled) {
+            root.background = "#000000"
+            root.surface = "#000000"
+            root.surfaceHover = "#17171b"
+            root.border = "#5a5a64"
+            root.text = "#ffffff"
+            root.paletteMuted = "#b4b4bd"
         }
         root.syncAccent()
     }

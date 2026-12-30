@@ -43,10 +43,10 @@ Item {
         id: track
 
         anchors.fill: parent
-        radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusMedium : height / 2
+        radius: Theme.isT3Code ? Theme.radiusMedium : height / 2
         color: Theme.isOled ? "#000000"
             : (Theme.isMaterial3 ? Theme.m3PrimaryContainer : Theme.surfaceIn(QsWindow.window))
-        border.color: Theme.isOled ? "#222228"
+        border.color: Theme.isOled ? Theme.islandBorder
             : (slider.hovered || slider.pressed || iconArea.containsMouse
                 ? (Theme.useSpecularChrome ? Theme.specularLine : Theme.borderIn(QsWindow.window))
                 : Theme.borderIn(QsWindow.window))
@@ -82,7 +82,7 @@ Item {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: Theme.isMaterial3 ? 0 : 1
             width: Math.min(fill.usable, Math.max(fill.minSpan, fill.usable * slider.position))
-            radius: Theme.isWindows11 ? Math.max(2, track.radius - 1) : height / 2
+            radius: Theme.isT3Code ? Math.max(2, track.radius - 1) : height / 2
             color: root.dimmed
                 ? (Theme.isMaterial3 ? Theme.m3SurfaceContainerHighest : Theme.surfaceHoverIn(QsWindow.window))
                 : Theme.accent
@@ -200,12 +200,12 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: Math.max(40, reading.implicitWidth + 14)
                 implicitHeight: 22
-                radius: (Theme.isWindows11 || Theme.isT3Code) ? Theme.radiusSmall : height / 2
+                radius: Theme.isT3Code ? Theme.radiusSmall : height / 2
                 color: Theme.isOled ? "#000000"
                     : (root.dimmed
                         ? (Theme.isMaterial3 ? Theme.m3SurfaceContainer : Qt.rgba(1, 1, 1, 0.05))
                         : (Theme.isMaterial3 ? Theme.m3SurfaceContainerHigh : Qt.rgba(0, 0, 0, 0.24)))
-                border.color: Theme.isOled ? "#26262e"
+                border.color: Theme.isOled ? Theme.islandBorder
                     : ((root.dimmed || Theme.isMaterial3)
                         ? "transparent"
                         : Qt.rgba(1, 1, 1, 0.14))
