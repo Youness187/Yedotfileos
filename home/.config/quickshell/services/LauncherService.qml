@@ -58,10 +58,16 @@ QtObject {
           hint: Tr.t("Search applications") }
     ]
 
-    readonly property var modeBarOrder: [
-        "apps", "calculate", "clipboard", "pass", "files",
-        "windows", "timer", "emoji", "desk"
+    readonly property var primaryModeOrder: [
+        "apps", "files", "calculate", "clipboard", "desk"
     ]
+
+    readonly property var secondaryModeOrder: [
+        "pass", "windows", "timer", "emoji"
+    ]
+
+    readonly property var modeBarOrder:
+        root.primaryModeOrder.concat(root.secondaryModeOrder)
 
     readonly property var modeBarItems: {
         const items = []
@@ -72,6 +78,28 @@ QtObject {
         }
         return items
     }
+
+    function visibleModeItems(expanded: bool): var {
+        const showAll = SettingsService.launcherAllModes || expanded === true
+        const order = showAll
+            ? root.primaryModeOrder.concat(root.secondaryModeOrder)
+            : root.primaryModeOrder.slice()
+        if (!showAll) {
+            const activeId = root.modeFor(root.query).id
+            if (root.secondaryModeOrder.indexOf(activeId) >= 0
+                    && order.indexOf(activeId) < 0)
+                order.push(activeId)
+        }
+        const items = []
+        for (const id of order) {
+            const found = root.modes.find(mode => mode.id === id)
+            if (found)
+                items.push(found)
+        }
+        return items
+    }
+
+    readonly property var visibleModeBarItems: root.visibleModeItems(false)
 
     function modeFor(query: string): var {
         const raw = query ?? ""
@@ -118,8 +146,8 @@ QtObject {
         }
     }
 
-    function stepMode(delta: int): void {
-        const items = root.modeBarItems
+    function stepMode(delta: int, expanded = false): void {
+        const items = root.visibleModeItems(expanded === true)
         if (items.length === 0)
             return
         const current = root.modeFor(root.query).id
@@ -883,16 +911,35 @@ QtObject {
         }
         else if (entry.kind === "emoji")
             EmojiService.copy(entry.item)
-        else if (entry.kind === "file")
+        else if (entry.kind === "file") {
+            if (!entry.path) {
+                OsdService.requested("󰀦", Tr.t("Cannot open file: missing path"), -1)
+                return
+            }
+            if (SettingsService.launcherFeedback)
+                OsdService.requested(IconService.glyph("mode.files", "󰈞"),
+                    Tr.t("Opening %1…").arg(entry.name || entry.path), -1)
             Quickshell.execDetached(["xdg-open", entry.path])
+        }
         else if (entry.kind === "pass")
             PassService.copyPassword(entry.passName ?? entry.id)
         else if (entry.kind === "pass-init")
             PassService.initInTerminal()
         else if (entry.kind === "session")
             SessionService.run(entry.id)
-        else if (entry.kind === "command")
+        else if (entry.kind === "command") {
+            if (!entry.argv || entry.argv.length === 0) {
+                OsdService.requested("󰀦", Tr.t("Cannot run command: missing arguments"), -1)
+                return
+            }
+            if (SettingsService.launcherFeedback) {
+                const label = entry.name
+                    ? `${entry.name}…`
+                    : Tr.t("Running %1…").arg(entry.argv[0])
+                OsdService.requested(entry.icon || "󰆍", label, -1)
+            }
             Quickshell.execDetached(entry.argv)
+        }
         // `panel`, `mode`, `pass-create`, and `pass-info` are handled by the
         // launcher panel.
     }
@@ -902,8 +949,10 @@ QtObject {
     }
 
     function launchDesktop(desktopId: string): void {
-        if (!desktopId)
+        if (!desktopId) {
+            OsdService.requested("󰀦", Tr.t("Cannot launch: missing desktop id"), -1)
             return
+        }
         const entry = root.applications.find(app => app.id === desktopId)
         if (entry && entry.terminal && entry.exec) {
             Quickshell.execDetached(["kitty", "sh", "-c", entry.exec])

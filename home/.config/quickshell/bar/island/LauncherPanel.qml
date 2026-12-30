@@ -30,6 +30,9 @@ ColumnLayout {
     readonly property bool grid: root.emojiMode || root.appGrid
     readonly property var view: root.emojiMode ? emojiGrid : (root.appGrid ? appGridView : resultList)
 
+    // Mode strip expansion when `SettingsService.launcherAllModes` is off.
+    property bool stripExpanded: false
+
     // Inline password creation state for `pass` mode.
     property bool passCreating: false
     property string passCreateMode: "generate"
@@ -484,16 +487,20 @@ ColumnLayout {
 
                     onTextEdited: LauncherService.query = text
                     Keys.onReturnPressed: event => {
-                        if (root.passCreating)
+                        if (root.passCreating) {
                             root.submitPassCreate()
-                        else
-                            root.confirm(root.results[root.view.currentIndex], event.modifiers)
+                        } else {
+                            const idx = root.view.currentIndex >= 0 ? root.view.currentIndex : 0
+                            root.confirm(root.results[idx], event.modifiers)
+                        }
                     }
                     Keys.onEnterPressed: event => {
-                        if (root.passCreating)
+                        if (root.passCreating) {
                             root.submitPassCreate()
-                        else
-                            root.confirm(root.results[root.view.currentIndex], event.modifiers)
+                        } else {
+                            const idx = root.view.currentIndex >= 0 ? root.view.currentIndex : 0
+                            root.confirm(root.results[idx], event.modifiers)
+                        }
                     }
                     Keys.onUpPressed: {
                         if (root.passCreating)
@@ -529,14 +536,14 @@ ColumnLayout {
                         if (root.emojiMode && !(event.modifiers & Qt.ControlModifier))
                             EmojiService.stepGroup(1)
                         else
-                            LauncherService.stepMode(1)
+                            LauncherService.stepMode(1, root.stripExpanded)
                         event.accepted = true
                     }
                     Keys.onBacktabPressed: event => {
                         if (root.emojiMode && !(event.modifiers & Qt.ControlModifier))
                             EmojiService.stepGroup(-1)
                         else
-                            LauncherService.stepMode(-1)
+                            LauncherService.stepMode(-1, root.stripExpanded)
                         event.accepted = true
                     }
                     Keys.onDeletePressed: event => {
@@ -551,8 +558,13 @@ ColumnLayout {
                         if (root.passCreating) {
                             root.closePassCreate(true)
                             event.accepted = true
+                        } else if (LauncherService.query !== "") {
+                            LauncherService.query = ""
+                            searchField.forceActiveFocus()
+                            event.accepted = true
                         } else {
-                            event.accepted = false
+                            root.closed()
+                            event.accepted = true
                         }
                     }
                     Keys.onPressed: event => {
@@ -581,6 +593,9 @@ ColumnLayout {
                         function onQueryChanged(): void {
                             if (searchField.text !== LauncherService.query)
                                 searchField.text = LauncherService.query
+                            resultList.currentIndex = 0
+                            appGridView.currentIndex = 0
+                            emojiGrid.currentIndex = 0
                         }
                     }
 
@@ -642,57 +657,18 @@ ColumnLayout {
                     }
                 }
 
-                // Preview / Live Inspector toggle chip.
-                Rectangle {
+                // Preview / Live Inspector toggle.
+                IconButton {
                     visible: !root.passCreating
-                    implicitWidth: previewChipRow.implicitWidth + 16
-                    implicitHeight: 26
-                    radius: Theme.radiusPill
-                    color: SettingsService.launcherPreview
-                        ? Theme.accentWashStrong
-                        : (previewToggleMouse.containsMouse
-                            ? Theme.surfaceHoverIn(QsWindow.window) : "transparent")
-                    border.color: SettingsService.launcherPreview
-                        ? Qt.alpha(Theme.accent, 0.55)
-                        : (previewToggleMouse.containsMouse
-                            ? Theme.accent : Theme.borderIn(QsWindow.window))
-                    border.width: 1
-
-                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
-                    Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
-
-                    MouseArea {
-                        id: previewToggleMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            SettingsService.set("launcherPreview", !SettingsService.launcherPreview)
-                            searchField.forceActiveFocus()
-                        }
-                    }
-
-                    Row {
-                        id: previewChipRow
-                        anchors.centerIn: parent
-                        spacing: 4
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: SettingsService.launcherPreview ? "󰈈" : "󰈉"
-                            font.family: Theme.fontMono
-                            font.pixelSize: 12
-                            color: SettingsService.launcherPreview ? Theme.accent : Theme.textMuted
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: Tr.t("Inspector")
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeLabel
-                            font.weight: SettingsService.launcherPreview ? Font.DemiBold : Font.Normal
-                            color: SettingsService.launcherPreview ? Theme.accent : Theme.textMuted
-                        }
+                    implicitWidth: 28
+                    implicitHeight: 28
+                    icon: SettingsService.launcherPreview ? "󰈈" : "󰈉"
+                    iconSize: 13
+                    iconColor: SettingsService.launcherPreview ? Theme.accent : Theme.textMuted
+                    active: SettingsService.launcherPreview
+                    onClicked: {
+                        SettingsService.set("launcherPreview", !SettingsService.launcherPreview)
+                        searchField.forceActiveFocus()
                     }
                 }
 
@@ -772,7 +748,7 @@ ColumnLayout {
         spacing: 5
 
         Repeater {
-            model: LauncherService.modeBarItems
+            model: LauncherService.visibleModeItems(root.stripExpanded)
 
             delegate: Rectangle {
                 id: modePill
@@ -839,6 +815,49 @@ ColumnLayout {
                         color: Theme.accent
                     }
                 }
+            }
+        }
+
+        Rectangle {
+            id: moreModesPill
+
+            visible: !SettingsService.launcherAllModes
+            Layout.preferredHeight: LauncherService.modeBarHeight
+            Layout.maximumHeight: LauncherService.modeBarHeight
+            Layout.preferredWidth: moreModesLabel.implicitWidth + 16
+            radius: Theme.radiusPill
+            color: root.stripExpanded
+                ? Theme.accentWash
+                : (moreModesMouse.containsMouse
+                    ? Theme.surfaceHoverIn(QsWindow.window) : "transparent")
+            border.color: root.stripExpanded || moreModesMouse.containsMouse
+                ? Qt.alpha(Theme.accent, 0.55) : Theme.borderIn(QsWindow.window)
+            border.width: Theme.borderWidth
+
+            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+            Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+
+            MouseArea {
+                id: moreModesMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    root.stripExpanded = !root.stripExpanded
+                    searchField.forceActiveFocus()
+                }
+            }
+
+            Text {
+                id: moreModesLabel
+                anchors.centerIn: parent
+                text: root.stripExpanded ? Tr.t("Less ▴") : Tr.t("More ▾")
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeLabel
+                font.weight: root.stripExpanded ? Font.DemiBold : Font.Normal
+                font.letterSpacing: Theme.letterTracking * 0.5
+                color: root.stripExpanded || moreModesMouse.containsMouse
+                    ? Theme.accent : Theme.textMuted
             }
         }
 

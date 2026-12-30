@@ -25,11 +25,48 @@ SettingsSection {
     property string expandedRole: ""
     property string searchText: ""
     property bool showAllApps: false
+    property bool showAdvancedPortal: false
 
     readonly property var coreRoles:
         DefaultsService.roles.filter(role => role.group === "core")
     readonly property var mediaRoles:
         DefaultsService.roles.filter(role => role.group === "media")
+    readonly property var portalList:
+        DefaultsService.fileChooser.portals ?? []
+    readonly property string currentPortalId:
+        DefaultsService.fileChooser.current ?? ""
+    readonly property string activePortalSummary: {
+        if (root.currentPortalId === "")
+            return Tr.t("None detected")
+        const found = root.portalList.find(p => p.id === root.currentPortalId)
+        const name = found?.label
+            ? String(found.label).replace(/ File Chooser$/, "")
+            : root.currentPortalId.toUpperCase()
+        return `${name} · Linux xdg-desktop-portal`
+    }
+    readonly property string missingPortalHint: {
+        const ids = root.portalList.map(p => p.id)
+        const missing = []
+        if (ids.indexOf("kde") < 0)
+            missing.push("xdg-desktop-portal-kde")
+        if (ids.indexOf("termfilechooser") < 0)
+            missing.push("xdg-desktop-portal-termfilechooser")
+        if (missing.length === 0)
+            return ""
+        return Tr.t("Optional backends not installed: %1.").arg(missing.join(" · "))
+    }
+    readonly property string dbusBridgeStatus: {
+        const diag = DefaultsService.diagnostics ?? ({})
+        const installed = diag.fileManager1Service === true
+        const hasGi = diag.pygobjectAvailable === true
+        if (installed && hasGi)
+            return Tr.t("Ready (FileManager1 override and PyGObject available)")
+        if (installed && !hasGi)
+            return Tr.t("Override installed, but python3-gobject is missing")
+        if (!installed && hasGi)
+            return Tr.t("Not configured yet — pick a File Manager above to install")
+        return Tr.t("Not configured (PyGObject missing)")
+    }
 
     function toggleRole(roleId: string): void {
         if (root.expandedRole === roleId) {
@@ -76,23 +113,59 @@ SettingsSection {
         }
     }
 
-    // ── FILE UPLOAD & SAVE DIALOG (XDG-DESKTOP-PORTAL) ──────────────────────
+    // ── MEDIA & DOCUMENTS ───────────────────────────────────────────────────
 
     SettingGroup {
-        title: Tr.t("File upload & save dialog")
-        note: Tr.t("Controls the picker shown when browsers upload or save files (xdg-desktop-portal). Opening a folder from a browser always uses your File Manager above via D-Bus.")
-        hint: Tr.t("Only installed portal backends appear here. Install xdg-desktop-portal-kde for the Dolphin upload dialog or xdg-desktop-portal-termfilechooser for yazi/lf.")
+        title: Tr.t("Media & documents")
+        note: Tr.t("Default handlers written to mimeapps.list for images, video, audio, PDFs and email.")
+
+        Repeater {
+            model: root.mediaRoles
+
+            delegate: RoleRow {
+                required property var modelData
+                roleData: modelData
+            }
+        }
+    }
+
+    // ── ADVANCED COMPATIBILITY (XDG-DESKTOP-PORTAL) ─────────────────────────
+
+    SettingGroup {
+        title: Tr.t("Advanced compatibility")
+        note: Tr.t("Browser upload & save dialogs use an xdg-desktop-portal backend, not your standalone file manager app directly; opening a folder from a browser uses your File Manager above via D-Bus.")
+
+        SettingRow {
+            label: Tr.t("File chooser backend (upload & save dialogs)")
+            reading: root.activePortalSummary
+
+            PillButton {
+                text: root.showAdvancedPortal ? Tr.t("Hide") : Tr.t("Show")
+                active: root.showAdvancedPortal
+                implicitHeight: 28
+                onClicked: root.showAdvancedPortal = !root.showAdvancedPortal
+            }
+        }
 
         SettingBlock {
+            visible: root.showAdvancedPortal
+
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: Tr.t("Browser upload & save dialogs use an xdg-desktop-portal backend, not your standalone file manager app directly; opening a folder from a browser uses your File Manager above via D-Bus.")
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeLabel
+                color: Theme.textMuted
+            }
+
             Flow {
                 id: portalFlow
 
                 Layout.fillWidth: true
+                visible: root.portalList.length > 0
                 spacing: 10
 
-                readonly property var portals: DefaultsService.fileChooser.portals ?? []
-                readonly property string currentPortal:
-                    DefaultsService.fileChooser.current ?? ""
                 readonly property int columns: portalFlow.width >= 540 ? 3 : 2
                 readonly property int tileWidth: Math.max(
                     180,
@@ -100,14 +173,14 @@ SettingsSection {
                         / portalFlow.columns))
 
                 Repeater {
-                    model: portalFlow.portals
+                    model: root.portalList
 
                     delegate: Rectangle {
                         id: portalCard
 
                         required property var modelData
                         readonly property bool active:
-                            portalFlow.currentPortal === (portalCard.modelData.id ?? "")
+                            root.currentPortalId === (portalCard.modelData.id ?? "")
 
                         width: portalFlow.tileWidth
                         implicitHeight: portalCol.implicitHeight + 20
@@ -187,21 +260,34 @@ SettingsSection {
                     }
                 }
             }
-        }
-    }
 
-    // ── MEDIA & DOCUMENTS ───────────────────────────────────────────────────
+            Text {
+                Layout.fillWidth: true
+                visible: root.portalList.length === 0
+                wrapMode: Text.WordWrap
+                text: Tr.t("No xdg-desktop-portal FileChooser backends were detected.")
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.textMuted
+            }
 
-    SettingGroup {
-        title: Tr.t("Media & documents")
-        note: Tr.t("Default handlers written to mimeapps.list for images, video, audio, PDFs and email.")
+            Text {
+                Layout.fillWidth: true
+                visible: root.missingPortalHint !== ""
+                wrapMode: Text.WordWrap
+                text: root.missingPortalHint
+                font.family: Theme.fontFamily
+                font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
+                color: Theme.textMuted
+            }
 
-        Repeater {
-            model: root.mediaRoles
-
-            delegate: RoleRow {
-                required property var modelData
-                roleData: modelData
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WrapAnywhere
+                text: `${Tr.t("Portal config file")}: ${DefaultsService.fileChooser.configPath ?? ""}`
+                font.family: Theme.fontMono
+                font.pixelSize: Math.max(9, Theme.fontSizeLabel - 1)
+                color: Theme.textMuted
             }
         }
     }
@@ -226,8 +312,20 @@ SettingsSection {
         }
 
         SettingRow {
-            label: Tr.t("Portal config file")
-            reading: DefaultsService.fileChooser.configPath ?? ""
+            label: Tr.t("FileManager1 D-Bus bridge")
+            reading: root.dbusBridgeStatus
+        }
+
+        SettingRow {
+            visible: DefaultsService.diagnostics.gtkUsePortalEnv === false
+            label: Tr.t("Session portal env")
+            reading: Tr.t("GTK_USE_PORTAL=1 is not active in this session; GTK apps may use built-in dialogs")
+        }
+
+        SettingRow {
+            visible: DefaultsService.lastSuccess !== ""
+            label: Tr.t("Last updated")
+            reading: DefaultsService.lastSuccess
         }
 
         SettingRow {

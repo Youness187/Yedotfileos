@@ -23,6 +23,7 @@
 """
 
 import configparser
+import importlib.util
 import json
 import os
 import re
@@ -751,6 +752,22 @@ def build_file_manager_argv(app, paths, select_items=False):
     return ["xdg-open", targets[0]]
 
 
+def diagnostics(choosers=None):
+    if choosers is None:
+        choosers = list_file_choosers()
+    return {
+        "fileManager1Service": os.path.isfile(DBUS_SERVICE_PATH),
+        "pygobjectAvailable": importlib.util.find_spec("gi") is not None,
+        "gtkUsePortalEnv": os.environ.get("GTK_USE_PORTAL") == "1",
+        "portalCount": len(choosers["portals"]),
+        "tools": {
+            "xdgMime": bool(shutil.which("xdg-mime")),
+            "gio": bool(shutil.which("gio")),
+            "xdgSettings": bool(shutil.which("xdg-settings")),
+        },
+    }
+
+
 def cmd_list():
     apps = list_applications()
     mime_defaults = read_mimeapps_defaults()
@@ -774,13 +791,15 @@ def cmd_list():
             }
         )
     all_apps = sorted(apps.values(), key=lambda item: item["name"].lower())
+    choosers = list_file_choosers()
     print(
         json.dumps(
             {
                 "roles": roles_out,
                 "allApps": all_apps,
                 "mimeappsPath": MIMEAPPS_PATH,
-                "fileChooser": list_file_choosers(),
+                "fileChooser": choosers,
+                "diagnostics": diagnostics(choosers),
             }
         )
     )

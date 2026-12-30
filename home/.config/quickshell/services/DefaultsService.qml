@@ -29,9 +29,11 @@ Singleton {
         portals: [],
         configPath: "~/.config/xdg-desktop-portal/hyprland-portals.conf"
     })
+    property var diagnostics: ({})
     property bool loading: false
     property bool busy: false
     property string lastError: ""
+    property string lastSuccess: ""
 
     function parseJson(text: string): var {
         if (!text || text.trim() === "")
@@ -97,6 +99,8 @@ Singleton {
                     root.mimeappsPath = parsed.mimeappsPath
                 if (parsed.fileChooser && typeof parsed.fileChooser === "object")
                     root.fileChooser = parsed.fileChooser
+                if (parsed.diagnostics && typeof parsed.diagnostics === "object")
+                    root.diagnostics = parsed.diagnostics
             }
         }
     }
@@ -115,13 +119,16 @@ Singleton {
                     root.lastError = ""
                     if (parsed.kind === "portal") {
                         const portalLabel = parsed.label || parsed.portal || ""
+                        root.lastSuccess = `File chooser backend: ${portalLabel}`
                         OsdService.requested("󰄬", `File upload dialog: ${portalLabel}`, -1)
                     } else {
                         const roleLabel = parsed.label || parsed.role || ""
                         const appName = parsed.app?.name || parsed.desktopId || ""
+                        root.lastSuccess = `Default ${roleLabel}: ${appName}`
                         OsdService.requested("󰄬", `Default ${roleLabel}: ${appName}`, -1)
                     }
                 } else {
+                    root.lastSuccess = ""
                     root.lastError = parsed.error || "Could not update default app"
                     OsdService.requested("󰀦", root.lastError, -1)
                 }

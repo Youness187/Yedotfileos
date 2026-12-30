@@ -82,6 +82,18 @@ SettingsSection {
         }
 
         SettingRow {
+            label: Tr.t("Show niche modes in strip")
+            reading: SettingsService.launcherAllModes
+                ? Tr.t("Pass, Windows, Timer and Emoji always shown")
+                : Tr.t("Tucked under More (sigils still work)")
+
+            ToggleSwitch {
+                checked: SettingsService.launcherAllModes
+                onToggled: checked => SettingsService.set("launcherAllModes", checked)
+            }
+        }
+
+        SettingRow {
             label: Tr.t("Launch feedback")
             reading: SettingsService.launcherFeedback
                 ? Tr.t("Show Starting… on the island when an app opens")
