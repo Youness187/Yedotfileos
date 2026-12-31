@@ -153,6 +153,27 @@ hl.window_rule({
     scroll_touchpad = 0.19,
 })
 
+-- · OpenWhispr transparent overlays (dictation pill, meeting notification,
+-- · assistant, guides): frameless XWayland surfaces with click-through padding
+-- · that must not pick up compositor blur, shadows, borders, rounding, or glass.
+hl.window_rule({
+    name  = "openwhispr-overlays",
+    match = {
+        class = "^([Oo]pen-?[Ww]hispr)$",
+        float = true,
+        title = "negative:^(Control Panel)$",
+    },
+
+    no_blur     = true,
+    no_shadow   = true,
+    no_glow     = true,
+    no_dim      = true,
+    no_anim     = true,
+    border_size = 0,
+    rounding    = 0,
+    tag         = "+hyprglass_disabled",
+})
+
 
 -- ── USER RULES ──────────────────────────────────────────────────────────────
 
