@@ -688,7 +688,7 @@ restore_shell() {
     if (( DRY )) || (( ! SHELL_WAS_UP )) || shell_up; then return 0; fi
     [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v hyprctl >/dev/null || return 0
     # The dispatcher is read as Lua, the language the configuration is in.
-    act hyprctl dispatch 'hl.dsp.exec_cmd("qs -d")' >/dev/null
+    act hyprctl dispatch 'hl.dsp.exec_cmd("if command -v yedotfileos-shell >/dev/null 2>&1; then yedotfileos-shell; else qs -d; fi")' >/dev/null
     say 'started  the shell'
 }
 
@@ -1668,7 +1668,7 @@ verb_recover() {
     if (( DRY )); then
         say "would move $settings → $backup"
         say 'kept     notes, tasks, profiles, and ~/.config/hypr/custom untouched'
-        say 'restart  start or reload Quickshell with: pkill -x qs; qs -d'
+        say 'restart  start or reload Quickshell with: yedotfileos-shell --restart'
         return 0
     fi
     act mv "$settings" "$backup"
@@ -1678,9 +1678,9 @@ verb_recover() {
         if shell_up; then
             qs ipc call shell reload >/dev/null 2>&1 || true
             say 'reloaded the shell'
-            say 'restart  if the old state stays loaded, run: pkill -x qs; qs -d'
+            say 'restart  if the old state stays loaded, run: yedotfileos-shell --restart'
         elif [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v hyprctl >/dev/null 2>&1; then
-            hyprctl dispatch 'hl.dsp.exec_cmd("qs -d")' >/dev/null 2>&1 || true
+            hyprctl dispatch 'hl.dsp.exec_cmd("if command -v yedotfileos-shell >/dev/null 2>&1; then yedotfileos-shell; else qs -d; fi")' >/dev/null 2>&1 || true
             say 'started  the shell'
         else
             say 'restart  start Quickshell with: qs -d'
