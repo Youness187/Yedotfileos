@@ -94,7 +94,11 @@ PanelWindow {
     // outer gap so the bar lines up with tiled windows.
     readonly property string screenName: root.screen?.name ?? ""
     readonly property var displayLayout: MonitorService.layoutForScreen(root.screenName)
-    readonly property int barCapsuleHeight: MonitorService.barHeightForScreen(root.screenName)
+    readonly property int barBaseHeight: MonitorService.barHeightForScreen(root.screenName)
+    readonly property int chipPadY: Math.max(0, Math.min(12, SettingsService.chipPaddingY))
+    // Vertical chip padding grows the capsules above and below while
+    // `barBaseHeight` stays the icon/ring base configured per monitor.
+    readonly property int barCapsuleHeight: root.barBaseHeight + 2 * root.chipPadY
     readonly property int barTopMargin: MonitorService.barMarginForScreen(root.screenName)
     readonly property int edgeMargin: MonitorService.barSideMarginForScreen(root.screenName)
     readonly property int barCapsuleRadius: MonitorService.barRadiusForScreen(root.screenName)
@@ -163,8 +167,10 @@ PanelWindow {
     // middle. When the island shows anything beyond the clock, the band morphs
     // into it and the sides are clipped by its closing ends.
 
-    // Inset of each side from the band's edge, clear of the curve.
+    // Inset of each side from the band's edge, clear of the curve, plus half
+    // the chip padding so the one-capsule band breathes alongside the capsules.
     readonly property int hostedInset: 12
+        + Math.round(Math.max(4, Math.min(16, SettingsService.chipPadding || 8)) / 2)
 
     // The same at both ends, so the clock stays centred on the screen.
     readonly property real hostedSlot: root.unified
@@ -194,7 +200,10 @@ PanelWindow {
             ? Theme.capsuleSpacing + root.totalSidesSpan + root.hostedInset : 0)
     }
 
-    readonly property real bandRow: Math.max(root.barCapsuleHeight, island.restHeight) + island.notchPad
+    // Tall enough for both the vertically padded side capsules and the
+    // resting island (plus the notch inset when attached).
+    readonly property real rowHeight: Math.max(root.barCapsuleHeight, island.restHeight)
+    readonly property real bandRow: root.rowHeight + island.notchPad
 
     // The island is showing more than the clock: a panel, a detail, the
     // glance or a notification. An OSD fits in the band and does not count.
@@ -249,15 +258,15 @@ PanelWindow {
     // (`GlassSheen`), for the fillets that carry it on.
     readonly property real notchSheen: Theme.glass && !island.paper ? Theme.glassSheenDepth : 0
 
-    // The line everything on the bar is centred on. Attached, the island
-    // reaches the screen edge, so its centre is half a margin higher and the
-    // sides move up to match.
+    // The line everything on the bar is centred on. Uses `rowHeight` so a
+    // padded capsule taller than a custom `islandHeight` never slides above
+    // `barTopMargin` or the top edge.
     readonly property real laneY: root.isNotched
-        ? Math.max(0, (island.restHeight + island.notchPad - root.barCapsuleHeight) / 2)
-        : root.barTopMargin + (island.restHeight - root.barCapsuleHeight) / 2
+        ? Math.max(0, (root.rowHeight + island.notchPad - root.barCapsuleHeight) / 2)
+        : root.barTopMargin + (root.rowHeight - root.barCapsuleHeight) / 2
 
     readonly property int collapsedHeight:
-        root.barTopMargin + Math.max(root.barCapsuleHeight, island.restHeight) + 8
+        root.barTopMargin + root.rowHeight + 8
 
     // Grouped, the sides make room for a module detail but hide for a panel.
     // In one capsule they hide whenever the island takes the band, and spread
@@ -448,6 +457,16 @@ PanelWindow {
             }
             ModuleService.close()
             island.open("player")
+            return
+        }
+        // Dev servers has its own island panel rather than a detail card.
+        if (id === "servers") {
+            if (island.state.openPanel === "servers") {
+                root.dismiss()
+                return
+            }
+            ModuleService.close()
+            island.open("servers")
             return
         }
         if (ModuleService.openId === id) {
@@ -1163,6 +1182,7 @@ PanelWindow {
                 id: leftZone
 
                 entries: SettingsService.barItems("left")
+                baseHeight: root.barBaseHeight
                 capsuleHeight: root.barCapsuleHeight
                 capsuleRadius: root.barCapsuleRadius
                 chromeless: root.unified || root.bare
@@ -1197,6 +1217,7 @@ PanelWindow {
                 id: rightZone
 
                 entries: SettingsService.barItems("right")
+                baseHeight: root.barBaseHeight
                 capsuleHeight: root.barCapsuleHeight
                 capsuleRadius: root.barCapsuleRadius
                 chromeless: root.unified || root.bare

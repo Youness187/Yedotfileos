@@ -141,7 +141,7 @@ QtObject {
     readonly property real letterTracking:
         Math.max(0, Math.min(1.0, (SettingsService.textTracking ?? 2) / 10.0))
     readonly property real iconScale:
-        Math.max(0.85, Math.min(1.30, (SettingsService.iconScale || 100) / 100))
+        Math.max(0.85, Math.min(1.30, (SettingsService.iconScale || 110) / 100))
     readonly property int borderWidth: SettingsService.gameMode
         ? Math.min(1, SettingsService.uiBorderWidth ?? 1)
         : Math.max(0, Math.min(2, SettingsService.uiBorderWidth ?? 1))

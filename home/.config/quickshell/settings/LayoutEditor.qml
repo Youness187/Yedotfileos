@@ -68,6 +68,8 @@ Item {
     // and bare they sit on the wallpaper.
     readonly property bool chromeless: root.unified || SettingsService.barSides === "bare"
 
+    readonly property int chipPadY: Math.max(0, Math.min(12, SettingsService.chipPaddingY))
+    readonly property int capsuleHeight: Theme.capsuleHeight + 2 * root.chipPadY
     readonly property int tileHeight: Theme.capsuleHeight + 4
     readonly property int street: 8
     readonly property int stagePad: 20
@@ -278,7 +280,7 @@ Item {
             id: stage
 
             Layout.fillWidth: true
-            implicitHeight: Theme.capsuleHeight + 2 * root.stagePad
+            implicitHeight: root.capsuleHeight + 2 * root.stagePad
             radius: Theme.radiusMedium
             color: Theme.islandSurface
             border.color: root.moved && (root.overSide === "left" || root.overSide === "right")
@@ -310,7 +312,7 @@ Item {
                 readonly property real natural: 2 * scene.half
 
                 width: Math.max(stage.width, scene.natural)
-                height: Theme.capsuleHeight
+                height: root.capsuleHeight
                 x: (stage.width - scene.width) / 2
                 y: root.stagePad
                 scale: Math.min(1, stage.width / scene.natural)
@@ -326,7 +328,7 @@ Item {
                         + scene.reach + root.bandPad
                     x: scene.middle - reach
                     width: 2 * reach
-                    height: Theme.capsuleHeight
+                    height: root.capsuleHeight
                     radius: height / 2
                     color: Theme.islandGround
                     border.color: Theme.islandRim
@@ -356,7 +358,7 @@ Item {
 
                     x: scene.middle - scene.islandWidth / 2
                     width: scene.islandWidth
-                    height: Theme.capsuleHeight
+                    height: root.capsuleHeight
                     radius: height / 2
                     // On glass the band is the ground and would double it.
                     color: root.unified && Theme.glass ? "transparent" : Theme.islandGround
@@ -678,14 +680,14 @@ Item {
 
         readonly property var groups: root.groupsOf(root.shown(lane.side))
 
-        height: Theme.capsuleHeight
+        height: root.capsuleHeight
         spacing: root.chromeless ? 14 : Theme.capsuleSpacing
 
         // Drop target for an empty side.
         Rectangle {
             visible: lane.groups.length === 0
             width: 64
-            height: Theme.capsuleHeight
+            height: root.capsuleHeight
             radius: height / 2
             color: "transparent"
             border.color: Theme.islandBorder
@@ -719,11 +721,12 @@ Item {
                     && ModuleService.shapeOf(group.pieces[0].id, group.pieces[0].shape) === "ring"
                     && ModuleService.figureOf(group.pieces[0].figure) !== "on"
 
-                readonly property int pad: root.chromeless || group.alone ? 0 : 4
+                readonly property int chipPad: Math.max(4, Math.min(16, SettingsService.chipPadding || 8))
+                readonly property int pad: root.chromeless || group.alone ? 0 : Math.round(group.chipPad / 2)
 
                 width: group.kind === "chips" ? chips.implicitWidth + 2 * group.pad
                     : group.kind === "split" ? seam.width : (strip.item ? strip.item.width : 0)
-                height: Theme.capsuleHeight
+                height: root.capsuleHeight
 
                 Rectangle {
                     id: capsule
@@ -744,7 +747,7 @@ Item {
                         id: chips
 
                         x: group.pad
-                        height: Theme.capsuleHeight
+                        height: root.capsuleHeight
 
                         Repeater {
                             model: group.kind === "chips" ? group.items : []
@@ -838,8 +841,12 @@ Item {
             NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutCubic }
         }
 
-        width: chip.isGap ? carried.width : chip.button ? Theme.capsuleHeight : face.implicitWidth
-        height: Theme.capsuleHeight
+        readonly property int chipPad: Math.max(4, Math.min(16, SettingsService.chipPadding || 8))
+
+        width: chip.isGap ? carried.width
+            : chip.button ? Math.max(root.capsuleHeight, chipButtonGlyph.implicitWidth + 2 * chip.chipPad)
+            : face.implicitWidth
+        height: root.capsuleHeight
 
         // Dimmed when the bar would not show it right now: unavailable on
         // this machine, or set to show only while running.
@@ -860,11 +867,13 @@ Item {
         }
 
         Text {
+            id: chipButtonGlyph
+
             anchors.centerIn: parent
             visible: chip.button
             text: chip.button ? ModuleService.buttons[chip.entryId].glyph : ""
             font.family: Theme.fontMono
-            font.pixelSize: Math.round(Theme.capsuleHeight * 0.44)
+            font.pixelSize: Math.round(Theme.capsuleHeight * 0.44 * Theme.iconScale)
             color: Theme.text
         }
 
@@ -875,6 +884,8 @@ Item {
             moduleId: chip.button || chip.isGap ? "" : chip.entryId
             shape: ModuleService.shapeOf(chip.entryId, chip.ownShape)
             alone: chip.alone
+            baseHeight: Theme.capsuleHeight
+            capsuleHeight: root.capsuleHeight
             reveal: chip.reveal
         }
     }
@@ -894,7 +905,7 @@ Item {
             && root.pickedIndex === seamTile.place
 
         width: 10
-        height: Theme.capsuleHeight
+        height: root.capsuleHeight
 
         Rectangle {
             anchors.centerIn: parent
@@ -918,12 +929,13 @@ Item {
         readonly property string entryId: "workspaces"
 
         width: workspaces.implicitWidth
-        height: Theme.capsuleHeight
+        height: root.capsuleHeight
 
         WorkspacesWidget {
             id: workspaces
 
             anchors.fill: parent
+            capsuleHeight: root.capsuleHeight
             chromeless: root.chromeless
         }
 
@@ -954,14 +966,16 @@ Item {
         readonly property string entryId: "tray"
         readonly property bool empty: TrayService.items.length === 0
 
-        width: trayTile.empty ? Theme.capsuleHeight : tray.implicitWidth
-        height: Theme.capsuleHeight
+        width: trayTile.empty ? root.capsuleHeight : tray.implicitWidth
+        height: root.capsuleHeight
 
         TrayWidget {
             id: tray
 
             anchors.fill: parent
             visible: !trayTile.empty
+            baseHeight: Theme.capsuleHeight
+            capsuleHeight: root.capsuleHeight
             chromeless: root.chromeless
             still: true
         }
@@ -978,7 +992,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.trayGlyph
                 font.family: Theme.fontMono
-                font.pixelSize: Math.round(Theme.capsuleHeight * 0.44)
+                font.pixelSize: Math.round(Theme.capsuleHeight * 0.44 * Theme.iconScale)
                 color: Theme.textMuted
             }
         }
@@ -1008,7 +1022,7 @@ Item {
 
         width: piece.module ? lone.width
             : piece.entryId === "split" ? 10 : (pieceStrip.item ? pieceStrip.item.width : 0)
-        height: Theme.capsuleHeight
+        height: root.capsuleHeight
 
         Rectangle {
             anchors.fill: parent
@@ -1095,6 +1109,8 @@ Item {
 
                     visible: entry.moduled
                     moduleId: entry.moduled ? entry.entryId : ""
+                    baseHeight: Theme.capsuleHeight
+                    capsuleHeight: Theme.capsuleHeight
                     reveal: 0
                     width: entry.moduled ? implicitWidth : 0
                 }
@@ -1106,7 +1122,7 @@ Item {
                     text: entry.entryId === "tray" ? root.trayGlyph
                         : visible ? ModuleService.buttons[entry.entryId].glyph : ""
                     font.family: Theme.fontMono
-                    font.pixelSize: Math.round(Theme.capsuleHeight * 0.44)
+                    font.pixelSize: Math.round(Theme.capsuleHeight * 0.44 * Theme.iconScale)
                     color: Theme.text
                 }
             }

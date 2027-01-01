@@ -21,6 +21,9 @@ import "../bar/modules"
 ColumnLayout {
     id: root
 
+    readonly property int previewHeight: Theme.capsuleHeight
+        + 2 * Math.max(0, Math.min(12, SettingsService.chipPaddingY))
+
     // ── HOW A CHIP READS ────────────────────────────────────────────────────
 
     SettingGroup {
@@ -41,6 +44,7 @@ ColumnLayout {
 
                     required property var modelData
 
+                    stageHeight: Math.max(62, root.previewHeight + 12)
                     caption: Tr.t(shapeTile.modelData.label)
                     selected: SettingsService.chipShape === shapeTile.modelData.id
                     onPicked: SettingsService.set("chipShape", shapeTile.modelData.id)
@@ -70,6 +74,7 @@ ColumnLayout {
 
                     required property var modelData
 
+                    stageHeight: Math.max(62, root.previewHeight + 12)
                     caption: Tr.t(figureTile.modelData.label)
                     selected: SettingsService.chipFigure === figureTile.modelData.id
                     onPicked: SettingsService.set("chipFigure", figureTile.modelData.id)
@@ -104,6 +109,7 @@ ColumnLayout {
 
                     required property var modelData
 
+                    stageHeight: Math.max(62, root.previewHeight + 34)
                     caption: Tr.t(hoverTile.modelData.label)
                     selected: SettingsService.chipHover === hoverTile.modelData.id
                     onPicked: SettingsService.set("chipHover", hoverTile.modelData.id)
@@ -172,8 +178,10 @@ ColumnLayout {
             NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutCubic }
         }
 
-        implicitWidth: row.implicitWidth + 8
-        implicitHeight: Theme.capsuleHeight
+        readonly property int samplePad: Math.round(Math.max(4, Math.min(16, SettingsService.chipPadding || 8)) / 2)
+
+        implicitWidth: row.implicitWidth + 2 * sample.samplePad
+        implicitHeight: root.previewHeight
         radius: height / 2
         color: Theme.island
         border.color: Theme.islandBorder
@@ -182,7 +190,7 @@ ColumnLayout {
         Row {
             id: row
 
-            x: 4
+            x: sample.samplePad
             height: parent.height
 
             Repeater {
@@ -194,6 +202,8 @@ ColumnLayout {
                     anchors.verticalCenter: parent.verticalCenter
                     moduleId: modelData
                     shape: sample.shape
+                    baseHeight: Theme.capsuleHeight
+                    capsuleHeight: root.previewHeight
                     reveal: sample.reveal
                 }
             }

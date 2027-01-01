@@ -180,6 +180,28 @@ SettingsSection {
             }
 
             SettingSlider {
+                label: Tr.t("Chip padding")
+                note: Tr.t("Space between the bar's icons and their capsule edges, helpful with larger icons.")
+                value: SettingsService.chipPadding
+                from: 4
+                to: 16
+                stepSize: 1
+                unit: " px"
+                onMoved: value => SettingsService.set("chipPadding", Math.round(value))
+            }
+
+            SettingSlider {
+                label: Tr.t("Vertical padding")
+                note: Tr.t("Space above and below the bar's icons inside their capsules.")
+                value: SettingsService.chipPaddingY
+                from: 0
+                to: 12
+                stepSize: 1
+                unit: " px"
+                onMoved: value => SettingsService.set("chipPaddingY", Math.round(value))
+            }
+
+            SettingSlider {
                 label: Tr.t("Capsule corner radius")
                 value: SettingsService.barRadius >= 0
                     ? SettingsService.barRadius

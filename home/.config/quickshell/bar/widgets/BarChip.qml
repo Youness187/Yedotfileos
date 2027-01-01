@@ -30,7 +30,10 @@ Item {
     property string moduleId: ""
 
     property bool alone: false
-    property int capsuleHeight: Theme.capsuleHeight
+    // `baseHeight` is the unpadded bar height used for icon sizing;
+    // `capsuleHeight` includes vertical chip padding above and below.
+    property int baseHeight: Theme.capsuleHeight
+    property int capsuleHeight: root.baseHeight + 2 * Math.max(0, Math.min(12, SettingsService.chipPaddingY))
 
     // The piece's own look, "" for the bar's (`SettingsService.barItems`).
     property string ownShape: ""
@@ -54,9 +57,15 @@ Item {
     readonly property bool open: root.button
         ? ModuleService.shownPanel === root.door.panel
         : ModuleService.openId === root.moduleId
+            || (root.moduleId === "media" && ModuleService.shownPanel === "player")
+            || (root.moduleId === "servers" && ModuleService.shownPanel === "servers")
 
     // Out always, never, or while the pointer is on it (not with the hover card).
+    // A chip with no figure (Bluetooth, which communicates by colour and hover
+    // peek alone) stays closed.
     property real reveal: {
+        if (!face.figured)
+            return 0
         if (root.figure === "on")
             return 1
         if (root.figure === "hover" && mouse.containsMouse && !root.cardHover)
@@ -64,11 +73,28 @@ Item {
         return 0
     }
 
+    // Hover peek card: used in card-hover mode, and whenever the bar chip
+    // hides or summarises its reading (Bluetooth with no figure, or Network
+    // showing signal strength while hover names the SSID).
+    readonly property bool showsPeek: root.cardHover
+        || (!root.button && root.figure !== "off"
+            && (!face.figured || root.peekValue !== face.value))
+
+    readonly property string peekValue: root.device
+        ? face.value : ModuleService.peekValueOf(root.moduleId)
+
     readonly property string peekLabel: {
         if (root.button)
             return ""
         const name = Tr.t(ModuleService.entry(root.moduleId)?.name ?? "")
-        return face.value !== "" ? `${name} · ${face.value}` : name
+        return root.peekValue !== "" ? `${name} · ${root.peekValue}` : name
+    }
+
+    onShowsPeekChanged: {
+        if (!root.showsPeek) {
+            peekIntent.stop()
+            ModuleService.hidePeek(root)
+        }
     }
 
     onPeekLabelChanged: {
@@ -89,10 +115,14 @@ Item {
         NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutCubic }
     }
 
+    readonly property int chipPad: Math.max(4, Math.min(16, SettingsService.chipPadding || 8))
+
     // Hidden when the machine lacks the module, or when it is set to show only
     // while running and is not; the Row closes up.
     visible: ModuleService.shows(root.moduleId, root.ownWhen)
-    implicitWidth: root.button ? root.capsuleHeight : face.implicitWidth
+    implicitWidth: root.button
+        ? Math.max(root.capsuleHeight, buttonGlyph.implicitWidth + 2 * root.chipPad)
+        : face.implicitWidth
     implicitHeight: root.capsuleHeight
     width: root.implicitWidth
     height: root.implicitHeight
@@ -140,11 +170,13 @@ Item {
     }
 
     Text {
+        id: buttonGlyph
+
         anchors.centerIn: parent
         visible: root.button
         text: root.door ? root.door.glyph : ""
         font.family: Theme.fontMono
-        font.pixelSize: Math.round(root.capsuleHeight * 0.44 * Theme.iconScale)
+        font.pixelSize: Math.round(root.baseHeight * 0.44 * Theme.iconScale)
         color: root.open ? Theme.accentHover : (mouse.containsMouse ? Theme.accent : Theme.text)
 
         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
@@ -158,6 +190,7 @@ Item {
         device: root.device
         shape: ModuleService.shapeOf(root.moduleId, root.ownShape)
         alone: root.alone
+        baseHeight: root.baseHeight
         capsuleHeight: root.capsuleHeight
         reveal: root.reveal
     }
@@ -169,7 +202,7 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onContainsMouseChanged: {
-            if (mouse.containsMouse && root.cardHover && root.peekLabel !== "") {
+            if (mouse.containsMouse && root.showsPeek && root.peekLabel !== "") {
                 peekIntent.restart()
             } else {
                 peekIntent.stop()

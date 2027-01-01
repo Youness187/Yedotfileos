@@ -141,12 +141,58 @@ Singleton {
     // ── SIZE ────────────────────────────────────────────────────────────────
     //
     // Declared, since the island takes its size before the panel exists.
-    readonly property int menuWidth: 300
+    // Measured from the longest visible entry and the header so ordinary tray
+    // labels never truncate; capped at 440 px so a stray path or URL cannot
+    // stretch the island across the screen.
+    readonly property int minMenuWidth: 260
+    readonly property int maxMenuWidth: 440
     readonly property int rowHeight: 34
     readonly property int separatorHeight: 9
     readonly property int rowSpacing: 2
     readonly property int headerHeight: 34
     readonly property int maxHeight: 560
+
+    readonly property string headerTitle: root.stack.length > 0
+        ? root.stack[root.stack.length - 1]
+        : (root.item ? (root.item.tooltipTitle || root.item.title || root.item.id) : "")
+
+    readonly property FontMetrics headerMetrics: FontMetrics {
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontSizeRegular
+        font.weight: Font.DemiBold
+    }
+
+    readonly property FontMetrics labelMetrics: FontMetrics {
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontSizeRegular
+    }
+
+    readonly property int menuWidth: {
+        // Read the font properties so this binding re-runs when the typeface
+        // or scale changes (`advanceWidth` is a method call, not a dependency).
+        void root.labelMetrics.font.family
+        void root.labelMetrics.font.pixelSize
+        void root.headerMetrics.font.family
+        void root.headerMetrics.font.pixelSize
+        const nested = root.stack.length > 0
+        // Header chrome: left inset (10), optional back chevron + gap (26),
+        // icon + gap (28), right inset (10), plus a small rounding margin.
+        let contentNeed = Math.ceil(root.headerMetrics.advanceWidth(root.headerTitle))
+            + (nested ? 78 : 52)
+        for (const entry of root.entries) {
+            if (entry.isSeparator)
+                continue
+            const hasMark = entry.hasChildren || entry.buttonType !== QsMenuButtonType.None
+            // Row chrome: left and right insets (20), plus 24 px for a submenu
+            // chevron or check mark when the entry can carry one, plus 4 px slack.
+            const chrome = hasMark ? 48 : 24
+            const need = Math.ceil(root.labelMetrics.advanceWidth(entry.text ?? "")) + chrome
+            if (need > contentNeed)
+                contentNeed = need
+        }
+        return Math.max(root.minMenuWidth,
+            Math.min(root.maxMenuWidth, contentNeed + 2 * Theme.panelPadding))
+    }
 
     readonly property int listHeight: {
         let height = 0

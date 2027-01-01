@@ -157,6 +157,7 @@ DevicesModule    1.0 bar/modules/DevicesModule.qml
 WeatherModule    1.0 bar/modules/WeatherModule.qml
 ScreenTimeModule 1.0 bar/modules/ScreenTimeModule.qml
 StatsModule      1.0 bar/modules/StatsModule.qml
+ServersModule    1.0 bar/modules/ServersModule.qml
 NotesModule      1.0 bar/modules/NotesModule.qml
 NotificationsModule 1.0 bar/modules/NotificationsModule.qml
 ChipFace         1.0 bar/modules/ChipFace.qml

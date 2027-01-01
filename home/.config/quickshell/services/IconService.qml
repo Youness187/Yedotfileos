@@ -54,7 +54,7 @@ Singleton {
             "mod.brightness": "󰃠", "mod.battery": "󰁹", "mod.notifications": "󰂚",
             "mod.media": "󰎇", "mod.timer": "󰔛", "mod.weather": "󰖐",
             "mod.stats": "󰍛", "mod.calendar": "󰃭", "mod.keyboard": "󰌌",
-            "mod.netspeed": "󰓅", "mod.screentime": "󰔛", "mod.devices": "󰂯",
+            "mod.netspeed": "󰓅", "mod.screentime": "󰔛", "mod.devices": "󰂯", "mod.servers": "󰒋",
 
             "door.controls": "󰨚", "door.settings": "󰒓", "door.launcher": "󰍉",
             "door.overview": "󰕰", "door.appearance": "󰏘", "door.stats": "󰕬",
@@ -83,7 +83,7 @@ Singleton {
             "mod.brightness": "󰃟", "mod.battery": "󰂂", "mod.notifications": "󰂜",
             "mod.media": "󰝚", "mod.timer": "󰥔", "mod.weather": "󰖙",
             "mod.stats": "󰄨", "mod.calendar": "󰸗", "mod.keyboard": "󰌓",
-            "mod.netspeed": "󰓅", "mod.screentime": "󰥔", "mod.devices": "󰋋",
+            "mod.netspeed": "󰓅", "mod.screentime": "󰥔", "mod.devices": "󰋋", "mod.servers": "󰒋",
 
             "door.controls": "󰕰", "door.settings": "󰢻", "door.launcher": "󰍉",
             "door.overview": "󰕮", "door.appearance": "󰉼", "door.stats": "󰄨",
@@ -112,7 +112,7 @@ Singleton {
             "mod.brightness": "◉", "mod.battery": "▮", "mod.notifications": "△",
             "mod.media": "▶", "mod.timer": "◷", "mod.weather": "◌",
             "mod.stats": "▦", "mod.calendar": "⊞", "mod.keyboard": "⌨",
-            "mod.netspeed": "⇄", "mod.screentime": "◶", "mod.devices": "◇",
+            "mod.netspeed": "⇄", "mod.screentime": "◶", "mod.devices": "◇", "mod.servers": "⬢",
 
             "door.controls": "⊞", "door.settings": "⚙", "door.launcher": "⌕",
             "door.overview": "▦", "door.appearance": "◐", "door.stats": "▤",
@@ -141,7 +141,7 @@ Singleton {
             "mod.brightness": "󰃞", "mod.battery": "󰁹", "mod.notifications": "󰂚",
             "mod.media": "󰋋", "mod.timer": "󱎫", "mod.weather": "󰖐",
             "mod.stats": "󰘚", "mod.calendar": "󰃭", "mod.keyboard": "󰌌",
-            "mod.netspeed": "󰓅", "mod.screentime": "󱎫", "mod.devices": "󰂯",
+            "mod.netspeed": "󰓅", "mod.screentime": "󱎫", "mod.devices": "󰂯", "mod.servers": "󰒋",
 
             "door.controls": "󰒓", "door.settings": "󰒓", "door.launcher": "󰣆",
             "door.overview": "󰕰", "door.appearance": "󰸉", "door.stats": "󰘚",
@@ -170,7 +170,7 @@ Singleton {
             "mod.brightness": "󰃟", "mod.battery": "󰂂", "mod.notifications": "",
             "mod.media": "", "mod.timer": "", "mod.weather": "",
             "mod.stats": "", "mod.calendar": "", "mod.keyboard": "󰌓",
-            "mod.netspeed": "", "mod.screentime": "", "mod.devices": "",
+            "mod.netspeed": "", "mod.screentime": "", "mod.devices": "", "mod.servers": "",
 
             "door.controls": "", "door.settings": "", "door.launcher": "",
             "door.overview": "", "door.appearance": "", "door.stats": "",

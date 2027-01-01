@@ -94,11 +94,11 @@ Item {
                  { id: "layout", label: Tr.t("Layout") },
                  { id: "workspaces", label: Tr.t("Workspaces") }],
           tabKeywords: ({
-              style: "bar style grouped spread one capsule bezel frame rounded corners corner radius screen sides capsules wallpaper every screen monitors height margin side margin scale ground glass classic liquid opacity background transparency accent border rim shadow autohide",
+              style: "bar style grouped spread one capsule bezel frame rounded corners corner radius screen sides capsules wallpaper every screen monitors height margin side margin chip padding vertical padding scale ground glass classic liquid opacity background transparency accent border rim shadow autohide",
               layout: "layout left right split drag catalogue chip icon ring figure hover shape modules media battery timer volume brightness network wifi speed download upload traffic bluetooth weather stats cpu capture record screenshot buttons tray",
               workspaces: "workspaces strip dots bars rings numbers roman kanji greek apps icons shown available shared per screen"
           }),
-          keywords: "bar style grouped spread one capsule bezel frame rounded corners corner radius screen sides capsules wallpaper every screen monitors height margin side margin scale ground glass classic liquid opacity background transparency accent border rim shadow layout left right split drag catalogue chip icon ring figure hover shape modules media battery timer volume brightness network wifi speed download upload traffic bluetooth weather stats cpu capture record screenshot buttons workspaces strip dots bars rings numbers roman kanji greek apps icons shown available shared per screen",
+          keywords: "bar style grouped spread one capsule bezel frame rounded corners corner radius screen sides capsules wallpaper every screen monitors height margin side margin chip padding vertical padding scale ground glass classic liquid opacity background transparency accent border rim shadow layout left right split drag catalogue chip icon ring figure hover shape modules media battery timer volume brightness network wifi speed download upload traffic bluetooth weather stats cpu capture record screenshot buttons workspaces strip dots bars rings numbers roman kanji greek apps icons shown available shared per screen",
           page: barPage },
 
         { id: "island", category: "shell", icon: "󰌢", label: Tr.t("Island"),
@@ -224,7 +224,7 @@ Item {
             "barHeight", "barMargin", "barSideMargin", "barRadius", "barOpacity",
             "barAccentBorder", "barShadow", "screenCorners", "screenCornerRadius", "surfaceStyle",
             "barLeft", "barRight", "trayHidden",
-            "chipShape", "chipFigure", "chipHover",
+            "chipShape", "chipFigure", "chipHover", "chipPadding", "chipPaddingY",
             "workspaceStyle", "workspaceApps", "workspaceNumbersOnSuper",
             "workspaceCount", "workspaceMax"
         ],

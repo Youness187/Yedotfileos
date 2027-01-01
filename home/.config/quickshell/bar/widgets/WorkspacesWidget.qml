@@ -129,11 +129,17 @@ Rectangle {
         return root.preview ? n === 1 || n === 3 : HyprlandService.isOccupied(n)
     }
 
+    // Horizontal end inset follows `chipPadding` so the workspaces capsule's
+    // ends breathe alongside the bar chips and tray (`6 px` per end for
+    // written styles, `10 px` for shapes at the default `8 px`).
+    readonly property int basePad: Math.max(4, Math.min(16, SettingsService.chipPadding || 8))
+    readonly property int endPad: root.chromeless ? 0
+        : (root.written ? Math.max(4, root.basePad - 2) : root.basePad + 2)
+
     implicitHeight: root.capsuleHeight
     // Each slot carries its own gap, so a collapsed one takes no space; the
     // spare gap is subtracted here.
-    implicitWidth: layout.implicitWidth - root.slotSpacing
-        + (root.chromeless ? 0 : (root.written ? 12 : 20))
+    implicitWidth: layout.implicitWidth - root.slotSpacing + 2 * root.endPad
     radius: root.capsuleRadius >= 0
         ? Math.min(height / 2, root.capsuleRadius)
         : (Theme.isT3Code ? Theme.radiusMedium
