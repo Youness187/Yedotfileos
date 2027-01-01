@@ -242,6 +242,12 @@ QtObject {
             "Bar height": "Altura de la barra",
             "Top margin": "Margen superior",
             "Side margin": "Margen lateral",
+            "Chip padding": "Relleno de piezas",
+            "Space between the bar's icons and their capsule edges, helpful with larger icons.":
+                "Espacio entre los iconos de la barra y el borde de su cápsula, útil con iconos más grandes.",
+            "Vertical padding": "Relleno vertical",
+            "Space above and below the bar's icons inside their capsules.":
+                "Espacio arriba y abajo de los iconos de la barra dentro de sus cápsulas.",
             "The shown workspaces are always drawn; the rest, up to the available count, appear only while they have windows.":
                 "Los espacios visibles se dibujan siempre; el resto, hasta los disponibles, solo aparecen mientras tienen ventanas.",
             "Workspaces shown": "Espacios visibles",

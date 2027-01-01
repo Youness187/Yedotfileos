@@ -52,6 +52,7 @@ Singleton {
         { id: "weather",       name: "Weather",       bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(0, 50) },
         { id: "screentime",    name: "Screen time",   bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(4, Theme.cardRowGap + 44) },
         { id: "stats",         name: "System",        bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(2, Theme.cardRowGap + 36) },
+        { id: "servers",       name: "Servers",       bar: true,  desk: false, width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
         { id: "calendar",      name: "Calendar",      bar: true,  width: 400, height: 500 },
         { id: "notes",         name: "Notes",         bar: false, width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
         { id: "tasks",         name: "Tasks",         bar: false, width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
@@ -130,6 +131,11 @@ Singleton {
                 ScreenTimeService.follow()
             else
                 ScreenTimeService.unfollow()
+        } else if (id === "servers") {
+            if (on)
+                ServersService.subscribe()
+            else
+                ServersService.release()
         }
     }
 
@@ -206,14 +212,26 @@ Singleton {
             return IconService.glyph("mod.timer", "󰔛")
         case "stats":
             return IconService.glyph("mod.stats", "󰍛")
+        case "servers":
+            return IconService.glyph("mod.servers", "󰒋")
         case "calendar":
             return IconService.glyph("mod.calendar", "󰃭")
         }
         return ""
     }
 
-    // Never empty, so "always show the figure" applies to every module: a
-    // connection shows its name, an empty bell "0", an idle countdown "0:00".
+    readonly property bool networkConnected: NetworkService.online
+        || NetworkService.wiredConnected || NetworkService.wifiConnected
+    readonly property bool bluetoothConnected: BluetoothService.enabled
+        && BluetoothService.connectedDevices.length > 0
+
+    // Never empty for modules that carry a standing reading, so "always show
+    // the figure" applies across the bar: an empty bell reads "0", an idle
+    // countdown "0:00". Network shows Wi-Fi signal strength ("87%"), "Wired"
+    // or "Offline" rather than exposing the SSID on the bar. Bluetooth is the
+    // deliberate exception: it always returns "" so the chip stays icon-only
+    // in every state, communicating connection by colour (`tintOf`) and
+    // device/state on hover (`peekValueOf`).
     function valueOf(id: string): string {
         switch (id) {
         case "volume":
@@ -235,18 +253,41 @@ Singleton {
             return TimerService.running ? TimerService.display : "0:00"
         case "stats":
             return `${StatsService.cpu.toFixed(0)}%`
+        case "servers":
+            if (ServersService.servers.length === 1)
+                return `:${ServersService.servers[0].port}`
+            return `${ServersService.servers.length}`
         case "network":
-            return NetworkService.connectionName
+            if (!root.networkConnected)
+                return Tr.t("Offline")
+            if (NetworkService.wiredConnected)
+                return Tr.t("Wired")
+            if (NetworkService.wifiConnected)
+                return `${Math.round(NetworkService.strength * 100)}%`
+            return Tr.t("Online")
         case "keyboard":
             return KeyboardService.shortCode
         case "netspeed":
             return `↓ ${StatsService.rate(StatsService.networkDown)}  ↑ ${StatsService.rate(StatsService.networkUp)}`
         case "bluetooth":
-            return BluetoothService.summary
+            // Icon-only in every state: green tint when a device is connected,
+            // device name and state live in the hover peek card (`peekValueOf`).
+            return ""
         case "calendar":
             return Tr.date(root.today.date, "ddd d")
         }
         return ""
+    }
+
+    // The reading shown in the hover peek card. Usually `valueOf`, except for
+    // Network and Bluetooth, whose bar chips keep names off the bar while
+    // hover still reveals the SSID or connected device and state.
+    function peekValueOf(id: string): string {
+        if (id === "network")
+            return NetworkService.connectionName
+        if (id === "bluetooth")
+            return BluetoothService.summary
+        return root.valueOf(id)
     }
 
     // For the calendar's figure, which only changes at midnight.
@@ -268,8 +309,8 @@ Singleton {
         return 0
     }
 
-    // Warnings (low battery, hot CPU) use the fixed indicator
-    // hues; everything else is plain text colour.
+    // Warnings (low battery, hot CPU) and live links (network, Bluetooth) use
+    // the fixed indicator hues; everything else is plain text colour.
     function tintOf(id: string): color {
         switch (id) {
         case "battery":
@@ -286,6 +327,10 @@ Singleton {
             if (StatsService.cpu >= 70)
                 return Theme.indicatorWarn
             break
+        case "network":
+            return root.networkConnected ? Theme.indicatorGood : Theme.text
+        case "bluetooth":
+            return root.bluetoothConnected ? Theme.indicatorGood : Theme.text
         case "timer":
             return TimerService.running ? TimerService.tint : Theme.text
         }
@@ -295,9 +340,9 @@ Singleton {
     // ── VISIBILITY ──────────────────────────────────────────────────────────
     //
     // A placed piece always shows; the player says "Nothing playing" rather
-    // than disappearing. The timer and the player can instead be set to show
-    // only while running (`when: "running"`).
-    readonly property var runners: ["timer", "media"]
+    // than disappearing. The timer, the player and dev servers can instead be
+    // set to show only while running (`when: "running"`).
+    readonly property var runners: ["timer", "media", "servers"]
 
     function runs(id: string): bool {
         switch (id) {
@@ -305,6 +350,8 @@ Singleton {
             return TimerService.running
         case "media":
             return MediaService.playing
+        case "servers":
+            return ServersService.servers.length > 0
         }
         return false
     }
@@ -481,6 +528,8 @@ Singleton {
                      height: Theme.cardHeight(Math.min(6, NotificationService.history.length) + 1, 0) }
         if (id === "devices")
             return { width: item.width, height: Theme.cardHeight(Math.max(1, DeviceService.devices.length), 0) }
+        if (id === "servers")
+            return { width: item.width, height: Theme.cardHeight(Math.max(1, Math.min(3, ServersService.servers.length)) + 1, 0) }
         if (id === "notes")
             return { width: item.width, height: Theme.cardHeight(Math.min(3, NotesService.live.length) + 1, 0) }
         if (id === "tasks")
@@ -590,6 +639,8 @@ Singleton {
         case "netspeed":
             // The sampler runs from boot (shell.qml touches it).
             return true
+        case "servers":
+            return ServersService.available
         case "screentime":
             // Recording from boot; an empty day still reads 0:00.
             return true

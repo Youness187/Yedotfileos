@@ -14,8 +14,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The servers `servers.py` finds, read only while the panel is open: on
-// opening, and every few seconds after, so one started meanwhile appears.
+// The servers `servers.py` finds, read while the panel is open or the bar
+// module is placed: immediately on subscribe, and every few seconds after, so
+// one started meanwhile appears.
 Singleton {
     id: root
 
@@ -23,6 +24,8 @@ Singleton {
 
     property var servers: []
     property bool loaded: false
+    // False only if `servers.py` reports that `ss` is unavailable on this machine.
+    property bool available: true
 
     readonly property int exposed: root.servers.filter(server => server.network).length
 
@@ -53,7 +56,9 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    root.servers = JSON.parse(text).servers ?? []
+                    const listed = JSON.parse(text).servers
+                    root.available = Array.isArray(listed)
+                    root.servers = root.available ? listed : []
                     root.loaded = true
                 } catch (error) {
                     console.warn("Cannot read the servers:", error)

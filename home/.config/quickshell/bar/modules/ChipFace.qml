@@ -28,7 +28,10 @@ Item {
     property string moduleId: ""
     property string shape: ModuleService.shapeOf(root.moduleId)
     property real reveal: 1
-    property int capsuleHeight: Theme.capsuleHeight
+    // `baseHeight` is the unpadded bar height used for icon and ring sizes so
+    // vertical chip padding adds air above and below rather than scaling icons.
+    property int baseHeight: Theme.capsuleHeight
+    property int capsuleHeight: root.baseHeight + 2 * Math.max(0, Math.min(12, SettingsService.chipPaddingY))
 
     // A connected device (`{ name, glyph, level, charging }`, `DeviceService`)
     // when the module is "devices": its battery is the ring, its name and
@@ -46,21 +49,24 @@ Item {
         ? `${root.device.name} ${Math.round(root.device.level * 100)}%`
         : ModuleService.valueOf(root.moduleId)
     readonly property bool figured: root.value !== ""
-    readonly property int size: Math.round(root.capsuleHeight * 0.44)
-    readonly property int pad: root.alone ? 11 : 8
+    readonly property int size: Math.round(root.baseHeight * 0.44 * Theme.iconScale)
+    readonly property int basePad: Math.max(4, Math.min(16, SettingsService.chipPadding || 8))
+    // Shared capsules use `chipPadding` directly; lone chips keep 3 px extra so
+    // a solo icon or pill never crowds its own rim.
+    readonly property int pad: root.alone ? root.basePad + 3 : root.basePad
     readonly property int spacing: 5
     readonly property int limit: ModuleService.figureLimit(root.moduleId)
     readonly property color tint: root.device && root.device.level < 0.2
         ? Theme.indicatorBad : ModuleService.tintOf(root.moduleId)
 
-    readonly property real markWidth: root.ring ? root.capsuleHeight : glyph.width
+    readonly property real markWidth: root.ring ? root.baseHeight : glyph.width
     readonly property real figureRoom: root.figured ? root.spacing + figure.width : 0
 
     // Equal spacing either side of the figure: from the ring's drawn edge (0.85
     // of its box, hence `inset`) to the figure, and from the figure to the
     // chip's end.
-    readonly property real inset: root.capsuleHeight * 0.075
-    readonly property int gap: root.alone ? 9 : 7
+    readonly property real inset: root.baseHeight * 0.075
+    readonly property int gap: root.alone ? root.basePad + 1 : Math.max(4, root.basePad - 1)
 
     // A ring starts flush with the capsule edge; a symbol gets padding on both
     // sides. The padding after the figure grows with the reveal.
@@ -104,8 +110,8 @@ Item {
         id: gauge
 
         visible: root.ring
-        width: root.capsuleHeight
-        height: root.capsuleHeight
+        width: root.baseHeight
+        height: root.baseHeight
         anchors.verticalCenter: parent.verticalCenter
         scale: root.alone ? 1 - 0.15 * (root.figured ? root.reveal : 0) : 0.85
 
@@ -115,7 +121,7 @@ Item {
             sourceComponent: Module {
                 moduleId: root.moduleId
                 compact: true
-                capsuleHeight: root.capsuleHeight
+                capsuleHeight: root.baseHeight
             }
         }
 
@@ -134,7 +140,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.device ? root.device.glyph : ""
                 font.family: Theme.fontMono
-                font.pixelSize: Math.round(root.capsuleHeight * 0.38)
+                font.pixelSize: Math.round(root.baseHeight * 0.38)
                 color: Theme.indicator
             }
         }

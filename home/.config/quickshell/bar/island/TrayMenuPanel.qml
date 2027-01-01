@@ -8,6 +8,7 @@
 // ╰──────────────────────────────────────────────────────────────────────────╯
 
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 
 import "../../theme"
@@ -28,6 +29,11 @@ FocusScope {
     readonly property bool nested: TrayService.stack.length > 0
 
     property int current: -1
+
+    // Width is measured from the longest visible entry in `TrayService.menuWidth`,
+    // capped at `TrayService.maxMenuWidth` (440 px) so only outliers elide.
+    implicitWidth: TrayService.menuWidth - 2 * Theme.panelPadding
+    implicitHeight: TrayService.menuHeight - 2 * Theme.panelPadding
 
     focus: true
     Component.onCompleted: root.forceActiveFocus()
@@ -86,13 +92,13 @@ FocusScope {
         width: parent.width
         height: TrayService.headerHeight
 
-        Row {
-            anchors.verticalCenter: parent.verticalCenter
-            x: 10
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
             spacing: 10
 
             Text {
-                anchors.verticalCenter: parent.verticalCenter
                 visible: root.nested
                 text: "󰅁"
                 font.family: Theme.fontMono
@@ -101,19 +107,15 @@ FocusScope {
             }
 
             TrayIcon {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
+                Layout.preferredWidth: 18
+                Layout.preferredHeight: 18
                 icon: root.item ? root.item.icon : ""
             }
 
             Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: header.width - 80
+                Layout.fillWidth: true
                 elide: Text.ElideRight
-                text: root.nested
-                    ? TrayService.stack[TrayService.stack.length - 1]
-                    : (root.item ? (root.item.tooltipTitle || root.item.title || root.item.id) : "")
+                text: TrayService.headerTitle
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeRegular
                 font.weight: Font.DemiBold
@@ -188,20 +190,8 @@ FocusScope {
             }
 
             Text {
-                anchors.verticalCenter: parent.verticalCenter
-                x: 10
-                width: parent.width - 44
-                visible: !row.modelData.isSeparator
-                elide: Text.ElideRight
-                // As sent: a mnemonic underscore and one in a network's name
-                // arrive alike, and a name is worse to lose.
-                text: row.modelData.text
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeRegular
-                color: row.modelData.enabled ? Theme.text : Theme.textMuted
-            }
+                id: mark
 
-            Text {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right
                 anchors.rightMargin: 10
@@ -210,6 +200,22 @@ FocusScope {
                 font.family: Theme.fontMono
                 font.pixelSize: 14
                 color: row.modelData.hasChildren ? Theme.textMuted : Theme.accent
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.left: parent.left
+                anchors.leftMargin: 10
+                anchors.right: mark.visible ? mark.left : parent.right
+                anchors.rightMargin: 10
+                visible: !row.modelData.isSeparator
+                elide: Text.ElideRight
+                // As sent: a mnemonic underscore and one in a network's name
+                // arrive alike, and a name is worse to lose.
+                text: row.modelData.text
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeRegular
+                color: row.modelData.enabled ? Theme.text : Theme.textMuted
             }
 
             MouseArea {

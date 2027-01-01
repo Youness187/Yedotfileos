@@ -146,8 +146,8 @@ Rectangle {
         keys:       { width: ShortcutService.sheetWidth, height: ShortcutService.sheetHeight },
         packages:   { width: root.scaledW(PackagesService.panelWidth), height: root.scaledH(PackagesService.panelHeight) },
         module:     root.moduleSize,
-        // A tray item's menu, a row per entry.
-        tray:       { width: root.scaledW(TrayService.menuWidth), height: TrayService.menuHeight },
+        // A tray item's menu, sized to its entries and a row per entry.
+        tray:       { width: TrayService.menuWidth, height: TrayService.menuHeight },
         overview:   { width: root.scaledW(1560), height: 72 + root.overviewRows * HyprlandService.overviewRowHeight
                                       + root.overviewPadHeight }
     })

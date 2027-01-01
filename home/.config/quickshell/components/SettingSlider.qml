@@ -27,6 +27,7 @@ Item {
     id: root
 
     property string label: ""
+    property string note: ""
     property real value: 0
     property real from: 0
     property real to: 100
@@ -64,6 +65,7 @@ Item {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             label: root.label
+            reading: root.note
             locked: root.locked
             reason: root.reason
         }

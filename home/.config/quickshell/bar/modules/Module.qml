@@ -41,6 +41,7 @@ Item {
         weather: weatherModule,
         screentime: screenTimeModule,
         stats: statsModule,
+        servers: serversModule,
         notes: notesModule,
         tasks: tasksModule,
         notifications: notificationsModule
@@ -71,6 +72,7 @@ Item {
     Component { id: weatherModule;    WeatherModule {} }
     Component { id: screenTimeModule; ScreenTimeModule {} }
     Component { id: statsModule;      StatsModule { compact: root.compact; capsuleHeight: root.capsuleHeight } }
+    Component { id: serversModule;    ServersModule {} }
     Component { id: notesModule;      NotesModule {} }
     Component { id: tasksModule;      TasksModule {} }
     Component { id: notificationsModule; NotificationsModule {} }

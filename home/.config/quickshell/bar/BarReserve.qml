@@ -29,7 +29,9 @@ PanelWindow {
 
     readonly property string screenName: root.screen?.name ?? ""
     readonly property bool hiddenHere: MonitorService.barHiddenForScreen(root.screenName)
-    readonly property int barHeightHere: MonitorService.barHeightForScreen(root.screenName)
+    readonly property int barBaseHeightHere: MonitorService.barHeightForScreen(root.screenName)
+    readonly property int chipPadY: Math.max(0, Math.min(12, SettingsService.chipPaddingY))
+    readonly property int barHeightHere: root.barBaseHeightHere + 2 * root.chipPadY
     readonly property int barMarginHere: MonitorService.barMarginForScreen(root.screenName)
     readonly property int islandHeightHere: SettingsService.islandHeight > 0
         ? SettingsService.islandHeight : root.barHeightHere

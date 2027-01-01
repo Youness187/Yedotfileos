@@ -62,6 +62,8 @@ Singleton {
     readonly property alias chipShape: config.chipShape
     readonly property alias chipFigure: config.chipFigure
     readonly property alias chipHover: config.chipHover
+    readonly property alias chipPadding: config.chipPadding
+    readonly property alias chipPaddingY: config.chipPaddingY
     readonly property alias centreButtons: config.centreButtons
     readonly property alias centreTop: config.centreTop
     readonly property alias centreBlocks: config.centreBlocks
@@ -585,6 +587,8 @@ Singleton {
         barMargin: [0, 36],
         barSideMargin: [0, 48],
         barRadius: [-1, 24],
+        chipPadding: [4, 16],
+        chipPaddingY: [0, 12],
         islandWidth: [0, 360],
         islandHeight: [0, 56],
         islandPadding: [0, 32],
@@ -1015,6 +1019,10 @@ Singleton {
         property string chipFigure: "on"
         // One of `chipHovers`.
         property string chipHover: "widen"
+        // Horizontal inset (px) between bar chip icons and their capsule edges (4–16).
+        property int chipPadding: 8
+        // Vertical padding (px) added above and below bar chip icons (0–12).
+        property int chipPaddingY: 4
 
         property int launcherResults: 9
 
@@ -1353,7 +1361,7 @@ Singleton {
         property string glyphPack: "nerd"
         property var customIcons: ({})
         property var appIconOverrides: ({})
-        property int iconScale: 100
+        property int iconScale: 110
         property string launcherLayout: "list"
         property bool launcherFeedback: true
         property bool onboardingDismissed: false

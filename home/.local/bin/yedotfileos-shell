@@ -13,15 +13,19 @@ set -uo pipefail
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/quickshell"
 CRASH_LOG="$STATE_DIR/crash.log"
 SETTINGS_FILE="$STATE_DIR/settings.json"
+WATCHDOG_LOCK="$STATE_DIR/watchdog.lock"
+RESTART_LOCK="$STATE_DIR/restart.lock"
+RESTART_FLAG="$STATE_DIR/restart.flag"
 CRASH_WINDOW=60
 CRASH_LIMIT=3
 
 usage() {
     cat <<'EOF'
-Usage: yedotfileos-shell [--status | --once | --safe | --help]
+Usage: yedotfileos-shell [--status | --restart | --once | --safe | --help]
 
   (no args)   run Quickshell under the crash-recovery watchdog
   --status    print JSON summary of running PID and recent crash count
+  --restart   cleanly restart the shell without spawning duplicates
   --once      run Quickshell once without respawn
   --safe      move settings.json aside safely, then start Quickshell
   --help      show this message
@@ -99,13 +103,102 @@ cmd_status() {
         "$running" "$pid_json" "$recent" "$total" "$escaped_log"
 }
 
+watchdog_running() {
+    command -v flock >/dev/null 2>&1 || return 1
+    [[ -e $WATCHDOG_LOCK ]] || return 1
+    if flock -n "$WATCHDOG_LOCK" true 2>/dev/null; then
+        return 1
+    fi
+    return 0
+}
+
+wait_for_restart_lock() {
+    if command -v flock >/dev/null 2>&1; then
+        flock "$RESTART_LOCK" true 2>/dev/null || true
+    fi
+}
+
+stop_shell_procs() {
+    local i
+    for (( i = 0; i < 20; i++ )); do
+        pkill -x quickshell 2>/dev/null || true
+        pkill -x qs 2>/dev/null || true
+        [[ -z $(find_shell_pid) ]] && return 0
+        sleep 0.1
+    done
+    pkill -9 -x quickshell 2>/dev/null || true
+    pkill -9 -x qs 2>/dev/null || true
+    for (( i = 0; i < 10; i++ )); do
+        [[ -z $(find_shell_pid) ]] && return 0
+        sleep 0.1
+    done
+}
+
+stop_legacy_watchdogs() {
+    local self_path proc pid cmdline killed=() i still_alive
+    self_path=$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")
+    for proc in /proc/[0-9]*; do
+        pid=${proc#/proc/}
+        [[ $pid == "$$" ]] && continue
+        [[ -r $proc/cmdline ]] || continue
+        cmdline=$(tr '\0' '\n' < "$proc/cmdline" 2>/dev/null || true)
+        [[ -n $cmdline ]] || continue
+        if printf '%s\n' "$cmdline" | grep -Fxq "$self_path" &&
+            ! printf '%s\n' "$cmdline" | grep -Eq '^(--status|--restart|--help|-h)$'; then
+            kill "$pid" 2>/dev/null || true
+            killed+=("$pid")
+        fi
+    done
+    (( ${#killed[@]} == 0 )) && return 0
+    for (( i = 0; i < 10; i++ )); do
+        still_alive=0
+        for pid in "${killed[@]}"; do
+            if kill -0 "$pid" 2>/dev/null; then
+                still_alive=1
+                break
+            fi
+        done
+        (( ! still_alive )) && return 0
+        sleep 0.05
+    done
+}
+
 cmd_watchdog() {
-    local rc recent total
+    local rc recent total child_pid=""
+    mkdir -p "$STATE_DIR"
+    if command -v flock >/dev/null 2>&1; then
+        exec 9>>"$WATCHDOG_LOCK"
+        flock -n 9 || exit 0
+    fi
+    trap 'if [[ -n $child_pid ]]; then kill "$child_pid" 2>/dev/null || true; wait "$child_pid" 2>/dev/null || true; fi; exit 0' TERM INT
     while :; do
-        qs
+        if command -v flock >/dev/null 2>&1; then
+            exec 8>>"$RESTART_LOCK"
+            flock 8
+        fi
+        if [[ -n $(find_shell_pid) ]]; then
+            exec 8>&- 2>/dev/null || true
+            sleep 1
+            continue
+        fi
+        rm -f "$RESTART_FLAG"
+        qs 8>&- 9>&- &
+        child_pid=$!
+        exec 8>&- 2>/dev/null || true
+        wait "$child_pid"
         rc=$?
+        child_pid=""
+        wait_for_restart_lock
+        if [[ -f $RESTART_FLAG ]]; then
+            rm -f "$RESTART_FLAG"
+            continue
+        fi
         if (( rc == 0 )); then
             exit 0
+        fi
+        if (( rc == 143 )); then
+            sleep 1
+            continue
         fi
         record_crash "$rc"
         read -r recent total <<< "$(crash_counts)"
@@ -116,11 +209,34 @@ cmd_watchdog() {
                     "Moved settings.json aside (${recent} crashes in ${CRASH_WINDOW}s) and trying one safe boot." \
                     >/dev/null 2>&1 || true
             fi
-            qs || true
+            qs 8>&- 9>&- || true
             exit 0
         fi
         sleep 1
     done
+}
+
+cmd_restart() {
+    mkdir -p "$STATE_DIR"
+    if command -v flock >/dev/null 2>&1; then
+        exec 8>>"$RESTART_LOCK"
+        flock 8
+    fi
+    if watchdog_running; then
+        : > "$RESTART_FLAG"
+        stop_shell_procs
+        exec 8>&- 2>/dev/null || true
+        return 0
+    fi
+    stop_legacy_watchdogs
+    stop_shell_procs
+    rm -f "$RESTART_FLAG"
+    exec 8>&- 2>/dev/null || true
+    if command -v setsid >/dev/null 2>&1; then
+        setsid -f "$0" >/dev/null 2>&1 </dev/null 8>&- 9>&-
+    else
+        nohup "$0" >/dev/null 2>&1 </dev/null 8>&- 9>&- &
+    fi
 }
 
 case ${1:-} in
@@ -129,6 +245,9 @@ case ${1:-} in
         ;;
     --status)
         cmd_status
+        ;;
+    --restart)
+        cmd_restart
         ;;
     --once)
         exec qs

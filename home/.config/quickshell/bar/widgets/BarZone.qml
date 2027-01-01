@@ -25,7 +25,10 @@ Row {
     // The layout's pieces, `{ id, shape, figure }`
     // (`SettingsService.barItems`).
     property var entries: []
-    property int capsuleHeight: Theme.capsuleHeight
+    // `baseHeight` is the unpadded bar height for icon sizing; `capsuleHeight`
+    // includes `SettingsService.chipPaddingY` above and below.
+    property int baseHeight: Theme.capsuleHeight
+    property int capsuleHeight: root.baseHeight + 2 * Math.max(0, Math.min(12, SettingsService.chipPaddingY))
     property int capsuleRadius: SettingsService.barRadius
 
     // Inside the one capsule, where the band is already the ground.
@@ -74,6 +77,7 @@ Row {
             items: modelData.items
             chromeless: root.chromeless
             overWallpaper: root.overWallpaper
+            baseHeight: root.baseHeight
             capsuleHeight: root.capsuleHeight
             capsuleRadius: root.capsuleRadius
         }
@@ -86,7 +90,8 @@ Row {
         property var items: []
         property bool chromeless: false
         property bool overWallpaper: false
-        property int capsuleHeight: Theme.capsuleHeight
+        property int baseHeight: Theme.capsuleHeight
+        property int capsuleHeight: group.baseHeight + 2 * Math.max(0, Math.min(12, SettingsService.chipPaddingY))
         property int capsuleRadius: SettingsService.barRadius
 
         readonly property bool workspaces: group.kind === "workspaces"
@@ -113,7 +118,10 @@ Row {
                 && ModuleService.figureOf(item.figure) !== "on"
         }
 
-        readonly property int pad: group.chromeless || group.alone ? 0 : 4
+        // Half of `chipPadding` at each end of a shared capsule so outer chips
+        // get the same breathing room as standalone ones.
+        readonly property int chipPad: Math.max(4, Math.min(16, SettingsService.chipPadding || 8))
+        readonly property int pad: group.chromeless || group.alone ? 0 : Math.round(group.chipPad / 2)
 
         // The tray with no icons in it is not drawn.
         visible: group.workspaces || (group.tray ? TrayService.items.length > 0
@@ -209,6 +217,7 @@ Row {
             id: trayCapsule
             TrayWidget {
                 chromeless: group.chromeless
+                baseHeight: group.baseHeight
                 capsuleHeight: group.capsuleHeight
                 capsuleRadius: group.capsuleRadius
             }
@@ -285,6 +294,7 @@ Row {
                         ownWhen: modelData.when ?? ""
                         device: modelData.device ?? null
                         alone: group.alone
+                        baseHeight: group.baseHeight
                         capsuleHeight: group.capsuleHeight
                     }
                 }
