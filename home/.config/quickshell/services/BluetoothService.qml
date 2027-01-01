@@ -17,9 +17,10 @@ import Quickshell.Bluetooth
 import "../theme"
 
 // Hybrid Bluetooth adapter and device state: uses Quickshell.Bluetooth (BlueZ
-// D-Bus) when an adapter object is present, and falls back to
-// `scripts/bluetooth.py` (bluetoothctl + rfkill) for discovery, rfkill
-// unblocking, power verification, and environments where the QML tree is empty.
+// D-Bus) when an adapter object is present, and `scripts/bluetooth.py`
+// (bluetoothctl + rfkill) for pairing/connecting (with a Just-Works agent and
+// surfaced errors), discovery, rfkill unblocking, power verification, and
+// environments where the QML tree is empty.
 Singleton {
     id: root
 
@@ -64,10 +65,9 @@ Singleton {
     property string lastError: ""
     property bool powerPending: false
     property bool discoverAfterPower: false
-    property string pendingConnectAddress: ""
+    property bool refreshQueued: false
 
     property bool targetPower: false
-    property int pairWatchTicks: 0
     property int busyClearTicks: 0
 
     // Everything BlueZ currently knows about, preferring native objects when
@@ -224,11 +224,14 @@ Singleton {
     }
 
     function runDeviceAction(action: string, address: string, extra = []): void {
-        if (!address || root.actionProcess.running)
+        const addr = (address ?? "").trim()
+        if (addr === "" || root.actionProcess.running)
             return
-        root.busyAddress = address
+        root.busyClearTimer.stop()
+        root.busyClearTicks = 0
+        root.busyAddress = addr
         root.busyAction = action
-        root.actionProcess.command = [root.script, action, address].concat(extra)
+        root.actionProcess.command = [root.script, action, addr].concat(extra)
         root.actionProcess.running = true
     }
 
@@ -280,49 +283,15 @@ Singleton {
         }
     }
 
-    readonly property Timer pairWatchTimer: Timer {
-        interval: 600
-        repeat: true
-        onTriggered: {
-            const addr = root.pendingConnectAddress
-            if (addr === "") {
-                stop()
-                return
-            }
-            root.pairWatchTicks += 1
-            const device = root.findDevice(addr)
-            if (device && device.paired) {
-                stop()
-                root.pendingConnectAddress = ""
-                root.pairWatchTicks = 0
-                if (typeof device.pair === "function" && !device.connected) {
-                    root.busyAction = "connect"
-                    device.connected = true
-                    root.busyClearTicks = 0
-                    root.busyClearTimer.restart()
-                } else {
-                    root.busyAddress = ""
-                    root.busyAction = ""
-                }
-                return
-            }
-            if (!device || root.pairWatchTicks >= 25) {
-                stop()
-                root.pendingConnectAddress = ""
-                root.pairWatchTicks = 0
-                if (root.busyAddress === addr) {
-                    root.busyAddress = ""
-                    root.busyAction = ""
-                }
-                root.reportError(Tr.t("Pairing timed out"))
-            }
-        }
-    }
-
     readonly property Timer busyClearTimer: Timer {
         interval: 800
         repeat: true
         onTriggered: {
+            if (root.actionProcess.running) {
+                stop()
+                root.busyClearTicks = 0
+                return
+            }
             root.busyClearTicks += 1
             const device = root.findDevice(root.busyAddress)
             const stillTransitioning = device
@@ -332,15 +301,20 @@ Singleton {
             if (!stillTransitioning || root.busyClearTicks >= 15) {
                 stop()
                 root.busyClearTicks = 0
-                if (root.pendingConnectAddress === "") {
-                    root.busyAddress = ""
-                    root.busyAction = ""
-                }
+                root.busyAddress = ""
+                root.busyAction = ""
+                root.refresh()
             }
         }
     }
 
     readonly property Process statusProcess: Process {
+        onExited: {
+            if (root.refreshQueued) {
+                root.refreshQueued = false
+                root.refresh()
+            }
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 const data = root.parseJson(text)
@@ -429,8 +403,11 @@ Singleton {
     }
 
     function refresh(): void {
-        if (root.statusProcess.running)
+        if (root.statusProcess.running) {
+            root.refreshQueued = true
             return
+        }
+        root.refreshQueued = false
         root.statusProcess.command = [root.script, "status"]
         root.statusProcess.running = true
     }
@@ -507,39 +484,24 @@ Singleton {
         }
     }
 
-    // A device not paired yet is paired, and trusted so it reconnects by
-    // itself; a paired one is connected, a connected one disconnected.
+    // A connected device is disconnected; otherwise pairing and connecting run
+    // through `scripts/bluetooth.py` (bluetoothctl) so BlueZ gets an agent,
+    // direct connect fallback works for unpaired devices, and errors surface.
     function connectDevice(device: var): void {
         if (!device)
             return
-        root.clearError()
-        const addr = (device.address ?? "") + ""
+        const addr = ((device.address ?? "") + "").trim()
         if (addr === "")
             return
-        if (typeof device.pair === "function") {
-            if (!device.paired) {
-                root.busyAddress = addr
-                root.busyAction = "pair"
-                root.pendingConnectAddress = addr
-                root.pairWatchTicks = 0
-                device.trusted = true
-                device.pair()
-                root.pairWatchTimer.restart()
-            } else if (device.connected) {
-                root.disconnectDevice(device)
-            } else {
-                root.busyAddress = addr
-                root.busyAction = "connect"
-                device.connected = true
-                root.busyClearTicks = 0
-                root.busyClearTimer.restart()
-            }
+        if (device.connected) {
+            root.disconnectDevice(device)
             return
         }
+        if (root.actionProcess.running)
+            return
+        root.clearError()
         if (!device.paired)
             root.runDeviceAction("pair", addr)
-        else if (device.connected)
-            root.runDeviceAction("disconnect", addr)
         else
             root.runDeviceAction("connect", addr)
     }
@@ -547,8 +509,10 @@ Singleton {
     function disconnectDevice(device: var): void {
         if (!device)
             return
+        const addr = ((device.address ?? "") + "").trim()
+        if (addr === "" || root.actionProcess.running)
+            return
         root.clearError()
-        const addr = (device.address ?? "") + ""
         if (typeof device.disconnect === "function") {
             root.busyAddress = addr
             root.busyAction = "disconnect"

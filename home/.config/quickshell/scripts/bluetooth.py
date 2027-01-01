@@ -18,12 +18,16 @@ QML object tree is empty or blocked.
 
 import glob
 import json
+import os
 import re
+import select
 import shutil
 import subprocess
 import sys
+import time
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
+PROMPT_RE = re.compile(r"^(?:\[[^\]]+\][>#]\s*)+")
 MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$")
 DEVICE_LINE_RE = re.compile(
     r"^Device\s+([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})(?:\s+(.*))?$"
@@ -489,6 +493,238 @@ def cmd_scan(seconds_arg=None):
     return status
 
 
+def query_device_info(mac):
+    """Query `bluetoothctl info <mac>` and return a device dict or None."""
+    result, _ = run_cmd(["bluetoothctl", "info", mac], timeout=5)
+    if result is None or result.returncode != 0:
+        return None
+    output = strip_ansi(result.stdout)
+    if "not available" in output.lower():
+        return None
+    return parse_device_info(mac, output)
+
+
+def clean_interactive_line(line):
+    """Strip ANSI escapes and leading bluetoothctl prompt prefixes."""
+    cleaned = ANSI_RE.sub("", line).strip()
+    return PROMPT_RE.sub("", cleaned).strip()
+
+
+def run_bluetoothctl_action(action, mac, timeout=20):
+    """Run `pair` or `connect` in an agent-backed bluetoothctl session.
+
+    Returns (ok, error, timed_out). Using interactive mode with
+    `--agent NoInputNoOutput` ensures BlueZ has a registered Just-Works agent
+    and enables pairable mode even when no desktop agent daemon is running.
+    """
+    if not shutil.which("bluetoothctl"):
+        return False, "bluetoothctl is not available", False
+
+    try:
+        proc = subprocess.Popen(
+            ["bluetoothctl", "--agent", "NoInputNoOutput"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+    except OSError as error:
+        return False, str(error), False
+
+    fd = proc.stdout.fileno()
+    deadline = time.monotonic() + timeout
+    agent_deadline = time.monotonic() + 1.5
+    command_sent = False
+    answered_tail = False
+    pending = ""
+    startup_lines = []
+    action_lines = []
+    unsupported_agent_flag = False
+    ok = False
+    error_msg = ""
+    timed_out = False
+
+    def send_command():
+        nonlocal command_sent
+        if command_sent or proc.stdin is None:
+            return
+        command_sent = True
+        try:
+            proc.stdin.write(f"default-agent\n{action} {mac}\n".encode())
+            proc.stdin.flush()
+        except OSError:
+            pass
+
+    def evaluate_line(line):
+        nonlocal ok, error_msg
+        lower = line.lower()
+        if action == "pair":
+            if (
+                "pairing successful" in lower
+                or "already paired" in lower
+                or "alreadyexists" in lower
+            ):
+                ok = True
+                return True
+            if (
+                "failed to pair" in lower
+                or "not available" in lower
+                or "no default controller" in lower
+                or "invalid argument" in lower
+            ):
+                error_msg = line
+                return True
+        elif action == "connect":
+            if "connection successful" in lower or "already connected" in lower:
+                ok = True
+                return True
+            if (
+                "failed to connect" in lower
+                or "not available" in lower
+                or "no default controller" in lower
+                or "invalid argument" in lower
+            ):
+                error_msg = line
+                return True
+        return False
+
+    try:
+        done = False
+        while not done:
+            now = time.monotonic()
+            remaining = deadline - now
+            if remaining <= 0:
+                timed_out = True
+                error_msg = f"bluetoothctl {action} timed out"
+                break
+
+            wait = min(0.2, remaining)
+            if not command_sent and now >= agent_deadline:
+                send_command()
+
+            ready, _, _ = select.select([fd], [], [], wait)
+            if not ready:
+                if not command_sent and time.monotonic() >= agent_deadline:
+                    send_command()
+                if proc.poll() is not None:
+                    break
+                continue
+
+            try:
+                chunk = os.read(fd, 4096)
+            except OSError:
+                break
+            if not chunk:
+                break
+
+            text = chunk.decode("utf-8", errors="replace").replace("\r", "\n")
+            pending += text
+            lines = pending.split("\n")
+            pending = lines.pop()
+
+            for raw_line in lines:
+                answered_tail = False
+                line = clean_interactive_line(raw_line)
+                if not line:
+                    continue
+                lower = line.lower()
+                if "unrecognized option" in lower or "invalid option" in lower:
+                    unsupported_agent_flag = True
+                if not command_sent:
+                    startup_lines.append(line)
+                    if (
+                        "agent registered" in lower
+                        or "agent is already registered" in lower
+                        or "failed to register agent" in lower
+                    ):
+                        send_command()
+                    continue
+
+                action_lines.append(line)
+                if evaluate_line(line):
+                    done = True
+                    break
+
+            if done:
+                break
+
+            tail = clean_interactive_line(pending)
+            if command_sent and tail and not answered_tail:
+                tail_lower = tail.lower()
+                if "(yes/no)" in tail_lower or "[yes/no]" in tail_lower:
+                    answered_tail = True
+                    try:
+                        proc.stdin.write(b"yes\n")
+                        proc.stdin.flush()
+                    except OSError:
+                        pass
+                elif evaluate_line(tail):
+                    action_lines.append(tail)
+                    break
+
+        if not done and pending:
+            tail = clean_interactive_line(pending)
+            if tail:
+                if "unrecognized option" in tail.lower() or "invalid option" in tail.lower():
+                    unsupported_agent_flag = True
+                if command_sent:
+                    action_lines.append(tail)
+                    evaluate_line(tail)
+                else:
+                    startup_lines.append(tail)
+    finally:
+        if proc.stdin is not None:
+            try:
+                if proc.poll() is None:
+                    proc.stdin.write(b"quit\n")
+                    proc.stdin.flush()
+            except OSError:
+                pass
+            try:
+                proc.stdin.close()
+            except OSError:
+                pass
+        if proc.poll() is None:
+            try:
+                proc.wait(timeout=1.0)
+            except subprocess.TimeoutExpired:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=1.0)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=1.0)
+        if proc.stdout is not None:
+            try:
+                proc.stdout.close()
+            except OSError:
+                pass
+
+    if unsupported_agent_flag:
+        result, err = run_cmd(["bluetoothctl", action, mac], timeout=timeout)
+        if result is None:
+            return False, err, bool(err and "timed out" in err.lower())
+        output = strip_ansi(f"{result.stdout}\n{result.stderr}").lower()
+        if result.returncode == 0 or (
+            action == "pair"
+            and ("already paired" in output or "alreadyexists" in output)
+        ):
+            return True, "", False
+        return (
+            False,
+            extract_error(result, f"Failed to {action} {mac}"),
+            False,
+        )
+
+    if ok:
+        return True, "", False
+    if not error_msg:
+        fallback_lines = action_lines or startup_lines
+        error_msg = (
+            fallback_lines[-1] if fallback_lines else f"Failed to {action} {mac}"
+        )
+    return False, error_msg, timed_out
+
+
 def cmd_connect(mac):
     if not valid_mac(mac):
         return {
@@ -497,13 +733,19 @@ def cmd_connect(mac):
             "error": f"Invalid Bluetooth address: {mac}",
         }
     mac = mac.upper()
-    result, err = run_cmd(["bluetoothctl", "connect", mac], timeout=20)
-    if result is None:
-        return {"ok": False, "connected": False, "error": err}
-    if result.returncode != 0:
-        return {"ok": False, "connected": False,
-                "error": extract_error(result, f"Failed to connect to {mac}")}
-    return {"ok": True, "connected": True, "error": ""}
+    info = query_device_info(mac)
+    if info and info["connected"]:
+        return {"ok": True, "connected": True, "error": ""}
+
+    ok, err, _ = run_bluetoothctl_action("connect", mac, timeout=20)
+    info = query_device_info(mac)
+    if ok or (info and info["connected"]):
+        return {"ok": True, "connected": True, "error": ""}
+    return {
+        "ok": False,
+        "connected": False,
+        "error": err or f"Failed to connect to {mac}",
+    }
 
 
 def cmd_disconnect(mac):
@@ -528,29 +770,82 @@ def cmd_pair(mac):
         return {"ok": False, "paired": False, "connected": False,
                 "error": f"Invalid Bluetooth address: {mac}"}
     mac = mac.upper()
-    run_cmd(["bluetoothctl", "trust", mac], timeout=10)
-    pair_res, err = run_cmd(["bluetoothctl", "pair", mac], timeout=25)
-    if pair_res is None:
-        return {"ok": False, "paired": False, "connected": False, "error": err}
-    pair_output = strip_ansi(f"{pair_res.stdout}\n{pair_res.stderr}").lower()
-    already_paired = "already paired" in pair_output or "alreadyexists" in pair_output
-    if pair_res.returncode != 0 and not already_paired:
-        return {"ok": False, "paired": False, "connected": False,
-                "error": extract_error(pair_res, f"Failed to pair with {mac}")}
+    info = query_device_info(mac)
+    if info and info["connected"]:
+        return {"ok": True, "paired": info["paired"], "connected": True, "error": ""}
 
-    conn_res, conn_err = run_cmd(["bluetoothctl", "connect", mac], timeout=20)
-    if conn_res is None:
-        return {"ok": False, "paired": True, "connected": False, "error": conn_err}
-    if conn_res.returncode != 0:
+    run_cmd(["bluetoothctl", "trust", mac], timeout=10)
+
+    if info and info["paired"]:
+        conn_ok, conn_err, _ = run_bluetoothctl_action("connect", mac, timeout=20)
+        info = query_device_info(mac)
+        if conn_ok or (info and info["connected"]):
+            return {"ok": True, "paired": True, "connected": True, "error": ""}
         return {
             "ok": False,
             "paired": True,
             "connected": False,
-            "error": extract_error(
-                conn_res, f"Paired, but failed to connect to {mac}"
-            ),
+            "error": conn_err or f"Failed to connect to {mac}",
         }
-    return {"ok": True, "paired": True, "connected": True, "error": ""}
+
+    pair_ok, pair_err, pair_timed_out = run_bluetoothctl_action(
+        "pair", mac, timeout=18
+    )
+    pair_err_lower = (pair_err or "").lower()
+    if pair_timed_out or "inprogress" in pair_err_lower:
+        run_cmd(["bluetoothctl", "cancel-pairing", mac], timeout=5)
+
+    info = query_device_info(mac)
+    paired = pair_ok or bool(info and info["paired"])
+    if info and info["connected"]:
+        return {"ok": True, "paired": paired, "connected": True, "error": ""}
+
+    if paired:
+        conn_ok, conn_err, _ = run_bluetoothctl_action("connect", mac, timeout=20)
+        info = query_device_info(mac)
+        if conn_ok or (info and info["connected"]):
+            return {"ok": True, "paired": True, "connected": True, "error": ""}
+        return {
+            "ok": False,
+            "paired": True,
+            "connected": False,
+            "error": conn_err or f"Paired, but failed to connect to {mac}",
+        }
+
+    unrecoverable = (
+        "is not available" in pair_err_lower
+        or "not available" in pair_err_lower
+        or "no default controller" in pair_err_lower
+    )
+    if unrecoverable:
+        return {
+            "ok": False,
+            "paired": False,
+            "connected": False,
+            "error": pair_err or f"Failed to pair with {mac}",
+        }
+
+    # Some devices (e.g. headsets or non-bonded peripherals) accept a direct
+    # `bluetoothctl connect` even when explicit `pair` fails or times out.
+    conn_ok, conn_err, _ = run_bluetoothctl_action("connect", mac, timeout=20)
+    info = query_device_info(mac)
+    if conn_ok or (info and info["connected"]):
+        return {
+            "ok": True,
+            "paired": bool(info and info["paired"]),
+            "connected": True,
+            "error": "",
+        }
+
+    error_msg = conn_err if pair_timed_out and conn_err else (
+        pair_err or conn_err or f"Failed to pair with {mac}"
+    )
+    return {
+        "ok": False,
+        "paired": bool(info and info["paired"]),
+        "connected": False,
+        "error": error_msg,
+    }
 
 
 def cmd_trust(mac, state="on"):

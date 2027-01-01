@@ -339,7 +339,7 @@ ColumnLayout {
 
             required property var modelData
             readonly property bool isBusy: BluetoothService.busyAddress !== ""
-                && BluetoothService.busyAddress === entry.modelData.address
+                && BluetoothService.busyAddress.toUpperCase() === ((entry.modelData.address ?? "") + "").toUpperCase()
             readonly property bool showActions: entry.modelData.paired
                 && (entryMouse.containsMouse || trustMouse.containsMouse || forgetMouse.containsMouse)
 
@@ -415,7 +415,7 @@ ColumnLayout {
                                 default: return Tr.t("Connecting…")
                                 }
                             }
-                            if (entry.modelData.pairing)
+                            if (!entry.modelData.connected && entry.modelData.pairing)
                                 return Tr.t("Pairing…")
                             const bits = []
                             bits.push(Tr.t(entry.modelData.connected ? "Connected"
